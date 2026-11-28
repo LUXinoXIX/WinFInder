@@ -12,6 +12,7 @@ public partial class QuickLookWindow : Window
     public QuickLookWindow()
     {
         InitializeComponent();
+        _mediaTimer.Tick += (_, _) => UpdateMediaTime();
         // V Parallels (a niektorých ovládačoch) sa druhé okno s WindowChrome, zobrazené bez aktivácie,
         // vykreslilo čierne. Softvérové vykresľovanie je pre náhľad dosť rýchle a spoľahlivé.
         SourceInitialized += (_, _) =>
@@ -50,7 +51,24 @@ public partial class QuickLookWindow : Window
         LoadingText.Visibility = item.IsDirectory ? Visibility.Collapsed : Visibility.Visible;
         HandlerHost.Clear();
         HandlerHost.Visibility = Visibility.Collapsed;
+        StopMedia();
         if (!IsVisible) Show();
+
+        // Video a zvuk: prehrať (nie pri súboroch „len online", tie by sa sťahovali).
+        if (!item.IsDirectory && item.Cloud != CloudState.OnlineOnly
+            && PreviewLoader.MediaExtensions.Contains(System.IO.Path.GetExtension(item.Name)))
+        {
+            LoadingText.Visibility = Visibility.Collapsed;
+            AudioGlyph.Visibility = PreviewLoader.AudioExtensions.Contains(System.IO.Path.GetExtension(item.Name))
+                ? Visibility.Visible : Visibility.Collapsed;
+            MediaHost.Visibility = Visibility.Visible;
+            Player.Source = new Uri(item.FullPath);
+            Player.Play();
+            _playing = true;
+            UpdatePlayGlyph();
+            _mediaTimer.Start();
+            return;
+        }
 
         // PDF, Office, video…: skutočný náhľad cez preview handler Windows. Obrázky a text vlastným kódom (rýchlejšie),
         // súbory „len online" nie (handler by ich stiahol z OneDrive).
@@ -89,6 +107,83 @@ public partial class QuickLookWindow : Window
         }
     }
 
+    // ---------------------------------------------------------------- prehrávač
+
+    private readonly System.Windows.Threading.DispatcherTimer _mediaTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
+    private bool _playing;
+    private bool _seeking;
+
+    private void StopMedia()
+    {
+        _mediaTimer.Stop();
+        if (Player.Source is not null)
+        {
+            Player.Stop();
+            Player.Close();
+            Player.Source = null;
+        }
+        _playing = false;
+        MediaHost.Visibility = Visibility.Collapsed;
+    }
+
+    private void OnMediaOpened(object sender, RoutedEventArgs e)
+    {
+        MediaSeek.Maximum = Player.NaturalDuration.HasTimeSpan ? Player.NaturalDuration.TimeSpan.TotalSeconds : 1;
+        // Zvuk bez obrazu: ostane ikonka; video: ikonka preč.
+        if (Player.HasVideo) AudioGlyph.Visibility = Visibility.Collapsed;
+        UpdateMediaTime();
+    }
+
+    private void OnMediaEnded(object sender, RoutedEventArgs e)
+    {
+        Player.Stop();
+        _playing = false;
+        UpdatePlayGlyph();
+        UpdateMediaTime();
+    }
+
+    private void OnMediaFailed(object sender, ExceptionRoutedEventArgs e)
+    {
+        if (Item is not { } item) return;
+        StopMedia();
+        // Kodek chýba (napr. HEVC, MKV bez rozšírení): aspoň miniatúra a údaje.
+        InfoName.Text = item.Name;
+        InfoDetails.Text = "Toto video sa nedá prehrať (Windows nemá potrebný kodek). Otvorte ho v prehrávači.";
+        FolderIcon.Visibility = Visibility.Collapsed;
+        InfoPanel.Visibility = Visibility.Visible;
+    }
+
+    private void OnPlayClick(object sender, RoutedEventArgs e)
+    {
+        if (Player.Source is null) return;
+        if (_playing) Player.Pause();
+        else Player.Play();
+        _playing = !_playing;
+        UpdatePlayGlyph();
+    }
+
+    private void OnSeekChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_seeking || Player.Source is null) return;
+        Player.Position = TimeSpan.FromSeconds(e.NewValue);
+        UpdateMediaTime();
+    }
+
+    private void UpdatePlayGlyph() => PlayGlyph.Text = _playing ? "\uE769" : "\uE768";   // Pause / Play
+
+    private void UpdateMediaTime()
+    {
+        var position = Player.Position;
+        var total = Player.NaturalDuration.HasTimeSpan ? Player.NaturalDuration.TimeSpan : TimeSpan.Zero;
+        MediaTime.Text = $"{Format(position)} / {Format(total)}";
+        _seeking = true;
+        MediaSeek.Value = Math.Min(position.TotalSeconds, MediaSeek.Maximum);
+        _seeking = false;
+    }
+
+    private static string Format(TimeSpan time) =>
+        time.TotalHours >= 1 ? time.ToString(@"h\:mm\:ss") : time.ToString(@"m\:ss");
+
     private static bool UsePreviewHandler(FileSystemItem item)
     {
         if (item.Cloud == CloudState.OnlineOnly) return false;
@@ -118,6 +213,7 @@ public partial class QuickLookWindow : Window
     {
         _cts?.Cancel();
         HandlerHost.Clear();
+        StopMedia();
         base.OnClosed(e);
     }
 }

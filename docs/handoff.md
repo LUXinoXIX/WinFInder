@@ -395,3 +395,8 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - Prepínače z príkazového riadka (`--search`, `--about`, screenshot…) platia len pre prvé okno (`_windowRequest == null`). Späť (Ctrl+Z) je spoločné pre všetky okná.
 - Karta potiahnutá mimo okna (40 px od pásu kariet) sa vytrhne do nového okna pod kurzorom a okno ide s myšou (`TearOffTab`); jediná karta ťahaním posúva okno. Nové okno si zachová koreň stĺpcov (`LaunchRequest.Root`).
 - Neoverené na Windows: viac okien naraz, vytrhnutie karty (DragMove hneď po vytvorení okna), aktivácia nového okna z Win+E.
+
+### 8.13 Video a zvuk v Quick Look (28. 11. 2026)
+- Video a zvuk (`PreviewLoader.MediaExtensions`) sa v Quick Look prehrávajú cez `MediaElement` a spustia sa samy; klik do obrazu alebo tlačidlo pozastaví, posuvník a čas dole. Pri zvuku je namiesto obrazu ikona.
+- Používajú sa kodeky Windows (Media Foundation); chýbajúci kodek (HEVC, niektoré MKV) ukáže správu. Súbory len v cloude (OneDrive) sa neprehrávajú, aby sa nesťahovali.
+- Neoverené na Windows.

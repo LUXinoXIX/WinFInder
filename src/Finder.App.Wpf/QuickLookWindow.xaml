@@ -39,6 +39,28 @@
         <TextBlock x:Name="InfoName" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,4"/>
         <TextBlock x:Name="InfoDetails" HorizontalAlignment="Center" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
       </StackPanel>
+      <!-- Video a zvuk: prehrávač (spustí sa sám, klik na video = pauza) -->
+      <DockPanel x:Name="MediaHost" Visibility="Collapsed">
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource FinderToolbarBrush}" BorderThickness="0,1,0,0"
+                BorderBrush="{DynamicResource FinderBorderBrush}" Padding="10,6">
+          <DockPanel>
+            <Button x:Name="PlayButton" DockPanel.Dock="Left" Style="{StaticResource FlatButton}" Width="32" Height="28" MinWidth="0" Padding="0"
+                    ToolTip="Prehrať / pozastaviť" Click="OnPlayClick" Focusable="False">
+              <TextBlock x:Name="PlayGlyph" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE769;" FontSize="14"/>
+            </Button>
+            <TextBlock x:Name="MediaTime" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="10,0,0,0" FontSize="12"
+                       Foreground="{DynamicResource FinderTextSecondaryBrush}" Text="0:00 / 0:00"/>
+            <Slider x:Name="MediaSeek" VerticalAlignment="Center" Margin="8,0,0,0" Minimum="0" Maximum="1" Focusable="False"
+                    IsMoveToPointEnabled="True" ValueChanged="OnSeekChanged"/>
+          </DockPanel>
+        </Border>
+        <Grid Background="Black" MouseLeftButtonUp="OnPlayClick">
+          <MediaElement x:Name="Player" LoadedBehavior="Manual" UnloadedBehavior="Close" Stretch="Uniform"
+                        MediaOpened="OnMediaOpened" MediaEnded="OnMediaEnded" MediaFailed="OnMediaFailed"/>
+          <TextBlock x:Name="AudioGlyph" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8D6;" FontSize="96"
+                     Foreground="#80FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+        </Grid>
+      </DockPanel>
       <!-- PDF, Word, Excel, video…: preview handler Windows (ako panel ukážky v Prieskumníkovi) -->
       <local:PreviewHandlerHost x:Name="HandlerHost" Visibility="Collapsed"/>
       <TextBlock x:Name="LoadingText" Text="Načítava sa…" HorizontalAlignment="Center" VerticalAlignment="Center"
