@@ -414,3 +414,8 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - **Obsah**: v používateľskom priečinku cez index Windows (`Finder.Shell/WindowsSearchIndex.cs`, ADO + Search.CollatorDSO, nájde aj Word, Excel, PDF; súbory sa neotvárajú). Mimo indexu (sieť, `\\Mac\Home`, iné disky) sa čítajú len textové súbory do 4 MB (`TextContent`), nikdy nie súbory len v cloude.
 - **Uložiť** = uložené hľadanie (inteligentný priečinok) v ľavom paneli pod Obľúbenými (`settings.json` → `SavedSearches`), pravý klik → Odstrániť.
 - Screenshot 33 (`--search-contents`). Neoverené na Windows: index (dostupnosť služby Windows Search, diakritika v indexe), uložené hľadania.
+
+### 8.16 Zoskupenie a veľkosti priečinkov (28. 11. 2026)
+- Zoradiť ▾ → **Zoskupiť podľa**: Automaticky (dátum pri radení podľa dátumu, ako doteraz), Bez skupín, Dátumu, **Druhu**, **Veľkosti** (`Finder.Core/Navigation/ItemGroups.cs` + testy, `DateGrouping.SetItems(…, GroupMode)`). Platí pre stĺpce a Zoznam, uložené v `settings.json` → `GroupBy`.
+- Zoradiť ▾ → **Počítať veľkosti priečinkov (Zoznam)**: `FolderSizeText` sčíta veľkosť obsahu na pozadí (max. 2 naraz, len metadáta, bez odkazov), výsledok v pamäti.
+- Screenshoty 34, 35 (`--group Kind`, `--folder-sizes`). Neoverené na Windows: rýchlosť počítania veľkých priečinkov.

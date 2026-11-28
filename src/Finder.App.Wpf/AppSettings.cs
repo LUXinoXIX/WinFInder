@@ -34,6 +34,12 @@ public sealed class AppSettings
     /// <summary>Finder otvára priečinky namiesto Prieskumníka (registre HKCU, pozri ExplorerIntegration).</summary>
     public bool ReplaceExplorer { get; set; }
 
+    /// <summary>Zoskupenie položiek (GroupMode: Auto, None, Date, Kind, Size). Null = Auto.</summary>
+    public string? GroupBy { get; set; }
+
+    /// <summary>Zobrazenie Zoznam počíta veľkosti priečinkov (ako „Vypočítať všetky veľkosti" vo Finderi).</summary>
+    public bool CalculateFolderSizes { get; set; }
+
     /// <summary>Uložené hľadania (inteligentné priečinky) v ľavom paneli pod Obľúbenými.</summary>
     public List<SavedSearch> SavedSearches { get; set; } = new();
 
