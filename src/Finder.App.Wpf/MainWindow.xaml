@@ -485,15 +485,15 @@
 
         <!-- ============ Výsledky hľadania ============ -->
         <DockPanel x:Name="SearchHost" Visibility="Collapsed">
-          <Border DockPanel.Dock="Top" Height="40" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource FinderBorderBrush}"
+          <Border DockPanel.Dock="Top" MinHeight="40" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource FinderBorderBrush}"
                   Background="{DynamicResource FinderToolbarBrush}">
-            <DockPanel Margin="12,0">
+            <DockPanel Margin="12,4">
               <Button x:Name="SaveSearchButton" DockPanel.Dock="Right" Style="{StaticResource OutlineButton}" Margin="10,0,0,0"
                       Padding="10,2" Content="Uložiť" ToolTip="Uložiť hľadanie do ľavého panela (inteligentný priečinok)"
                       Click="OnSaveSearchClick"/>
               <TextBlock x:Name="SearchStatus" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="12"
                          Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
-              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="Hľadať v:" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,8,0"/>
                 <RadioButton x:Name="ScopeFolder" Style="{StaticResource ScopeButton}" GroupName="Scope" IsChecked="True"
                              Checked="OnSearchScopeChanged"/>
@@ -508,7 +508,7 @@
                         Content="Druh: všetko ▾" Click="OnKindFilterClick"/>
                 <Button x:Name="DateFilterButton" Style="{StaticResource FlatButton}" Margin="4,0,0,0" Padding="8,2"
                         Content="Zmenené: kedykoľvek ▾" Click="OnDateFilterClick"/>
-              </StackPanel>
+              </WrapPanel>
             </DockPanel>
           </Border>
           <ListView x:Name="SearchList" BorderThickness="0" Background="Transparent" SelectionMode="Extended"
