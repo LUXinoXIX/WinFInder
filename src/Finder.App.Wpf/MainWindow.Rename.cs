@@ -65,6 +65,7 @@ public partial class MainWindow
     /// <summary>F2: v riadku, ak to zobrazenie vie; inak dialóg.</summary>
     private void Rename(FileSystemItem item)
     {
+        if (InArchive(item.FullPath, isFolder: false, quiet: true)) return;   // v ZIP sa nepremenúva (ani pomalým klikom)
         var list = _searchActive ? SearchList
             : _view == ViewMode.Columns ? (ItemsControl?)_vms.FirstOrDefault(v => v.Items.Contains(item))?.List
             : AltList;

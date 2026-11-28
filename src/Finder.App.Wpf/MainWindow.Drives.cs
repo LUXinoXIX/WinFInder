@@ -19,11 +19,11 @@ public partial class MainWindow
     private static readonly Dictionary<string, string> DisplayNames = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Názov ako v Prieskumníkovi, napr. „vsetko on 'Mac' (W:)"; uložený, lebo shell môže byť pomalý.</summary>
-    private static string ShellName(string path, Func<string> fallback)
+    private static string ShellName(string path, Func<string> fallback, bool cache = true)
     {
         lock (DisplayNames)
         {
-            if (DisplayNames.TryGetValue(path, out var cached)) return cached;
+            if (cache && DisplayNames.TryGetValue(path, out var cached)) return cached;
         }
         var name = Drives.DisplayName(path) ?? fallback();
         lock (DisplayNames) DisplayNames[path] = name;
@@ -61,7 +61,7 @@ public partial class MainWindow
                     toolTip = $"{remote} ({root.TrimEnd('\\')})";
                 }
                 var glyph = group switch { DriveGroup.Network => GlyphNetworkDrive, DriveGroup.Removable => GlyphRemovable, _ => GlyphDisk };
-                result.Add(new SidebarDrive(group, glyph, ShellName(root, () => DriveLabel(drive)), root, toolTip));
+                result.Add(new SidebarDrive(group, glyph, ShellName(root, () => DriveLabel(drive), cache: group != DriveGroup.Removable), root, toolTip));   // vymeniteľné médium môže mať po výmene iný názov
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
