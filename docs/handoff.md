@@ -325,3 +325,11 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
   miniatúry len zo Shellu (LIFO fronta, zrušenie pri odscrollovaní), ikony cez `IShellItemImageFactory` (ako Prieskumník,
   podľa priradeného programu, v správnej veľkosti a DPI).
 - „O aplikácii" (ikonka vpravo dole): LUKY.EU & Claude & Gemini.
+
+### 8.4 Disky v bočnom paneli (28. 11. 2026)
+- Skupiny ako vo Finderi: **Tento počítač** (interné disky), **Sieť** (namapované jednotky + UNC shary známych priečinkov, napr. `\\Mac\Home`; klik na „Sieť" otvorí sieťové okolie v Prieskumníkovi), **Vysúvateľné médiá** (USB, CD/DVD, karty, externé SSD; len keď je niečo pripojené).
+- Rozdelenie: `Finder.Core/Navigation/DriveGroups.cs` (+ testy). Zbernica (USB/SD/MMC/1394) cez `IOCTL_STORAGE_QUERY_PROPERTY` v `Finder.Shell/Drives.cs`.
+- Názvy jednotiek zo shellu (`SHGetFileInfo` + `SHGFI_DISPLAYNAME`), takže zodpovedajú Prieskumníku („vsetko on 'Mac' (W:)").
+- Panel sa prestavia pri `WM_DEVICECHANGE` a pri aktivácii okna.
+- Tenké posuvníky v štýle Windows 11 (globálny štýl `ScrollBar` v `App.xaml`).
+- Screenshoty 21/22 s `--demo-drives` (CI nemá sieť ani USB). Na skutočnom Windows neoverené.
