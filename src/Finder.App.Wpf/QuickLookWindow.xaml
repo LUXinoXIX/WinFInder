@@ -1,6 +1,7 @@
 <Window x:Class="FinderApp.QuickLookWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:FinderApp"
         Title="Quick Look" Width="900" Height="640" MinWidth="360" MinHeight="260"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ShowActivated="False"
         Background="{DynamicResource FinderContentBrush}" Foreground="{DynamicResource FinderTextBrush}"
@@ -38,6 +39,8 @@
         <TextBlock x:Name="InfoName" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,4"/>
         <TextBlock x:Name="InfoDetails" HorizontalAlignment="Center" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
       </StackPanel>
+      <!-- PDF, Word, Excel, video…: preview handler Windows (ako panel ukážky v Prieskumníkovi) -->
+      <local:PreviewHandlerHost x:Name="HandlerHost" Visibility="Collapsed"/>
       <TextBlock x:Name="LoadingText" Text="Načítava sa…" HorizontalAlignment="Center" VerticalAlignment="Center"
                  Foreground="{DynamicResource FinderTextSecondaryBrush}" Visibility="Collapsed"/>
     </Grid>

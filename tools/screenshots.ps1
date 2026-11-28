@@ -75,6 +75,32 @@ try {
 } catch { Write-Warning "Kôš: $_" }
 Shot '26-recycle-bin'       'light' '' '--view list' 'shell:RecycleBinFolder'
 
+# Quick Look: text (čierne okno v Parallels) a PDF cez preview handler Windows (ak ho runner má, napr. z Edge)
+Shot '27-quicklook-text'      'light' 'Zoznam úloh.txt' '--quicklook'
+$pdfDir = Join-Path $env:TEMP 'finder-pdf'
+New-Item -ItemType Directory -Force -Path $pdfDir | Out-Null
+$stream = "BT /F1 28 Tf 72 700 Td (Finder pre Windows) Tj 0 -40 Td /F1 16 Tf (Quick Look - nahlad PDF cez preview handler) Tj ET"
+$objs = @(
+  "<< /Type /Catalog /Pages 2 0 R >>",
+  "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+  "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+  "<< /Length $($stream.Length) >>`nstream`n$stream`nendstream",
+  "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+)
+$sb = New-Object System.Text.StringBuilder
+[void]$sb.Append("%PDF-1.4`n")
+$offsets = @()
+for ($i = 0; $i -lt $objs.Count; $i++) {
+  $offsets += $sb.Length
+  [void]$sb.Append("$($i + 1) 0 obj`n$($objs[$i])`nendobj`n")
+}
+$xref = $sb.Length
+[void]$sb.Append("xref`n0 $($objs.Count + 1)`n0000000000 65535 f `n")
+foreach ($o in $offsets) { [void]$sb.Append(('{0:D10} 00000 n {1}' -f $o, "`n")) }
+[void]$sb.Append("trailer`n<< /Size $($objs.Count + 1) /Root 1 0 R >>`nstartxref`n$xref`n%%EOF`n")
+[System.IO.File]::WriteAllText((Join-Path $pdfDir 'Ukážka.pdf'), $sb.ToString(), [System.Text.Encoding]::ASCII)
+Shot '28-quicklook-pdf'       'light' 'Ukážka.pdf' '--quicklook' $pdfDir
+
 # ZIP ako priečinok (archív sa vytvorí mimo ukážkových súborov)
 $zip = Join-Path $out 'Ukážka.zip'
 Compress-Archive -Path (Join-Path $folder 'Projekty') -DestinationPath $zip -Force

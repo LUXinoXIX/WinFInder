@@ -12,6 +12,13 @@ public partial class QuickLookWindow : Window
     public QuickLookWindow()
     {
         InitializeComponent();
+        // V Parallels (a niektorých ovládačoch) sa druhé okno s WindowChrome, zobrazené bez aktivácie,
+        // vykreslilo čierne. Softvérové vykresľovanie je pre náhľad dosť rýchle a spoľahlivé.
+        SourceInitialized += (_, _) =>
+        {
+            if (PresentationSource.FromVisual(this) is System.Windows.Interop.HwndSource source)
+                source.CompositionTarget.RenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
+        };
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key is Key.Space or Key.Escape)
@@ -41,7 +48,24 @@ public partial class QuickLookWindow : Window
         TextHost.Visibility = Visibility.Collapsed;
         InfoPanel.Visibility = Visibility.Collapsed;
         LoadingText.Visibility = item.IsDirectory ? Visibility.Collapsed : Visibility.Visible;
+        HandlerHost.Clear();
+        HandlerHost.Visibility = Visibility.Collapsed;
         if (!IsVisible) Show();
+
+        // PDF, Office, video…: skutočný náhľad cez preview handler Windows. Obrázky a text vlastným kódom (rýchlejšie),
+        // súbory „len online" nie (handler by ich stiahol z OneDrive).
+        if (!item.IsDirectory && UsePreviewHandler(item))
+        {
+            HandlerHost.Visibility = Visibility.Visible;
+            await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Loaded);   // okno handlera už má rozmer
+            if (await HandlerHost.ShowAsync(item.FullPath, token))
+            {
+                LoadingText.Visibility = Visibility.Collapsed;
+                return;
+            }
+            if (token.IsCancellationRequested) return;
+            HandlerHost.Visibility = Visibility.Collapsed;
+        }
 
         var result = item.IsDirectory ? null : await PreviewLoader.LoadAsync(item, maxPixels: 1600, maxTextChars: 64 * 1024, token);
         if (token.IsCancellationRequested) return;
@@ -65,6 +89,13 @@ public partial class QuickLookWindow : Window
         }
     }
 
+    private static bool UsePreviewHandler(FileSystemItem item)
+    {
+        if (item.Cloud == CloudState.OnlineOnly) return false;
+        var ext = System.IO.Path.GetExtension(item.Name);
+        return !PreviewLoader.ImageExtensions.Contains(ext) && !PreviewLoader.TextExtensions.Contains(ext);
+    }
+
     private void ShowInfo(FileSystemItem item, string details, bool folder, bool keepImage)
     {
         if (keepImage) return;
@@ -84,6 +115,7 @@ public partial class QuickLookWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _cts?.Cancel();
+        HandlerHost.Clear();
         base.OnClosed(e);
     }
 }

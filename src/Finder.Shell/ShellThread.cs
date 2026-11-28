@@ -10,6 +10,8 @@ public sealed class ShellThread
 {
     public static ShellThread Default { get; } = new("Shell STA");
     public static ShellThread Icons { get; } = new("Shell icons STA");
+    /// <summary>Preview handlery (Quick Look pre PDF, Office…): všetky volania jedného handlera na tom istom vlákne.</summary>
+    public static ShellThread Preview { get; } = new("Shell preview STA");
     /// <summary>Miniatúry: najnovšia požiadavka prvá (LIFO), takže pri posúvaní sa najprv načíta to, čo je na obrazovke.</summary>
     public static ShellThread Thumbnails { get; } = new("Shell thumbnails STA", lifo: true);
 
