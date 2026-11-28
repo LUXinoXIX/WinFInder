@@ -40,6 +40,9 @@ public sealed class AppOptions
     public bool SidebarAccent { get; init; }
     public string? SidebarStyle { get; init; }
     public string? TabStyle { get; init; }
+
+    /// <summary>--tab-stripe top|bottom: poloha modrého pásika na aktívnej karte.</summary>
+    public string? TabStripe { get; init; }
     public bool SortByDate { get; init; }
     public bool DemoDrives { get; init; }
     public bool About { get; init; }
@@ -74,6 +77,7 @@ public sealed class AppOptions
             SearchContents = args.Any(a => a.Equals("--search-contents", StringComparison.OrdinalIgnoreCase)),
             SidebarStyle = Get("--sidebar")?.ToLowerInvariant(),
             TabStyle = Get("--tab-style")?.ToLowerInvariant(),
+            TabStripe = Get("--tab-stripe")?.ToLowerInvariant(),
             SortByDate = args.Any(a => a.Equals("--sort-date", StringComparison.OrdinalIgnoreCase)),
             Favorites = args.Select((a, i) => (a, i))
                 .Where(p => p.a.Equals("--favorite", StringComparison.OrdinalIgnoreCase) && p.i + 1 < args.Length)

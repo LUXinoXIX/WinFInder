@@ -111,6 +111,49 @@ internal static class SettingsDialog
         divider.SetResourceReference(Border.BackgroundProperty, "FinderBorderBrush");
         panel.Children.Add(divider);
 
+        // ---- Karty
+        panel.Children.Add(Text("Karty", 14, FontWeights.SemiBold));
+        var tabStyle = new ComboBox { Margin = new Thickness(0, 8, 0, 0), FontSize = 13, MinWidth = 260, HorizontalAlignment = HorizontalAlignment.Left };
+        (string Title, string Style)[] styles =
+        [
+            ("Bez zvýraznenia", "plain"),
+            ("Tmavší pruh kariet", "dark"),
+            ("Modrý pásik na aktívnej karte", "accent"),
+            ("Tmavší pruh a modrý pásik", "both"),
+        ];
+        foreach (var s in styles) tabStyle.Items.Add(new ComboBoxItem { Content = s.Title, Tag = s.Style });
+        tabStyle.SelectedIndex = Math.Max(0, Array.FindIndex(styles, s => s.Style == App.Settings.EffectiveTabStyle));
+        panel.Children.Add(tabStyle);
+        var stripeBottom = new CheckBox
+        {
+            Content = "Modrý pásik dole na karte (namiesto hore)",
+            IsChecked = App.Settings.EffectiveTabStripeBottom,
+            Margin = new Thickness(0, 10, 0, 0),
+            FontSize = 14,
+        };
+        stripeBottom.SetResourceReference(Control.ForegroundProperty, "FinderTextBrush");
+        void UpdateStripeEnabled() => stripeBottom.IsEnabled = App.Settings.EffectiveTabStyle is "accent" or "both";
+        UpdateStripeEnabled();
+        panel.Children.Add(stripeBottom);
+        tabStyle.SelectionChanged += (_, _) =>
+        {
+            if (tabStyle.SelectedItem is not ComboBoxItem { Tag: string style }) return;
+            App.Settings.TabStyle = style;
+            App.Settings.Save();
+            UpdateStripeEnabled();
+            MainWindow.RefreshAppearanceEverywhere();
+        };
+        stripeBottom.Click += (_, _) =>
+        {
+            App.Settings.TabStripeBottom = stripeBottom.IsChecked == true;
+            App.Settings.Save();
+            MainWindow.RefreshAppearanceEverywhere();
+        };
+
+        var divider2 = new Border { Height = 1, Margin = new Thickness(0, 16, 0, 14) };
+        divider2.SetResourceReference(Border.BackgroundProperty, "FinderBorderBrush");
+        panel.Children.Add(divider2);
+
         // ---- História
         var history = new CheckBox { Content = "Zapisovať históriu otvárania", IsChecked = App.Settings.RecordHistory, FontSize = 14 };
         history.SetResourceReference(Control.ForegroundProperty, "FinderTextBrush");

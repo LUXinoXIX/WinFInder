@@ -123,7 +123,7 @@ public partial class MainWindow
         return Math.Clamp(available / _tabs.Count - 2, 72, 240);
     }
 
-    private void UpdateTabStrip()
+    internal void UpdateTabStrip()
     {
         if (!_tabStripHooked && TabArea.Parent is FrameworkElement bar)
         {
@@ -179,15 +179,15 @@ public partial class MainWindow
         panel.Margin = new Thickness(12, 0, 6, 0);
         var content = new Grid();
         content.Children.Add(panel);
-        if (active && App.Settings.EffectiveTabStyle is "accent" or "both" or "both-bottom")
+        if (active && App.Settings.EffectiveTabStyle is "accent" or "both")
         {
             // Modrý pásik hore na aktívnej karte (voliteľné, pravý klik na pruh kariet).
             var stripe = new Border
             {
                 Height = 3,
                 CornerRadius = new CornerRadius(1.5),
-                Margin = App.Settings.EffectiveTabStyle == "both-bottom" ? new Thickness(10, 0, 10, 2) : new Thickness(10, 0, 10, 0),
-                VerticalAlignment = App.Settings.EffectiveTabStyle == "both-bottom" ? VerticalAlignment.Bottom : VerticalAlignment.Top,
+                Margin = App.Settings.EffectiveTabStripeBottom ? new Thickness(10, 0, 10, 2) : new Thickness(10, 0, 10, 0),
+                VerticalAlignment = App.Settings.EffectiveTabStripeBottom ? VerticalAlignment.Bottom : VerticalAlignment.Top,
             };
             stripe.SetResourceReference(Border.BackgroundProperty, "FinderAccentBrush");
             content.Children.Add(stripe);

@@ -102,7 +102,12 @@ public partial class App : Application
         Settings = AppSettings.Load();
         if (Options.SidebarAccent) Settings.SidebarStyle = "gray-blue";
         if (Options.SidebarStyle is { } sidebar) Settings.SidebarStyle = sidebar;
-        if (Options.TabStyle is { } tabs) Settings.TabStyle = tabs;
+        if (Options.TabStyle is { } tabs)
+        {
+            Settings.TabStyle = tabs == "both-bottom" ? "both" : tabs;
+            if (tabs == "both-bottom") Settings.TabStripeBottom = true;
+        }
+        if (Options.TabStripe is { } stripe) Settings.TabStripeBottom = stripe == "bottom";
         if (Options.GroupBy is { } group) Settings.GroupBy = group;
         if (Options.FolderSizes) Settings.CalculateFolderSizes = true;
         if (Options.IconSize is { } iconSize) Settings.ViewOptions["*"] = new ViewOptions { IconSize = iconSize };
@@ -198,7 +203,7 @@ public partial class App : Application
         }];
         Current.Resources["FinderSidebarIconBrush"] = theme[sidebar == "blue" ? "FinderSidebarBlueIconBrush" : "FinderAccentBrush"];
         var tabs = Settings.EffectiveTabStyle;
-        Current.Resources["FinderTabBarBrush"] = theme[tabs is "dark" or "both" or "both-bottom" ? "FinderTitleBarDarkBrush" : "FinderTitleBarBrush"];
+        Current.Resources["FinderTabBarBrush"] = theme[tabs is "dark" or "both" ? "FinderTitleBarDarkBrush" : "FinderTitleBarBrush"];
     }
 
     private static bool IsSystemDark()

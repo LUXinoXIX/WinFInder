@@ -47,8 +47,8 @@ Shot '14-sidebar-blue'        'light' $logo '--sidebar blue --tabs 2 --tab-style
 Shot '15-sidebar-blue-dark'   'dark'  $logo '--sidebar blue --tabs 2 --tab-style accent'
 Shot '16-tabs-dark-bar'       'light' $logo '--tabs 8 --tab-style dark'
 Shot '17-tabs-both'           'light' $logo '--tabs 3 --tab-style both --sidebar gray-blue'
-Shot '38-tabs-stripe-bottom'  'light' $logo '--tabs 3 --tab-style both-bottom'
-Shot '39-tabs-stripe-bottom-dark' 'dark' $logo '--tabs 3 --tab-style both-bottom'
+Shot '38-tabs-stripe-bottom'  'light' $logo '--tabs 3 --tab-style both --tab-stripe bottom'
+Shot '39-tabs-stripe-bottom-dark' 'dark' $logo '--tabs 3 --tab-style both --tab-stripe bottom'
 
 # Zoradenie podľa dátumu: ukážkovým položkám sa nastavia rôzne dátumy (oddeľovače Dnes, Včera, …)
 $dates = @{ 'Fotky' = -1; 'Hudba' = -3; 'Školenia' = -12; 'Účtovníctvo' = -75; 'Zoznam úloh.txt' = -420 }
