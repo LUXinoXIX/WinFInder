@@ -255,3 +255,23 @@ nad `tests/fixtures/Dokumenty` v rovnakom stave ako dizajn. Screenshoty sú v ar
 Štítky, Zdieľať, Hľadať, Quick Look. Riadok Štítky v náhľade a stav OneDrive v ľavom paneli sa nezobrazujú, kým nie sú dáta.
 
 **Lokálne zostavenie na Linuxe** (bez spustenia): `dotnet build src/Finder.App.Wpf/Finder.App.Wpf.csproj -p:EnableWindowsTargeting=true`.
+
+### 8.1 Po prvom teste používateľa (28. 11. 2026)
+Hlásené: nefungujú prepínače zobrazení a tlačidlá Zoradiť/Štítky/Zdieľať, Stiahnuté bez obsahu, nefunguje Quick Look
+ani kontextové menu, všetky súbory majú rovnakú ikonu, niektoré priečinky „nezobrazia celý obsah". Funguje: skryté položky,
+téma, preklikávanie, dolná lišta, otváranie .txt.
+
+Doplnené:
+- Stiahnuté a Nedávne cez `SHGetKnownFolderPath` (`Finder.Shell/KnownFolders.cs`).
+- Živé obnovenie stĺpcov (`FileSystemWatcher`, len pribudnutie/zmazanie/premenovanie, odložené počas navigácie);
+  neprístupný priečinok = správa v stĺpci (`Column.Error`), prázdny priečinok = „Prázdny priečinok".
+- Systémové ikony súborov (`ShellIcons`, `FileIcon`), vlákna Shellu (`ShellThread`: Default / Icons / Thumbnails).
+- Kontextové menu podľa dizajnu + „Zobraziť ďalšie možnosti" = pôvodné menu Windowsu (`ShellContextMenu`, zatiaľ in-process).
+  Operácie cez `IFileOperation` (`ShellOperations`): zmazať do Koša, premenovať, kopírovať/presunúť (Vložiť), duplikovať,
+  nový priečinok; Odoslať na a ZIP cez `IDropTarget` cieľov v SendTo; odkaz cez `IShellLinkW`; Informácie, Otvoriť pomocou.
+- Quick Look (`QuickLookWindow`), Zoradiť, Zdieľať (DataTransferManager), zobrazenia Zoznam / Ikony / Galéria
+  (`MainWindow.Views.cs`), klávesové skratky.
+- Štítky: čaká na rozhodnutie o ukladaní (otvorená otázka č. 1).
+
+Nevyskúšané na skutočnom Windows (CI vie len statické screenshoty): kontextové menu a jeho akcie, Quick Look, zdieľanie,
+živé obnovenie, ikony .lnk/.exe. Premenovanie je zatiaľ dialóg, nie priamo v riadku.
