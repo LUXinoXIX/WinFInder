@@ -198,7 +198,7 @@ public partial class App : Application
         }];
         Current.Resources["FinderSidebarIconBrush"] = theme[sidebar == "blue" ? "FinderSidebarBlueIconBrush" : "FinderAccentBrush"];
         var tabs = Settings.EffectiveTabStyle;
-        Current.Resources["FinderTabBarBrush"] = theme[tabs is "dark" or "both" ? "FinderTitleBarDarkBrush" : "FinderTitleBarBrush"];
+        Current.Resources["FinderTabBarBrush"] = theme[tabs is "dark" or "both" or "both-bottom" ? "FinderTitleBarDarkBrush" : "FinderTitleBarBrush"];
     }
 
     private static bool IsSystemDark()

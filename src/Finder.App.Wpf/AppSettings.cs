@@ -13,7 +13,7 @@ public sealed class AppSettings
     /// <summary>Vzhľad ľavého panela: "gray" (sivý panel, sivý výber), "gray-blue" (sivý panel, modrý výber), "blue" (modrý panel).</summary>
     public string? SidebarStyle { get; set; }
 
-    /// <summary>Vzhľad kariet: "plain", "dark" (tmavší pruh kariet), "accent" (modrý pásik na aktívnej karte), "both".</summary>
+    /// <summary>Vzhľad kariet: "plain", "dark" (tmavší pruh kariet), "accent" (modrý pásik na aktívnej karte), "both", "both-bottom" (pásik dole).</summary>
     public string? TabStyle { get; set; }
 
     public string EffectiveSidebarStyle => SidebarStyle ?? (SidebarAccent ? "gray-blue" : "blue");   // schválené: modrý panel

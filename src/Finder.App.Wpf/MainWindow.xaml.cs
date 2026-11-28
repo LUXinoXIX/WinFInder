@@ -999,6 +999,7 @@ public partial class MainWindow : Window
         Add("Tmavší pruh kariet", "dark");
         Add("Modrý pásik na aktívnej karte", "accent");
         Add("Oboje", "both");
+        Add("Oboje, pásik dole", "both-bottom");
         menu.Items.Add(new Separator());
         menu.Items.Add(Item("Nová karta", "Ctrl+T", () => NewTab(_nav.CurrentPath, _nav.RootPath), "\uE710"));
         ((FrameworkElement)sender).ContextMenu = menu;
