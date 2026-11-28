@@ -79,3 +79,27 @@ public class VirtualPlacesTests
     [InlineData(@"C:\", false)]
     public void Unc_server(string path, bool expected) => Assert.Equal(expected, VirtualPlaces.IsUncServer(path));
 }
+
+public sealed class NetworkServersTests
+{
+    [Theory]
+    [InlineData(@"\\Mac\Home\Fotky", @"\\Mac")]
+    [InlineData(@"\\Mac\Home", @"\\Mac")]
+    [InlineData(@"\\Mac", @"\\Mac")]
+    [InlineData(@"\\Mac\", @"\\Mac")]
+    [InlineData(@"C:\Users", null)]
+    [InlineData(@"\\?\C:\x", null)]
+    public void UncServer(string path, string? expected) =>
+        Assert.Equal(expected, Finder.Core.Navigation.VirtualPlaces.UncServer(path));
+
+    [Fact]
+    public void MergeServers_AddsServersFromShares_WithoutDuplicates()
+    {
+        var found = new[] { new Finder.Core.Models.FileSystemItem("NAS", @"\\NAS", true, 0, DateTimeOffset.MinValue) };
+        var merged = Finder.Core.Navigation.VirtualPlaces.MergeServers(found,
+            new[] { @"\\Mac\Home", @"\\mac\Dropbox", @"\\nas\Video", @"C:\x" });
+        Assert.Equal(new[] { @"\\NAS", @"\\Mac" }, merged.Select(i => i.FullPath));
+        Assert.Equal("Mac", merged[1].Name);
+        Assert.True(merged[1].IsDirectory);
+    }
+}

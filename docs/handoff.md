@@ -356,3 +356,10 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - Finder zapisuje otvorenia súborov a priečinkov do `%LOCALAPPDATA%\FinderForWindows\history.jsonl` a do Nedávnych položiek Windows (`SHAddToRecentDocs`), aby ich videla aplikácia histórie používateľa. Formát a pravidlá: `docs/history-format.md`.
 - Kód: `Finder.Core/History/OpenHistory.cs` (+ `HistoryLogTests`), `Finder.Shell/RecentDocs.cs`, `Finder.App.Wpf/MainWindow.History.cs` (priečinok po 1 s výberu, zápis mimo UI vlákna), nastavenie `RecordHistory` (predvolene zapnuté, v režime screenshotu nič).
 - Neoverené na Windows: zápis do Recent, súbor reálne vzniká v `%LOCALAPPDATA%`.
+
+### 8.8 Nálezy z EXE (28. 11. 2026, večer)
+- Sieť: zisťovanie beží na vlastnom STA vlákne s limitom 6 s (potom sa ukáže, čo sa našlo), doplnia sa počítače zo sieťových jednotiek a Obľúbených (`VirtualPlaces.MergeServers` + testy). Keď sa nenájde nič, ukáže sa hlásenie, ako zapnúť Zisťovanie siete.
+- Názvy zdieľaných priečinkov v `\\Mac` sa brali z orezaného zobrazovaného mena („Mac)"); teraz z cesty („Home").
+- Obnoviť (tlačidlo, F5, menu): otočí ikonu, obnoví aj hľadanie a disky v paneli.
+- Vyprázdniť kôš: modré (AccentButton).
+- Neoverené na Windows: Sieť (rýchlosť, ďalšie zariadenia). Položky Siete bez cesty (routery, médiá „::{…}") sa stále nezobrazujú.

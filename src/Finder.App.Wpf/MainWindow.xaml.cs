@@ -235,7 +235,29 @@ public partial class MainWindow : Window
     private void OnBackClick(object sender, RoutedEventArgs e) => Navigate(() => _nav.GoBackAsync());
     private void OnForwardClick(object sender, RoutedEventArgs e) => Navigate(() => _nav.GoForwardAsync());
     private void OnUpClick(object sender, RoutedEventArgs e) => Navigate(() => _nav.GoUpAsync());
-    private void OnRefreshClick(object sender, RoutedEventArgs e) => _ = RunAsync(() => _nav.RefreshAsync());
+    private void OnRefreshClick(object sender, RoutedEventArgs e) => RefreshAll();
+
+    /// <summary>
+    /// Obnoviť (tlačidlo, F5, menu): znova načíta stĺpce, výsledky hľadania aj disky v paneli.
+    /// Ikona sa otočí, aby bolo vidieť, že sa niečo stalo, aj keď sa obsah nezmenil (zmeny sa inak načítajú samé).
+    /// </summary>
+    private void RefreshAll()
+    {
+        var spin = new System.Windows.Media.RotateTransform();
+        RefreshGlyph.RenderTransform = spin;
+        spin.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty,
+            new System.Windows.Media.Animation.DoubleAnimation(0, 360, TimeSpan.FromMilliseconds(450))
+            {
+                EasingFunction = new System.Windows.Media.Animation.QuadraticEase(),
+            });
+        if (!App.Options.DemoDrives && DriveSignature() != _driveSignature) BuildSidebar();
+        if (_searchActive && _searchTag is null)
+        {
+            StartSearch();
+            return;
+        }
+        _ = RunAsync(() => _nav.RefreshAsync());
+    }
 
     /// <summary>Navigácia, po ktorej je aktívny posledný stĺpec (späť, dopredu, hore, ľavý panel, cesta).</summary>
     private void Navigate(Func<Task> action)

@@ -173,7 +173,7 @@
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
         <!-- Nový priečinok (Ctrl+Shift+N) v priečinku aktívneho stĺpca, hneď sa ponúkne na premenovanie -->
         <!-- Len v Koši: Vyprázdniť kôš (Windows sa opýta na potvrdenie) -->
-        <Button x:Name="EmptyBinButton" Style="{StaticResource OutlineButton}" Visibility="Collapsed" Margin="0,0,8,0" Padding="10,4"
+        <Button x:Name="EmptyBinButton" Style="{StaticResource AccentButton}" Visibility="Collapsed" Margin="0,0,8,0" Padding="10,4"
                 ToolTip="Natrvalo zmazať všetky položky v Koši" Click="OnEmptyBinClick">
           <StackPanel Orientation="Horizontal">
             <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE74D;" FontSize="14" VerticalAlignment="Center" Margin="0,0,6,0"/>
@@ -248,8 +248,8 @@
                 MouseLeftButtonUp="OnAddressHostClick">
           <DockPanel LastChildFill="True">
             <Button DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Height="26" MinWidth="28" Padding="0" Margin="0,0,3,0"
-                    ToolTip="Obnoviť" Click="OnRefreshClick" Cursor="Arrow">
-              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE72C;" FontSize="12"
+                    ToolTip="Obnoviť (F5)" Click="OnRefreshClick" Cursor="Arrow">
+              <TextBlock x:Name="RefreshGlyph" RenderTransformOrigin="0.5,0.5" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE72C;" FontSize="12"
                          Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
             </Button>
             <!-- Ikona miesta: klik otvorí zoznam nadradených priečinkov a miest systému (ako v titulku Findera) -->
