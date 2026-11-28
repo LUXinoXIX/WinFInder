@@ -23,7 +23,9 @@ public static class ZipExtractor
         var name = root ?? Path.GetFileNameWithoutExtension(zipPath);
         var target = UniqueDirectory(parent, name);
         var temp = Path.Combine(parent, "." + Path.GetFileName(target) + ".rozbaľuje-sa-" + Guid.NewGuid().ToString("N")[..8]);
-        Directory.CreateDirectory(temp);
+        // Skrytý, aby sa počas rozbaľovania neukázal v okne (watcher); po dokončení sa skrytie zruší.
+        var tempInfo = Directory.CreateDirectory(temp);
+        if (OperatingSystem.IsWindows()) tempInfo.Attributes |= FileAttributes.Hidden;
         try
         {
             var tempFull = Path.GetFullPath(temp) + Path.DirectorySeparatorChar;
@@ -46,6 +48,11 @@ public static class ZipExtractor
             }
             // Až hotový obsah dostane konečný názov (nedokončené rozbalenie nenechá polovičný priečinok).
             Directory.Move(temp, target);
+            if (OperatingSystem.IsWindows())
+            {
+                var info = new DirectoryInfo(target);
+                info.Attributes &= ~FileAttributes.Hidden;
+            }
             return target;
         }
         catch

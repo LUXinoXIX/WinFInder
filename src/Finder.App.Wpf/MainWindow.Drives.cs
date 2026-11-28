@@ -102,21 +102,30 @@ public partial class MainWindow
         var drives = App.Options.DemoDrives && demoTarget is not null ? DemoDrives(demoTarget) : CollectDrives();
 
         AddEntry(GlyphThisPc, "Tento počítač", null);   // virtuálne miesto, zatiaľ len nadpis diskov
-        foreach (var d in drives.Where(d => d.Group == DriveGroup.ThisPc))
-            AddEntry(d.Glyph, d.Title, d.Path, indent: true, toolTip: d.ToolTip);
+        foreach (var d in Ordered(drives, DriveGroup.ThisPc, GroupPc))
+            AddEntry(d.Glyph, d.Title, d.Path, indent: true, toolTip: d.ToolTip, group: GroupPc);
 
         // Sieť: vždy (klik otvorí sieťové okolie v Prieskumníkovi), pod ňou namapované jednotky a shary.
         AddEntry(GlyphNetwork, "Sieť", null, onClick: () => ShellPlaces.Open(ShellPlaces.Network),
             toolTip: "Sieť (otvorí sa v Prieskumníkovi)");
-        foreach (var d in drives.Where(d => d.Group == DriveGroup.Network))
-            AddEntry(d.Glyph, d.Title, d.Path, indent: true, toolTip: d.ToolTip);
+        foreach (var d in Ordered(drives, DriveGroup.Network, GroupNetwork))
+            AddEntry(d.Glyph, d.Title, d.Path, indent: true, toolTip: d.ToolTip, group: GroupNetwork);
 
         // Vysúvateľné médiá: len keď je niečo pripojené (USB, CD/DVD, karta, externé SSD).
-        var removable = drives.Where(d => d.Group == DriveGroup.Removable).ToList();
+        var removable = Ordered(drives, DriveGroup.Removable, GroupRemovable);
         if (removable.Count == 0) return;
         AddEntry(GlyphRemovable, "Vysúvateľné médiá", null);
         foreach (var d in removable)
-            AddEntry(d.Glyph, d.Title, d.Path, indent: true, toolTip: d.ToolTip);
+            AddEntry(d.Glyph, d.Title, d.Path, indent: true, toolTip: d.ToolTip, group: GroupRemovable);
+    }
+
+    /// <summary>Jednotky skupiny v poradí, ktoré si používateľ nastavil ťahaním.</summary>
+    private static List<SidebarDrive> Ordered(List<SidebarDrive> drives, DriveGroup group, string orderKey)
+    {
+        var byPath = drives.Where(d => d.Group == group).GroupBy(d => d.Path, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        return Finder.Core.Sidebar.SidebarLists.Apply(byPath.Keys, App.Settings.SidebarOrder.GetValueOrDefault(orderKey))
+            .Select(k => byPath[k]).ToList();
     }
 
     /// <summary>WM_DEVICECHANGE: pripojenie / odpojenie USB, CD, sieťovej jednotky → prestavať panel.</summary>

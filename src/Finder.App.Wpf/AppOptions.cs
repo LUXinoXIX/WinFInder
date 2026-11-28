@@ -9,6 +9,7 @@ namespace FinderApp;
 ///   --search &lt;text&gt; (spustí hľadanie)   --tabs &lt;počet&gt; (otvorí ďalšie karty)   --sidebar-accent (modrý výber v paneli)
 ///   --tag &lt;cesta&gt;=&lt;štítok&gt; (pridá štítok len v pamäti; dá sa opakovať)
 ///   --sidebar gray|gray-blue|blue   --tab-style plain|dark|accent|both   --sort-date (zoradiť podľa dátumu)
+///   --favorite &lt;priečinok&gt; (pridá do Obľúbených, dá sa opakovať; relatívne k --open)
 ///   --demo-drives (ukážkové sieťové a vysúvateľné jednotky v paneli, len pre screenshoty)
 ///   --screenshot &lt;súbor.png&gt; (uloží okno do PNG a skončí)
 /// </summary>
@@ -27,6 +28,7 @@ public sealed class AppOptions
     public string? TabStyle { get; init; }
     public bool SortByDate { get; init; }
     public bool DemoDrives { get; init; }
+    public IReadOnlyList<string> Favorites { get; init; } = Array.Empty<string>();
     public IReadOnlyList<(string Path, string Tag)> Tags { get; init; } = Array.Empty<(string, string)>();
 
     public static AppOptions Parse(string[] args)
@@ -51,6 +53,9 @@ public sealed class AppOptions
             SidebarStyle = Get("--sidebar")?.ToLowerInvariant(),
             TabStyle = Get("--tab-style")?.ToLowerInvariant(),
             SortByDate = args.Any(a => a.Equals("--sort-date", StringComparison.OrdinalIgnoreCase)),
+            Favorites = args.Select((a, i) => (a, i))
+                .Where(p => p.a.Equals("--favorite", StringComparison.OrdinalIgnoreCase) && p.i + 1 < args.Length)
+                .Select(p => args[p.i + 1]).ToList(),
             DemoDrives = args.Any(a => a.Equals("--demo-drives", StringComparison.OrdinalIgnoreCase)),
             Tabs = int.TryParse(Get("--tabs"), out var tabs) ? Math.Clamp(tabs, 1, 9) : 1,
             Tags = args.Select((a, i) => (a, i))

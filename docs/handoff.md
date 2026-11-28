@@ -336,3 +336,10 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - **Schválený vzhľad (28. 11.):** modrý bočný panel („blue") a karty „both" (tmavší pás + prúžok) sú predvolené; ostatné varianty ostávajú v kontextovom menu panela a pásu kariet.
 - **Kontrola pred EXE (28. 11.):** ZIP je len na čítanie (Nový, Vložiť, Zmazať, Premenovať vnútri archívu ukážu hlásenie namiesto chyby Shellu); globálny `DispatcherUnhandledException` zapisuje do `%LOCALAPPDATA%\FinderForWindows\error.log` a aplikácia nepadne; názvy vymeniteľných médií sa necachujú.
 - **Nový priečinok (oprava po teste):** keď stojím na priečinku, nový priečinok vznikne **v ňom** (podpriečinok); na súbore vedľa neho. Kontextové menu priečinka má „Nový ›". Varianty ikony A–D: `tools/icon-variants.py`, `design/icon-variants.png` (čaká na výber). Ďalšie EXE len na výslovný súhlas.
+
+### 8.5 ZIP ako na Macu, ťahanie v bočnom paneli (28. 11. 2026)
+- **ZIP:** dvojklik rozbalí archív vedľa seba (`Finder.Core/Archives/ZipExtractor.cs` + testy): jeden koreňový priečinok sa nevnára, `__MACOSX`/`.DS_Store` sa vynechajú, existujúci názov dostane číslo, ochrana pred zip slip, rozbaľuje sa do skrytého dočasného priečinka a až potom sa premenuje. Kontextové menu ZIP: „Rozbaliť sem", „Prezrieť obsah bez rozbalenia". Ak je ZIP priradený inému programu (7-Zip…), otvorí sa v ňom.
+- **Bočný panel:** položky sa dajú ťahať v rámci skupiny (Obľúbené, disky v Tento počítač / Sieť / Vysúvateľné médiá, Štítky); poradie v `settings.json` (`Favorites`, `SidebarOrder`). Do Obľúbených sa dá potiahnuť ľubovoľný priečinok zo stĺpcov aj z Prieskumníka; pravý klik → „Odstrániť z Obľúbených". Logika v `Finder.Core/Sidebar/SidebarLists.cs` (+ testy), UI v `MainWindow.SidebarDrag.cs`.
+- Položky zo stĺpcov / zoznamov sa dajú ťahať ako súbory (aj do Prieskumníka; tam rozhoduje Prieskumník, či kopíruje alebo presúva).
+- Ikona: variant B s bledomodrým pásom (`tools/make-icon.py`).
+- Neoverené na Windows (ťahanie sa v CI screenshotom overiť nedá).
