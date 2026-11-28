@@ -221,6 +221,8 @@ public partial class MainWindow
             TabStrip.CaptureMouse();
             e.Handled = true;
         };
+        border.ContextMenu = new ContextMenu();
+        border.ContextMenuOpening += (_, _) => border.ContextMenu = TabMenu(tab);
         border.MouseUp += (_, e) =>
         {
             if (e.ChangedButton != MouseButton.Middle) return;
@@ -300,7 +302,75 @@ public partial class MainWindow
             {
                 // tlačidlo sa medzitým pustilo
             }
+            // Pustená nad pásom kariet iného okna: karta sa pridá tam (ako v prehliadači a vo Finderi).
+            window.DockIntoWindowUnderCursor();
         }
+    }
+
+    /// <summary>Okno s jednou kartou pustené nad pásom kariet iného okna: karta prejde tam a toto okno sa zavrie.</summary>
+    private void DockIntoWindowUnderCursor()
+    {
+        if (_tabs.Count != 1) return;
+        var cursor = PointToScreen(Mouse.GetPosition(this));
+        foreach (var other in Application.Current.Windows.OfType<MainWindow>())
+        {
+            if (ReferenceEquals(other, this) || !other.IsVisible || other.WindowState == WindowState.Minimized) continue;
+            var local = other.TabArea.PointFromScreen(cursor);
+            if (local.X < 0 || local.Y < -8 || local.X > other.ActualWidth || local.Y > other.TabArea.ActualHeight + 8) continue;
+            other.NewTab(_nav.CurrentPath, _nav.RootPath);
+            other.Activate();
+            Close();
+            return;
+        }
+    }
+
+    /// <summary>Zlúčiť všetky okná: karty ostatných okien prejdú do tohto (v poradí), ostatné okná sa zavrú.</summary>
+    private void MergeAllWindows()
+    {
+        var others = Application.Current.Windows.OfType<MainWindow>().Where(w => !ReferenceEquals(w, this)).ToList();
+        if (others.Count == 0) return;
+        var keep = _tabs.ActiveIndex;
+        foreach (var other in others)
+        {
+            other.SaveTabState();
+            foreach (var tab in other._tabs.Tabs.ToList())
+                if (tab.Nav.CurrentPath is { } path) NewTab(path, tab.Nav.RootPath);
+            other.Close();
+        }
+        SelectTab(keep);
+        Activate();
+    }
+
+    /// <summary>Pravý klik na kartu: ako v menu Okno vo Finderi.</summary>
+    private ContextMenu TabMenu(TabState tab)
+    {
+        var menu = new ContextMenu();
+        menu.Items.Add(Item("Nová karta", "Ctrl+T", () => NewTab(tab.Nav.CurrentPath, tab.Nav.RootPath), "\uE8A7"));
+        var move = Item("Presunúť kartu do nového okna", null, () => TearOffTabToNewWindow(tab), "\uE737");
+        move.IsEnabled = _tabs.Count > 1;
+        menu.Items.Add(move);
+        var merge = Item("Zlúčiť všetky okná", null, MergeAllWindows, "\uE8A9");
+        merge.IsEnabled = Application.Current.Windows.OfType<MainWindow>().Count() > 1;
+        menu.Items.Add(merge);
+        menu.Items.Add(new Separator());
+        var closeOthers = Item("Zavrieť ostatné karty", null, () =>
+        {
+            for (var i = _tabs.Count - 1; i >= 0; i--)
+                if (!ReferenceEquals(_tabs.Tabs[i], tab)) CloseTab(i);
+        });
+        closeOthers.IsEnabled = _tabs.Count > 1;
+        menu.Items.Add(closeOthers);
+        menu.Items.Add(Item("Zavrieť kartu", "Ctrl+W", () => CloseTab(_tabs.IndexOf(tab)), "\uE711"));
+        return menu;
+    }
+
+    private void TearOffTabToNewWindow(TabState tab)
+    {
+        var index = _tabs.IndexOf(tab);
+        if (index < 0 || _tabs.Count < 2) return;
+        var request = new Finder.Core.Integration.LaunchRequest(tab.Nav.CurrentPath, null, tab.Nav.RootPath);
+        CloseTab(index);
+        OpenWindow(request, this);
     }
 
     private static bool IsInside(DependencyObject element, DependencyObject ancestor)

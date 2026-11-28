@@ -123,6 +123,9 @@ public partial class MainWindow
             case Key.Z when ctrl:
                 _ = UndoAsync();
                 return true;
+            case Key.M when ctrl && shift:
+                MergeAllWindows();
+                return true;
             case Key.N when ctrl && !shift:
                 OpenWindow(new Finder.Core.Integration.LaunchRequest(_nav.CurrentPath is { } here && !_searchActive ? here : null, null), this);
                 return true;
