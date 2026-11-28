@@ -350,7 +350,7 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - UI: klik na Tento počítač ukáže disky; Sieť a Kôš (nový v paneli naspodku Miest) sa otvárajú v okne; v Koši tlačidlo „Vyprázdniť kôš", kontextové menu Obnoviť / Zmazať natrvalo; súbor v Koši sa neotvára (ako na Macu), Quick Look áno. Vo virtuálnych miestach nejde Nový / Premenovať / Zmazať disk.
 - O aplikácii: dialóg priamo v okne (ContentDialog štýl, nie samostatné okno, ktoré sa v Parallels občas vykreslilo prázdne), menší, s QR Buy me a coffee (`Assets/BuyMeACoffee.png`). `--about` pre screenshot.
 - Neoverené na Windows: Sieť (zisťovanie počítačov môže trvať), Obnoviť / Zmazať natrvalo v Koši.
-- **Radenie podľa priečinka (28. 11.):** Stiahnuté predvolene podľa dátumu zmeny zostupne, ostatné podľa abecedy; ručná zmena (Zoradiť ▾, hlavička zoznamu) sa zapamätá pre koreňový priečinok karty (`settings.json` → `FolderSort`). Logika `Finder.Core/Navigation/FolderSort.cs` (+ testy). Radenie už nie je spoločné pre všetky karty.
+- **Radenie podľa priečinka (28. 11.):** Stiahnuté a Nedávne predvolene podľa dátumu zmeny zostupne, ostatné podľa abecedy; ručná zmena (Zoradiť ▾, hlavička zoznamu) sa zapamätá pre koreňový priečinok karty (`settings.json` → `FolderSort`). Logika `Finder.Core/Navigation/FolderSort.cs` (+ testy). Radenie už nie je spoločné pre všetky karty.
 
 ### 8.7 História otvárania pre iné aplikácie (28. 11. 2026)
 - Finder zapisuje otvorenia súborov a priečinkov do `%LOCALAPPDATA%\FinderForWindows\history.jsonl` a do Nedávnych položiek Windows (`SHAddToRecentDocs`), aby ich videla aplikácia histórie používateľa. Formát a pravidlá: `docs/history-format.md`.

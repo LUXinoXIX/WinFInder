@@ -652,7 +652,7 @@ public partial class MainWindow
         _sortDescending = descending;
         if (SortFolder is { } folder)
         {
-            Finder.Core.Navigation.FolderSort.Remember(App.Settings.FolderSort, folder, new SortChoice(field, descending), DownloadsFolder);
+            Finder.Core.Navigation.FolderSort.Remember(App.Settings.FolderSort, folder, new SortChoice(field, descending), NewestFirstFolders);
             App.Settings.Save();
         }
         _nav.Comparer = new ItemComparer(field, descending);
@@ -662,15 +662,17 @@ public partial class MainWindow
     /// <summary>Priečinok, podľa ktorého sa riadi radenie: koreň zobrazenia (prvý stĺpec).</summary>
     private string? SortFolder => _nav.RootPath ?? _nav.CurrentPath;
 
-    private static string? DownloadsFolder => KnownFolders.GetPath(KnownFolders.Downloads);
+    /// <summary>Priečinky radené predvolene od najnovších: Stiahnuté a Nedávne.</summary>
+    private static string?[] NewestFirstFolders =>
+        new[] { KnownFolders.GetPath(KnownFolders.Downloads), KnownFolders.GetPath(KnownFolders.Recent), Environment.GetFolderPath(Environment.SpecialFolder.Recent) };
 
     /// <summary>
-    /// Po zmene priečinka nastaví radenie podľa neho: Stiahnuté od najnovších, ostatné podľa abecedy, alebo zapamätané.
+    /// Po zmene priečinka nastaví radenie podľa neho: Stiahnuté a Nedávne od najnovších, ostatné podľa abecedy, alebo zapamätané.
     /// Ak sa radenie zmenilo, stĺpce sa znova zoradia (obnovenie).
     /// </summary>
     private void SyncFolderSort()
     {
-        var wanted = Finder.Core.Navigation.FolderSort.For(SortFolder, App.Settings.FolderSort, DownloadsFolder);
+        var wanted = Finder.Core.Navigation.FolderSort.For(SortFolder, App.Settings.FolderSort, NewestFirstFolders);
         _sortField = wanted.Field;
         _sortDescending = wanted.Descending;
         if (_nav.Comparer is ItemComparer current && current.Field == wanted.Field && current.Descending == wanted.Descending) return;
