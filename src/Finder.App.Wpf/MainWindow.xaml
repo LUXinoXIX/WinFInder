@@ -358,7 +358,8 @@
         </ListView>
 
         <!-- ============ Ikony ============ -->
-        <ListBox x:Name="IconsList" Visibility="Collapsed" BorderThickness="0" Background="Transparent" Padding="8"
+        <ListBox x:Name="IconsList" Visibility="Collapsed" ScrollViewer.CanContentScroll="True"
+                 VirtualizingPanel.IsVirtualizing="True" BorderThickness="0" Background="Transparent" Padding="8"
                  Foreground="{DynamicResource FinderTextBrush}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  SelectionChanged="OnAltViewSelectionChanged" MouseDoubleClick="OnAltViewDoubleClick"
                  PreviewKeyDown="OnAltViewKeyDown" ContextMenuOpening="OnAltViewContextMenuOpening"
@@ -366,7 +367,8 @@
           <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
           <ListBox.ItemsPanel>
             <ItemsPanelTemplate>
-              <WrapPanel/>
+              <!-- Virtualizácia: len viditeľné položky (veľké priečinky ako Stiahnuté) -->
+              <local:VirtualizingWrapPanel ItemWidth="112" ItemHeight="120"/>
             </ItemsPanelTemplate>
           </ListBox.ItemsPanel>
           <ListBox.ItemContainerStyle>
@@ -553,6 +555,12 @@
     <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource FinderBorderBrush}"
             Background="{DynamicResource FinderToolbarBrush}">
       <DockPanel Margin="8,0,14,0" LastChildFill="True">
+        <!-- O aplikácii (autorstvo) -->
+        <Button DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Width="24" Height="24" MinWidth="0" Padding="0"
+                Margin="8,0,0,0" ToolTip="O aplikácii" Click="OnAboutClick" Focusable="False">
+          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE946;" FontSize="12"
+                     Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+        </Button>
         <TextBlock x:Name="StatusText" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="12" Margin="12,0,0,0"
                    Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
         <ScrollViewer x:Name="PathBarScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">

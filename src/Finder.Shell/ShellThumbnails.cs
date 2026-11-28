@@ -105,6 +105,13 @@ public static class ShellThumbnails
         return RunStaAsync(() => Get(path, size, flags), cancellationToken);
     }
 
+    /// <summary>
+    /// Ikona ako v Prieskumníkovi (podľa priradeného programu, aj ikony rozšírení) v požadovanej veľkosti.
+    /// Beží na vlákne ikon, aby ju nebrzdili miniatúry. Nikdy nečíta obsah súboru (bezpečné aj pre OneDrive).
+    /// </summary>
+    public static Task<ShellBitmap?> GetFileIconAsync(string path, int size, CancellationToken cancellationToken = default) =>
+        ShellThread.Icons.RunAsync(() => Get(path, size, Siigbf.IconOnly | Siigbf.BiggerSizeOk), cancellationToken);
+
     /// <summary>Len ikona súboru alebo priečinka (nikdy nečíta obsah súboru).</summary>
     public static Task<ShellBitmap?> GetIconAsync(string path, int size, CancellationToken cancellationToken = default) =>
         RunStaAsync(() => Get(path, size, Siigbf.IconOnly), cancellationToken);

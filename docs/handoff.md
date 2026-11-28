@@ -308,3 +308,20 @@ Doplnené:
 
 Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí od registrov), premenovanie pomalým klikom,
 ťahanie šírky, karty pri reálnom použití, Ovládací panel.
+
+### 8.3 Štvrté kolo (28. 11. 2026)
+- **.exe len na súhlas používateľa:** CI pri pushi len zostaví, otestuje a urobí screenshoty; .exe cez ručné spustenie
+  workflow `build` (vstup `publish_exe`).
+- Nový priečinok (tlačidlo, Ctrl+Shift+N) vzniká **vedľa** položky, na ktorej používateľ stojí (`NewItemFolder`).
+- Vzhľad na schválenie: ľavý panel `gray` / `gray-blue` / `blue` (pravý klik na panel), karty `plain` / `dark` /
+  `accent` / `both` (pravý klik na pruh kariet); ukážky 14–17 v screenshotoch.
+- Zoradenie podľa dátumu: oddeľovače Dnes / Včera / Predchádzajúcich 7 dní / 30 dní / mesiace / roky
+  (`Finder.Core/Navigation/DateGroups.cs` + testy, `DateGrouping.cs`), priečinky a súbory spolu.
+- Zdieľať ▾: okno Zdieľať Windowsu + príkazy OneDrive a iných rozšírení nájdené v pôvodnom menu
+  (`ShellContextMenu.FindCommands`, podľa textu „Zdieľať / odkaz / online / prístup"), e-mail, kopírovanie. Nevyskúšané.
+- ZIP ako priečinok (`Finder.Core/Archives/ZipFolderProvider.cs` + testy), ak .zip otvára vstavaný „Komprimovaný
+  priečinok"; súbor z archívu sa rozbalí do %TEMP% a otvorí.
+- Zobrazenie Ikony: `VirtualizingWrapPanel` (vytvára len viditeľné položky; predtým pri veľkých priečinkoch zamŕzalo),
+  miniatúry len zo Shellu (LIFO fronta, zrušenie pri odscrollovaní), ikony cez `IShellItemImageFactory` (ako Prieskumník,
+  podľa priradeného programu, v správnej veľkosti a DPI).
+- „O aplikácii" (ikonka vpravo dole): LUKY.EU & Claude & Gemini.

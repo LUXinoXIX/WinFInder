@@ -13,9 +13,9 @@ New-Item -ItemType Directory -Force -Path $out | Out-Null
 $folder = Join-Path $root 'tests/fixtures/Dokumenty'
 
 # Rovnaký stav ako dizajn: otvorené „Dokumenty" (prvý stĺpec), vybratý Projekty › Finder pre Windows › logo.png.
-function Shot([string]$name, [string]$theme, [string]$select, [string]$extra = '') {
+function Shot([string]$name, [string]$theme, [string]$select, [string]$extra = '', [string]$open = $folder) {
     $png = Join-Path $out "$name.png"
-    $argString = "--open `"$folder`" --theme $theme --screenshot `"$png`""
+    $argString = "--open `"$open`" --theme $theme --screenshot `"$png`""
     if ($select) { $argString += " --select `"$select`"" }
     if ($extra) { $argString += " $extra" }
     $p = Start-Process -FilePath $exe.FullName -ArgumentList $argString -PassThru
@@ -55,3 +55,9 @@ foreach ($name in $dates.Keys) {
 }
 Shot '18-sort-date-columns'   'light' 'Projekty' '--sort-date'
 Shot '19-sort-date-list'      'dark'  '' '--sort-date --view list'
+
+# ZIP ako priečinok (archív sa vytvorí mimo ukážkových súborov)
+$zip = Join-Path $out 'Ukážka.zip'
+Compress-Archive -Path (Join-Path $folder 'Projekty') -DestinationPath $zip -Force
+Shot '20-zip-folder'          'light' 'Projekty\Finder pre Windows\logo.png' '--view columns' $zip
+Remove-Item $zip
