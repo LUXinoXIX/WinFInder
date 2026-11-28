@@ -18,7 +18,7 @@ public sealed class FileIcon : Image
     private static readonly ConcurrentDictionary<string, Task<ImageSource?>> Cache = new(StringComparer.OrdinalIgnoreCase);
 
     public static readonly DependencyProperty ThumbnailProperty = DependencyProperty.Register(
-        nameof(Thumbnail), typeof(bool), typeof(FileIcon), new PropertyMetadata(false, (d, _) => _ = ((FileIcon)d).LoadAsync()));
+        nameof(Thumbnail), typeof(bool), typeof(FileIcon), new PropertyMetadata(false, (d, e) => { _ = ((FileIcon)d).LoadAsync(); }));
 
     private static readonly ConcurrentDictionary<string, Task<ImageSource?>> Thumbnails = new(StringComparer.OrdinalIgnoreCase);
 
