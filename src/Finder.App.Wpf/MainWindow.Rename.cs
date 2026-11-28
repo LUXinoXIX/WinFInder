@@ -160,6 +160,7 @@ public partial class MainWindow
             return;
         }
         if (!done) return;
+        RecordRenamed(item.FullPath, Path.Combine(folder, name));
         App.Tags.Move(item.FullPath, Path.Combine(folder, name));
         if (_searchActive)
         {

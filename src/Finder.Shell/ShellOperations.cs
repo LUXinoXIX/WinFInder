@@ -48,6 +48,13 @@ public static class ShellOperations
             foreach (var path in paths) op.MoveItem(Item(path), destination, null, IntPtr.Zero);
         });
 
+    /// <summary>Presun s novým názvom (Späť po presune: položka sa vráti presne na pôvodné miesto a pod pôvodným názvom).</summary>
+    public static Task<bool> MoveAsAsync(IntPtr owner, IReadOnlyList<(string Path, string Folder, string Name)> items) =>
+        RunAsync(owner, FofAllowUndo | FofxAddUndoRecord, op =>
+        {
+            foreach (var (path, folder, name) in items) op.MoveItem(Item(path), Item(folder), name, IntPtr.Zero);
+        });
+
     public static Task<bool> DuplicateAsync(IntPtr owner, string path) =>
         RunAsync(owner, FofAllowUndo | FofxAddUndoRecord, op =>
             op.CopyItem(Item(path), Item(Path.GetDirectoryName(path)!), CopyName(path), IntPtr.Zero));
