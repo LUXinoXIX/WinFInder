@@ -9,7 +9,7 @@ namespace FinderApp;
 internal static class RenameDialog
 {
     public static string? Ask(Window owner, string currentName, bool isDirectory, string title = "Premenovať",
-        string label = "Nový názov:", string okText = "Premenovať")
+        string label = "Nový názov:", string okText = "Premenovať", bool validateName = true)
     {
         var box = new TextBox { Text = currentName, Margin = new Thickness(0, 8, 0, 14), Padding = new Thickness(6, 4, 6, 4) };
         var ok = new Button { Content = okText, IsDefault = true, MinWidth = 96, Margin = new Thickness(0, 0, 8, 0), Style = (Style)owner.FindResource("AccentButton") };
@@ -48,7 +48,7 @@ internal static class RenameDialog
 
         if (dialog.ShowDialog() != true) return null;
         var name = box.Text.Trim();
-        if (name.Length == 0 || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+        if (name.Length == 0 || (validateName && name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0))
         {
             MessageBox.Show(owner, "Názov nesmie byť prázdny ani obsahovať znaky \\ / : * ? \" < > |", title,
                 MessageBoxButton.OK, MessageBoxImage.Warning);

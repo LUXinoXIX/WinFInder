@@ -40,6 +40,9 @@ public sealed class AppSettings
     /// <summary>Zobrazenie Zoznam počíta veľkosti priečinkov (ako „Vypočítať všetky veľkosti" vo Finderi).</summary>
     public bool CalculateFolderSizes { get; set; }
 
+    /// <summary>Možnosti zobrazenia (Ctrl+J) pre priečinok (cesta malými písmenami, „*" = predvolené).</summary>
+    public Dictionary<string, ViewOptions> ViewOptions { get; set; } = new();
+
     /// <summary>Uložené hľadania (inteligentné priečinky) v ľavom paneli pod Obľúbenými.</summary>
     public List<SavedSearch> SavedSearches { get; set; } = new();
 
@@ -117,4 +120,11 @@ public sealed class SavedSearch
     public bool Contents { get; set; }
     public string? Kind { get; set; }
     public string? Modified { get; set; }
+}
+
+/// <summary>Možnosti zobrazenia (ako Cmd+J vo Finderi): veľkosť ikon v zobrazení Ikony a veľkosť písma zoznamov.</summary>
+public sealed class ViewOptions
+{
+    public double IconSize { get; set; } = 64;
+    public double TextSize { get; set; } = 13;
 }

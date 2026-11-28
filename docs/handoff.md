@@ -419,3 +419,8 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - Zoradiť ▾ → **Zoskupiť podľa**: Automaticky (dátum pri radení podľa dátumu, ako doteraz), Bez skupín, Dátumu, **Druhu**, **Veľkosti** (`Finder.Core/Navigation/ItemGroups.cs` + testy, `DateGrouping.SetItems(…, GroupMode)`). Platí pre stĺpce a Zoznam, uložené v `settings.json` → `GroupBy`.
 - Zoradiť ▾ → **Počítať veľkosti priečinkov (Zoznam)**: `FolderSizeText` sčíta veľkosť obsahu na pozadí (max. 2 naraz, len metadáta, bez odkazov), výsledok v pamäti.
 - Screenshoty 34, 35 (`--group Kind`, `--folder-sizes`). Neoverené na Windows: rýchlosť počítania veľkých priečinkov.
+
+### 8.17 Možnosti zobrazenia, Prejsť na priečinok (28. 11. 2026)
+- **Ctrl+J** (aj Zoradiť ▾ a pravý klik na prázdne miesto → Možnosti zobrazenia…): veľkosť ikon (32–256 px) a písma pre priečinok (koreň karty), „Použiť ako predvolené" (ako Finder: zruší vlastné nastavenia priečinkov). `settings.json` → `ViewOptions`, zdroje okna `IconSize`, `IconCellWidth`… (`MainWindow.ViewOptions.cs`).
+- **Ctrl+Shift+G / Ctrl+L** = Prejsť na priečinok: písanie cesty v adresnom riadku (bez adresného riadka dialóg), `~` = domov, `/` ako `\`, **Tab doplní** názov priečinka (`Finder.Core/Navigation/GoToPath.cs` + testy).
+- Screenshot 36 (`--icon-size 128`). Neoverené na Windows.

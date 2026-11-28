@@ -241,6 +241,7 @@ public partial class MainWindow : Window
     private void OnNavigatorChanged()
     {
         SyncFolderSort();
+        SyncViewOptions();
         SyncColumns();
         SetActiveColumn(Math.Clamp(_activeIndex, 0, Math.Max(0, _vms.Count - 1)));
 
@@ -454,10 +455,15 @@ public partial class MainWindow : Window
             FocusColumn(_activeIndex);
             EndAddressEdit();
         }
+        else if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            e.Handled = true;
+            _ = CompleteAddressAsync();
+        }
         else if (e.Key == Key.Enter)
         {
             e.Handled = true;
-            var text = Environment.ExpandEnvironmentVariables(AddressBox.Text.Trim().Trim('"'));
+            var text = Environment.ExpandEnvironmentVariables(GoToPath.Expand(AddressBox.Text, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)));
             EndAddressEdit();
             Navigate(() => _nav.OpenAsync(text));
         }

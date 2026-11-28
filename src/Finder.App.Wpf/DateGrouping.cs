@@ -20,6 +20,13 @@ internal static class DateGrouping
 
     private sealed record State(IReadOnlyList<FileSystemItem> Items, GroupMode Mode, bool Descending);
 
+    /// <summary>Zabudne stav, takže ďalšie <see cref="SetItems"/> položky znova nastaví (nové kontajnery).</summary>
+    public static void Reset(ItemsControl list)
+    {
+        Applied.Remove(list);
+        list.ItemsSource = null;
+    }
+
     /// <summary>Nastaví položky zoznamu; so skupinami podľa <paramref name="mode"/> (dátum, druh, veľkosť). Nič nemení, ak je stav rovnaký.</summary>
     public static void SetItems(ItemsControl list, IReadOnlyList<FileSystemItem> items, GroupMode mode, bool descending)
     {

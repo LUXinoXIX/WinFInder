@@ -31,6 +31,7 @@ public partial class MainWindow
 
     private void InitActions()
     {
+        ApplyViewOptions(new ViewOptions());   // zdroje pre zobrazenie Ikony (veľkosť), kým sa neotvorí priečinok
         SourceInitialized += (_, _) => HwndSource.FromHwnd(Hwnd)?.AddHook(WndProc);
         _refreshTimer = new DispatcherTimerLite(Dispatcher, TimeSpan.FromMilliseconds(400), OnWatchedFolderChanged);
         Closed += (_, _) => DisposeWatchers();
@@ -124,6 +125,13 @@ public partial class MainWindow
                 return true;
             case Key.N when ctrl && !shift:
                 OpenWindow(new Finder.Core.Integration.LaunchRequest(_nav.CurrentPath is { } here && !_searchActive ? here : null, null), this);
+                return true;
+            case Key.J when ctrl:
+                ShowViewOptions();
+                return true;
+            case Key.G when ctrl && shift:
+            case Key.L when ctrl:
+                GoToFolder();
                 return true;
             case Key.N when ctrl && shift:
                 if (NewItemFolder is { } parent) _ = NewFolderAsync(parent);
@@ -355,6 +363,7 @@ public partial class MainWindow
         menu.Items.Add(Item("Obnoviť", "F5", RefreshAll, ""));
         menu.Items.Add(Item("Kopírovať ako cestu", null, () => Clipboard.SetText($"\"{folder}\""), ""));
         menu.Items.Add(Item("Informácie o priečinku", null, () => ShellOperations.ShowProperties(Hwnd, folder), ""));
+        menu.Items.Add(Item("Možnosti zobrazenia…", "Ctrl+J", () => ShowViewOptions(), "\uE771"));
         return menu;
     }
 
@@ -729,6 +738,7 @@ public partial class MainWindow
             App.Settings.Save();
             FolderSizeText.Refresh();
         }, App.Settings.CalculateFolderSizes ? "\uE73E" : null));
+        menu.Items.Add(Item("Možnosti zobrazenia…", "Ctrl+J", () => ShowViewOptions(), "\uE771"));
         menu.IsOpen = true;
     }
 

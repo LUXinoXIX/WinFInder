@@ -56,6 +56,7 @@ public partial class App : Application
         if (Options.TabStyle is { } tabs) Settings.TabStyle = tabs;
         if (Options.GroupBy is { } group) Settings.GroupBy = group;
         if (Options.FolderSizes) Settings.CalculateFolderSizes = true;
+        if (Options.IconSize is { } iconSize) Settings.ViewOptions["*"] = new ViewOptions { IconSize = iconSize };
         Tags = AppSettings.LoadTags();
         if (Options.ScreenshotPath is null)
         {

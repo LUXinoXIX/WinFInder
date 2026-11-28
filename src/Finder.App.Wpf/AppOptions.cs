@@ -26,6 +26,8 @@ public sealed class AppOptions
     public bool NoAddressBar { get; init; }
     public string? View { get; init; }
     public string? Search { get; init; }
+    /// <summary>--icon-size N: veľkosť ikon v zobrazení Ikony (screenshot).</summary>
+    public double? IconSize { get; init; }
     /// <summary>--group Kind|Size|Date|None (screenshot).</summary>
     public string? GroupBy { get; init; }
     /// <summary>--folder-sizes: počítať veľkosti priečinkov (screenshot).</summary>
@@ -63,6 +65,7 @@ public sealed class AppOptions
             NoAddressBar = args.Any(a => a.Equals("--no-address", StringComparison.OrdinalIgnoreCase)),
             SidebarAccent = args.Any(a => a.Equals("--sidebar-accent", StringComparison.OrdinalIgnoreCase)),
             Search = Get("--search"),
+            IconSize = double.TryParse(Get("--icon-size"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var iconSize) ? iconSize : null,
             GroupBy = Get("--group"),
             FolderSizes = args.Any(a => a.Equals("--folder-sizes", StringComparison.OrdinalIgnoreCase)),
             SearchContents = args.Any(a => a.Equals("--search-contents", StringComparison.OrdinalIgnoreCase)),
