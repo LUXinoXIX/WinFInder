@@ -1,71 +1,140 @@
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 
 namespace FinderApp;
 
-/// <summary>Malé okno „O aplikácii" (ikonka vpravo dole v cestnej lište).</summary>
+/// <summary>
+/// „O aplikácii" ako dialóg priamo v okne (ako ContentDialog vo Windows 11): stmavené pozadie a karta v strede.
+/// Nie je to samostatné okno – to sa pri niektorých grafických ovládačoch (Parallels) občas vykreslilo prázdne.
+/// Zavrie sa tlačidlom, klávesom Esc alebo klikom mimo karty.
+/// </summary>
 internal static class AboutDialog
 {
-    public static void Show(Window owner)
+    public static void Show(Grid host)
     {
+        if (IsOpen(host)) return;
+
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "";
-        var panel = new StackPanel { Margin = new Thickness(28, 24, 28, 20), HorizontalAlignment = HorizontalAlignment.Center };
-        panel.Children.Add(new Image
+        var overlay = new Grid { Tag = "about", Background = new SolidColorBrush(Color.FromArgb(0x66, 0, 0, 0)), Focusable = true };
+        Grid.SetRowSpan(overlay, Math.Max(1, host.RowDefinitions.Count));
+        Grid.SetColumnSpan(overlay, Math.Max(1, host.ColumnDefinitions.Count));
+        Panel.SetZIndex(overlay, 1000);
+
+        var card = new Border
         {
-            Source = new BitmapImage(new Uri("pack://application:,,,/Assets/AppIcon.png")),
-            Width = 72,
-            Height = 72,
-            Margin = new Thickness(0, 0, 0, 12),
-        });
-        panel.Children.Add(Text("Finder pre Windows", 17, FontWeights.SemiBold));
-        if (version.Length > 0) panel.Children.Add(Text($"Verzia {version}", 12, FontWeights.Normal, secondary: true));
-        panel.Children.Add(Text("Autori", 12, FontWeights.SemiBold, secondary: true, top: 16));
-        panel.Children.Add(Text("LUKY.EU & Claude & Gemini", 14, FontWeights.Normal));
+            Width = 340,
+            CornerRadius = new CornerRadius(8),
+            BorderThickness = new Thickness(1),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Effect = new DropShadowEffect { BlurRadius = 32, ShadowDepth = 8, Opacity = 0.3, Color = Colors.Black },
+        };
+        card.SetResourceReference(Border.BackgroundProperty, "FinderContentBrush");
+        card.SetResourceReference(Border.BorderBrushProperty, "FinderBorderBrush");
+        card.MouseDown += (_, e) => e.Handled = true;   // klik na kartu ju nezavrie
+
+        var panel = new StackPanel { Margin = new Thickness(24, 22, 24, 20) };
+        card.Child = panel;
+
+        // Hlavička: ikona vľavo, názov a verzia vpravo (kompaktne).
+        var header = new DockPanel { LastChildFill = true };
+        var icon = new Image
+        {
+            Source = Load("pack://application:,,,/Assets/AppIcon.png"),
+            Width = 56,
+            Height = 56,
+            Margin = new Thickness(0, 0, 14, 0),
+        };
+        RenderOptions.SetBitmapScalingMode(icon, BitmapScalingMode.HighQuality);
+        DockPanel.SetDock(icon, Dock.Left);
+        header.Children.Add(icon);
+        var titles = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        titles.Children.Add(Text("Finder pre Windows", 17, FontWeights.SemiBold, center: false));
+        if (version.Length > 0) titles.Children.Add(Text($"Verzia {version}", 12, FontWeights.Normal, secondary: true, center: false));
+        header.Children.Add(titles);
+        panel.Children.Add(header);
+
+        panel.Children.Add(Text("Autori", 11, FontWeights.SemiBold, secondary: true, top: 18, center: false));
+        panel.Children.Add(Text("LUKY.EU & Claude & Gemini", 14, FontWeights.Normal, center: false));
+
+        var divider = new Border { Height = 1, Margin = new Thickness(0, 16, 0, 14) };
+        divider.SetResourceReference(Border.BackgroundProperty, "FinderBorderBrush");
+        panel.Children.Add(divider);
+
+        // Podpora: QR kód Buy me a coffee.
+        var support = new DockPanel();
+        var qrFrame = new Border
+        {
+            Background = Brushes.White,   // QR musí mať biely okraj aj v tmavom režime
+            CornerRadius = new CornerRadius(6),
+            Padding = new Thickness(6),
+            Child = new Image { Source = Load("pack://application:,,,/Assets/BuyMeACoffee.png"), Width = 112, Height = 112 },
+        };
+        DockPanel.SetDock(qrFrame, Dock.Left);
+        support.Children.Add(qrFrame);
+        var supportText = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
+        supportText.Children.Add(Text("Páči sa vám aplikácia?", 14, FontWeights.SemiBold, center: false));
+        var hint = Text("Podporte vývoj kávou – naskenujte QR kód mobilom (Buy me a coffee).", 12, FontWeights.Normal, secondary: true, top: 4, center: false);
+        hint.TextWrapping = TextWrapping.Wrap;
+        supportText.Children.Add(hint);
+        support.Children.Add(supportText);
+        panel.Children.Add(support);
 
         var close = new Button
         {
             Content = "Zavrieť",
             MinWidth = 96,
             Margin = new Thickness(0, 20, 0, 0),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            IsDefault = true,
-            IsCancel = true,
-            Style = (Style)owner.FindResource("OutlineButton"),
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Style = (Style)host.FindResource("AccentButton"),
         };
         panel.Children.Add(close);
 
-        var dialog = new Window
+        overlay.Children.Add(card);
+        void Close()
         {
-            Title = "O aplikácii",
-            Owner = owner,
-            Content = panel,
-            SizeToContent = SizeToContent.WidthAndHeight,
-            ResizeMode = ResizeMode.NoResize,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            ShowInTaskbar = false,
-            FontFamily = owner.FontFamily,
-            Icon = owner.Icon,
-        };
-        dialog.SetResourceReference(Control.BackgroundProperty, "FinderContentBrush");
-        dialog.SetResourceReference(Control.ForegroundProperty, "FinderTextBrush");
-        close.Click += (_, _) => dialog.Close();
-        dialog.ShowDialog();
+            host.Children.Remove(overlay);
+        }
+        close.Click += (_, _) => Close();
+        overlay.MouseDown += (_, _) => Close();
+        host.Children.Add(overlay);
+        overlay.Dispatcher.BeginInvoke(() => close.Focus(), System.Windows.Threading.DispatcherPriority.Input);
     }
 
-    private static TextBlock Text(string text, double size, FontWeight weight, bool secondary = false, double top = 2)
+    public static bool IsOpen(Grid host) => host.Children.OfType<Grid>().Any(g => g.Tag as string == "about");
+
+    public static void Close(Grid host)
+    {
+        foreach (var overlay in host.Children.OfType<Grid>().Where(g => g.Tag as string == "about").ToList()) host.Children.Remove(overlay);
+    }
+
+    private static BitmapImage Load(string uri)
+    {
+        var image = new BitmapImage();
+        image.BeginInit();
+        image.UriSource = new Uri(uri);
+        image.CacheOption = BitmapCacheOption.OnLoad;
+        image.EndInit();
+        image.Freeze();
+        return image;
+    }
+
+    private static TextBlock Text(string text, double size, FontWeight weight, bool secondary = false, double top = 2, bool center = true)
     {
         var block = new TextBlock
         {
             Text = text,
             FontSize = size,
             FontWeight = weight,
-            HorizontalAlignment = HorizontalAlignment.Center,
+            HorizontalAlignment = center ? HorizontalAlignment.Center : HorizontalAlignment.Left,
             Margin = new Thickness(0, top, 0, 0),
         };
-        if (secondary) block.SetResourceReference(TextBlock.ForegroundProperty, "FinderTextSecondaryBrush");
+        block.SetResourceReference(TextBlock.ForegroundProperty, secondary ? "FinderTextSecondaryBrush" : "FinderTextBrush");
         return block;
     }
 }

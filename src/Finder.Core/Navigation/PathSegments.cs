@@ -8,7 +8,15 @@ public static class PathSegments
     public static IReadOnlyList<PathSegment> Split(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        // Virtuálne miesto (Tento počítač, Sieť, Kôš) je jeden segment.
+        if (VirtualPlaces.Title(path) is { } title) return new[] { new PathSegment(title, path.TrimEnd('\\')) };
         var p = path.Replace('/', '\\');
+        // Počítač v sieti (\\Mac): Sieť › Mac.
+        if (VirtualPlaces.IsUncServer(p))
+        {
+            var server = p.Trim('\\');
+            return new[] { new PathSegment("Sieť", VirtualPlaces.Network), new PathSegment(server, $@"\\{server}") };
+        }
         string rootName;
         string[] rest;
 

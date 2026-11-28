@@ -98,6 +98,7 @@ public partial class MainWindow
         _searchFolder ??= _nav.CurrentPath;
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var root = ScopeHome.IsChecked == true ? home : _searchFolder ?? home;
+        if (VirtualPlaces.IsVirtual(root) || VirtualPlaces.IsUncServer(root)) root = home;   // Tento počítač, Sieť, Kôš: hľadať v domovskom priečinku
         ShowSearchHost();
 
         BeginResults(out var token);

@@ -101,13 +101,12 @@ public partial class MainWindow
         var demoTarget = App.Options.StartPath is { } start && Directory.Exists(start) ? start : null;
         var drives = App.Options.DemoDrives && demoTarget is not null ? DemoDrives(demoTarget) : CollectDrives();
 
-        AddEntry(GlyphThisPc, "Tento počítač", null);   // virtuálne miesto, zatiaľ len nadpis diskov
+        AddEntry(GlyphThisPc, "Tento počítač", VirtualPlaces.ThisPc, toolTip: "Všetky disky");
         foreach (var d in Ordered(drives, DriveGroup.ThisPc, GroupPc))
             AddEntry(d.Glyph, d.Title, d.Path, indent: true, toolTip: d.ToolTip, group: GroupPc);
 
         // Sieť: vždy (klik otvorí sieťové okolie v Prieskumníkovi), pod ňou namapované jednotky a shary.
-        AddEntry(GlyphNetwork, "Sieť", null, onClick: () => ShellPlaces.Open(ShellPlaces.Network),
-            toolTip: "Sieť (otvorí sa v Prieskumníkovi)");
+        AddEntry(GlyphNetwork, "Sieť", VirtualPlaces.Network, toolTip: "Počítače a zdieľané priečinky v sieti");
         foreach (var d in Ordered(drives, DriveGroup.Network, GroupNetwork))
             AddEntry(d.Glyph, d.Title, d.Path, indent: true, toolTip: d.ToolTip, group: GroupNetwork);
 

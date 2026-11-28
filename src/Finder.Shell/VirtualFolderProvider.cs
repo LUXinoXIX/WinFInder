@@ -1,0 +1,237 @@
+using System.IO;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using Finder.Core.Models;
+using Finder.Core.Navigation;
+using Finder.Core.Providers;
+
+namespace Finder.Shell;
+
+/// <summary>
+/// Virtuálne miesta vo Finderi (nie v Prieskumníkovi): Tento počítač (disky), Sieť (počítače, zdieľané priečinky),
+/// počítač v sieti („\\Mac" → jeho shary) a Kôš. Ostatné cesty idú do vnútorného providera.
+/// Položky Koša majú FullPath = fyzický súbor v $Recycle.Bin (náhľad, Quick Look), Name = pôvodný názov.
+/// </summary>
+public sealed class VirtualFolderProvider : IFolderProvider
+{
+    private readonly IFolderProvider _inner;
+
+    public VirtualFolderProvider(IFolderProvider inner) => _inner = inner;
+
+    public async IAsyncEnumerable<FileSystemItem> EnumerateAsync(
+        string path,
+        bool includeHidden,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<FileSystemItem>? items = null;
+        if (VirtualPlaces.Is(path, VirtualPlaces.ThisPc)) items = await Task.Run(ThisPcItems, cancellationToken).ConfigureAwait(false);
+        else if (VirtualPlaces.Is(path, VirtualPlaces.Network) || VirtualPlaces.Is(path, VirtualPlaces.RecycleBin) || VirtualPlaces.IsUncServer(path))
+            items = await ShellThread.Default.RunAsync(() => ShellChildren(path.TrimEnd('\\'), cancellationToken), cancellationToken).ConfigureAwait(false);
+
+        if (items is null)
+        {
+            await foreach (var item in _inner.EnumerateAsync(path, includeHidden, cancellationToken)) yield return item;
+            yield break;
+        }
+        foreach (var item in items) yield return item;
+    }
+
+    private static IReadOnlyList<FileSystemItem> ThisPcItems()
+    {
+        var list = new List<FileSystemItem>();
+        foreach (var drive in DriveInfo.GetDrives())
+        {
+            try
+            {
+                if (!drive.IsReady) continue;
+                var root = drive.RootDirectory.FullName;
+                var label = Drives.DisplayName(root)
+                            ?? $"{(string.IsNullOrWhiteSpace(drive.VolumeLabel) ? "Miestny disk" : drive.VolumeLabel)} ({root.TrimEnd('\\')})";
+                list.Add(new FileSystemItem(label, root, true, 0, drive.RootDirectory.LastWriteTimeUtc));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+            }
+        }
+        return list;
+    }
+
+    // ---------------------------------------------------------------- Shell (IShellItem + IEnumShellItems)
+
+    private static readonly Guid BhidEnumItems = new("94f60519-2850-4924-aa5a-d15e84868039");
+    private static readonly Guid BhidSfUiObject = new("3981e225-f559-11d3-8e3a-00c04f6837d5");
+    private const uint SigdnNormalDisplay = 0, SigdnDesktopAbsoluteParsing = 0x80028000, SigdnFileSysPath = 0x80058000;
+    private const uint SfgaoFolder = 0x20000000, SfgaoStream = 0x00400000, SfgaoHidden = 0x00080000;
+
+    [ComImport, Guid("70629033-e363-4a28-a567-0db78006e6d7"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IEnumShellItems
+    {
+        [PreserveSig] int Next(uint celt, out IShellItem rgelt, out uint pceltFetched);
+        void Skip(uint celt);
+        void Reset();
+        void Clone(out IEnumShellItems ppenum);
+    }
+
+    private static IShellItem CreateItem(string path)
+    {
+        var hr = NativeMethods.SHCreateItemFromParsingName(path, IntPtr.Zero, typeof(IShellItem).GUID, out var item);
+        if (hr != 0 || item is not IShellItem shellItem) throw new DirectoryNotFoundException(path);
+        return shellItem;
+    }
+
+    private static string? Name(IShellItem item, uint sigdn)
+    {
+        try
+        {
+            item.GetDisplayName(sigdn, out var ptr);
+            try
+            {
+                return Marshal.PtrToStringUni(ptr);
+            }
+            finally
+            {
+                NativeMethods.CoTaskMemFree(ptr);
+            }
+        }
+        catch (COMException)
+        {
+            return null;
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Prejde deti virtuálneho priečinka; <paramref name="visit"/> vráti true = skončiť.</summary>
+    private static void ForEachChild(string folder, Func<IShellItem, bool> visit, CancellationToken token)
+    {
+        var parent = CreateItem(folder);
+        try
+        {
+            parent.BindToHandler(IntPtr.Zero, BhidEnumItems, typeof(IEnumShellItems).GUID, out var ptr);
+            var enumerator = (IEnumShellItems)Marshal.GetObjectForIUnknown(ptr);
+            Marshal.Release(ptr);
+            try
+            {
+                while (!token.IsCancellationRequested && enumerator.Next(1, out var child, out var fetched) == 0 && fetched == 1)
+                {
+                    try
+                    {
+                        if (visit(child)) return;
+                    }
+                    finally
+                    {
+                        Marshal.ReleaseComObject(child);
+                    }
+                }
+            }
+            finally
+            {
+                Marshal.ReleaseComObject(enumerator);
+            }
+        }
+        finally
+        {
+            Marshal.ReleaseComObject(parent);
+        }
+    }
+
+    private static IReadOnlyList<FileSystemItem> ShellChildren(string folder, CancellationToken token)
+    {
+        var list = new List<FileSystemItem>();
+        try
+        {
+            ForEachChild(folder, child =>
+            {
+                child.GetAttributes(SfgaoFolder | SfgaoStream | SfgaoHidden, out var attributes);
+                var name = Name(child, SigdnNormalDisplay);
+                var path = Name(child, SigdnFileSysPath) ?? Name(child, SigdnDesktopAbsoluteParsing);
+                // Položky bez cesty (zariadenia médií „::{…}") sa zatiaľ nedajú otvoriť – vynechať.
+                if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(path) || path.StartsWith("::", StringComparison.Ordinal)) return false;
+                var isFolder = (attributes & SfgaoFolder) != 0 && (attributes & SfgaoStream) == 0;
+                long size = 0;
+                var modified = DateTimeOffset.MinValue;
+                try
+                {
+                    if (!path.StartsWith(@"\\", StringComparison.Ordinal) || path.Count(c => c == '\\') > 3)
+                    {
+                        FileSystemInfo info = isFolder ? new DirectoryInfo(path) : new FileInfo(path);
+                        if (info.Exists)
+                        {
+                            modified = info.LastWriteTimeUtc;
+                            if (info is FileInfo file) size = file.Length;
+                        }
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+                {
+                }
+                list.Add(new FileSystemItem(name, path, isFolder, size, modified, IsHidden: (attributes & SfgaoHidden) != 0));
+                return false;
+            }, token);
+        }
+        catch (COMException ex)
+        {
+            throw new IOException(ex.Message, ex);
+        }
+        return list;
+    }
+
+    // ---------------------------------------------------------------- Kôš: obnoviť, zmazať natrvalo, vyprázdniť
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int SHEmptyRecycleBin(IntPtr hwnd, string? rootPath, uint flags);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ShQueryRbInfo
+    {
+        public int cbSize;
+        public long i64Size;
+        public long i64NumItems;
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int SHQueryRecycleBin(string? rootPath, ref ShQueryRbInfo info);
+
+    /// <summary>Počet položiek v Koši (všetky disky).</summary>
+    public static long RecycleBinCount()
+    {
+        var info = new ShQueryRbInfo { cbSize = Marshal.SizeOf<ShQueryRbInfo>() };
+        return SHQueryRecycleBin(null, ref info) == 0 ? info.i64NumItems : 0;
+    }
+
+    /// <summary>Vyprázdni Kôš; Windows sa sám opýta na potvrdenie (ako v Prieskumníkovi). Vráti false pri zrušení / chybe.</summary>
+    public static Task<bool> EmptyRecycleBinAsync(IntPtr owner) =>
+        ShellThread.Default.RunAsync(() => SHEmptyRecycleBin(owner, null, 0) == 0);
+
+    /// <summary>
+    /// Spustí sloveso („undelete" = Obnoviť, „delete" = Zmazať natrvalo) na položkách Koša podľa fyzickej cesty.
+    /// </summary>
+    public static Task RecycleBinVerbAsync(IntPtr owner, IReadOnlyCollection<string> physicalPaths, string verb) =>
+        ShellThread.Default.RunAsync(() =>
+        {
+            var wanted = new HashSet<string>(physicalPaths, StringComparer.OrdinalIgnoreCase);
+            ForEachChild(VirtualPlaces.RecycleBin, child =>
+                {
+                    var path = Name(child, SigdnFileSysPath);
+                    if (path is null || !wanted.Remove(path)) return false;
+                    child.BindToHandler(IntPtr.Zero, BhidSfUiObject, typeof(IContextMenu).GUID, out var ptr);
+                    var menu = (IContextMenu)Marshal.GetObjectForIUnknown(ptr);
+                    Marshal.Release(ptr);
+                    try
+                    {
+                        ShellContextMenu.InvokeVerbOn(owner, menu, verb);
+                    }
+                    finally
+                    {
+                        Marshal.ReleaseComObject(menu);
+                    }
+                    return wanted.Count == 0;
+                }, CancellationToken.None);
+        });
+
+    /// <summary>Je cesta položkou Koša (fyzický súbor v $Recycle.Bin)?</summary>
+    public static bool IsInRecycleBin(string path) =>
+        path.Length > 3 && path.AsSpan(2).StartsWith(@"\$Recycle.Bin\", StringComparison.OrdinalIgnoreCase);
+}

@@ -45,3 +45,37 @@ public class PathSegmentsTests
         Assert.Equal(@"C:\Users", PathSegments.Parent(@"C:\Users\luky"));
     }
 }
+
+public class VirtualPlacesTests
+{
+    [Theory]
+    [InlineData("shell:MyComputerFolder", "Tento počítač")]
+    [InlineData("shell:NetworkPlacesFolder", "Sieť")]
+    [InlineData("SHELL:RecycleBinFolder", "Kôš")]
+    public void Virtual_place_is_single_segment(string path, string title)
+    {
+        var segments = PathSegments.Split(path);
+        Assert.Single(segments);
+        Assert.Equal(title, segments[0].Name);
+        Assert.Null(PathSegments.Parent(path));
+    }
+
+    [Fact]
+    public void Network_computer_is_under_network()
+    {
+        var segments = PathSegments.Split(@"\\Mac");
+        Assert.Equal(new[] { "Sieť", "Mac" }, segments.Select(s => s.Name));
+        Assert.Equal(VirtualPlaces.Network, PathSegments.Parent(@"\\Mac\"));
+    }
+
+    [Fact]
+    public void Share_path_unchanged() => Assert.Equal(@"\\Mac\Home", PathSegments.Split(@"\\Mac\Home\Docs")[0].Name);
+
+    [Theory]
+    [InlineData(@"\\Mac", true)]
+    [InlineData(@"\\Mac\", true)]
+    [InlineData(@"\\Mac\Home", false)]
+    [InlineData(@"\\?\C:\", false)]
+    [InlineData(@"C:\", false)]
+    public void Unc_server(string path, bool expected) => Assert.Equal(expected, VirtualPlaces.IsUncServer(path));
+}

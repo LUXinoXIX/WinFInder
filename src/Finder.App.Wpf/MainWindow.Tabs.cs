@@ -31,7 +31,7 @@ public partial class MainWindow
 
     private TabState CreateTab()
     {
-        var nav = new ColumnNavigator(new Finder.Core.Archives.ZipFolderProvider(new FileSystemProvider()), new ItemComparer(_sortField, _sortDescending))
+        var nav = new ColumnNavigator(new Finder.Core.Archives.ZipFolderProvider(new VirtualFolderProvider(new FileSystemProvider())), new ItemComparer(_sortField, _sortDescending))
         {
             IncludeHidden = HiddenToggle?.IsChecked == true,
         };

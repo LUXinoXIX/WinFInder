@@ -70,6 +70,19 @@ public sealed class ShellContextMenu
     public static void InvokeVerb(IntPtr owner, IReadOnlyList<string> paths, string verb)
     {
         var menu = ShellOperations.GetUiObject<IContextMenu>(owner, paths, typeof(IContextMenu).GUID);
+        try
+        {
+            InvokeVerbOn(owner, menu, verb);
+        }
+        finally
+        {
+            Marshal.ReleaseComObject(menu);
+        }
+    }
+
+    /// <summary>Spustí sloveso na už získanom menu (napr. položka Koša: „undelete").</summary>
+    internal static void InvokeVerbOn(IntPtr owner, IContextMenu menu, string verb)
+    {
         var hmenu = NativeMethods.CreatePopupMenu();
         var ansi = Marshal.StringToHGlobalAnsi(verb);
         var unicode = Marshal.StringToHGlobalUni(verb);
@@ -92,7 +105,6 @@ public sealed class ShellContextMenu
             Marshal.FreeHGlobal(ansi);
             Marshal.FreeHGlobal(unicode);
             NativeMethods.DestroyMenu(hmenu);
-            Marshal.ReleaseComObject(menu);
         }
     }
 

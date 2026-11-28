@@ -172,6 +172,12 @@ public partial class MainWindow
             Navigate(() => _nav.OpenAsync(item.FullPath));
             return;
         }
+        // Ako na Macu: súbor v Koši sa neotvára (dá sa pozrieť cez Quick Look), najprv ho treba obnoviť.
+        if (VirtualFolderProvider.IsInRecycleBin(item.FullPath))
+        {
+            ShowError($"„{item.Name}“ je v Koši. Ak ho chcete otvoriť, najprv ho obnovte (pravý klik → Obnoviť).");
+            return;
+        }
         // ZIP ako na Macu: dvojklik ho rozbalí vedľa archívu a vyberie výsledný priečinok,
         // ak k nemu nie je priradený iný program (7-Zip, WinRAR…). Prezrieť bez rozbalenia: kontextové menu.
         if (IsZip(item) && ShellInfo.ZipOpensInExplorer())
@@ -227,6 +233,7 @@ public partial class MainWindow
 
     private ContextMenu BuildItemMenu(FileSystemItem item, string folder)
     {
+        if (VirtualFolderProvider.IsInRecycleBin(item.FullPath)) return BuildRecycleBinMenu(item);
         var menu = new ContextMenu();
         var canPaste = item.IsDirectory && ClipboardHasFiles();
 
@@ -405,6 +412,11 @@ public partial class MainWindow
 
     private async Task DeleteAsync(FileSystemItem item)
     {
+        if (VirtualFolderProvider.IsInRecycleBin(item.FullPath))
+        {
+            await RecycleBinVerbAsync(item, "delete");   // v Koši = zmazať natrvalo (Windows sa opýta)
+            return;
+        }
         if (InArchive(item.FullPath, isFolder: false)) return;
         await RunShellAsync(() => ShellOperations.DeleteAsync(Hwnd, new[] { item.FullPath }));
         if (!Path.Exists(item.FullPath))
@@ -416,7 +428,7 @@ public partial class MainWindow
 
     // ---------------------------------------------------------------- Nový ›
 
-    private void OnAboutClick(object sender, RoutedEventArgs e) => AboutDialog.Show(this);
+    private void OnAboutClick(object sender, RoutedEventArgs e) => AboutDialog.Show(RootGrid);
 
     private void OnNewFolderClick(object sender, RoutedEventArgs e)
     {
@@ -593,6 +605,11 @@ public partial class MainWindow
     /// </summary>
     private bool InArchive(string path, bool isFolder, bool quiet = false)
     {
+        if (ReadOnlyPlace(path, isFolder) is { } reason)
+        {
+            if (!quiet) ShowError(reason);
+            return true;
+        }
         if (Directory.Exists(path)) return false;
         if (!isFolder && File.Exists(path)) return false;
         if (Finder.Core.Archives.ZipFolderProvider.Split(path, File.Exists) is null) return false;
