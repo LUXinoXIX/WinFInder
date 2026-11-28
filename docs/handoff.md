@@ -333,3 +333,4 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - Panel sa prestavia pri `WM_DEVICECHANGE` a pri aktivácii okna.
 - Tenké posuvníky v štýle Windows 11 (globálny štýl `ScrollBar` v `App.xaml`).
 - Screenshoty 21/22 s `--demo-drives` (CI nemá sieť ani USB). Na skutočnom Windows neoverené.
+- **Schválený vzhľad (28. 11.):** modrý bočný panel („blue") a karty „both" (tmavší pás + prúžok) sú predvolené; ostatné varianty ostávajú v kontextovom menu panela a pásu kariet.
