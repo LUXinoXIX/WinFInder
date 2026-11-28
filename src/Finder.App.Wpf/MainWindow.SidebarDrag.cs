@@ -1,0 +1,292 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Media;
+using Finder.Core.Models;
+using Finder.Core.Sidebar;
+using Finder.Shell;
+
+namespace FinderApp;
+
+/// <summary>
+/// Ľavý panel ako vo Finderi: položky sa dajú ťahaním presúvať v rámci svojej skupiny,
+/// do Obľúbených sa dá potiahnuť ľubovoľný priečinok (zo stĺpcov aj z Prieskumníka). Poradie sa pamätá.
+/// Ťahanie položiek zo stĺpcov a zoznamov (ako súbory, takže fungujú aj do Prieskumníka a na Plochu).
+/// </summary>
+public partial class MainWindow
+{
+    private const string GroupFavorites = "fav", GroupPc = "pc", GroupNetwork = "net", GroupRemovable = "rem", GroupTags = "tags";
+    private const string SidebarDragFormat = "FinderSidebarItem";
+
+    private sealed record SidebarItem(string Group, string Key);
+
+    private readonly Dictionary<Button, SidebarItem> _sidebarItems = new();
+    private Point? _sidebarDragStart;
+    private Button? _sidebarDragButton;
+    private InsertionAdorner? _insertion;
+
+    private static IEnumerable<string> DefaultFavorites()
+    {
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        yield return KnownFolders.GetPath(KnownFolders.Recent) ?? Environment.GetFolderPath(Environment.SpecialFolder.Recent);
+        yield return Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        yield return Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        // Skutočné umiestnenie (Stiahnuté môžu byť presunuté na iný disk alebo do OneDrive).
+        yield return KnownFolders.GetPath(KnownFolders.Downloads) ?? Path.Combine(home, "Downloads");
+    }
+
+    /// <summary>Ikona a názov obľúbenej položky: známe priečinky po slovensky, ostatné podľa názvu priečinka.</summary>
+    private static (string Glyph, string Title) FavoriteLook(string path)
+    {
+        bool Is(string? known) => known is not null && SidebarLists.Normalize(known).Equals(SidebarLists.Normalize(path), StringComparison.OrdinalIgnoreCase);
+        if (Is(KnownFolders.GetPath(KnownFolders.Recent)) || Is(Environment.GetFolderPath(Environment.SpecialFolder.Recent))) return ("", "Nedávne");
+        if (Is(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory))) return ("", "Plocha");
+        if (Is(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments))) return ("", "Dokumenty");
+        if (Is(KnownFolders.GetPath(KnownFolders.Downloads))) return ("", "Stiahnuté");
+        if (Is(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures))) return ("", "Obrázky");
+        if (Is(Environment.GetFolderPath(Environment.SpecialFolder.MyMusic))) return ("", "Hudba");
+        if (Is(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos))) return ("", "Videá");
+        var name = Path.GetFileName(SidebarLists.Normalize(path));
+        if (string.IsNullOrEmpty(name)) return ("", DriveLabel(new DriveInfo(path)));   // koreň disku
+        return ("", name);
+    }
+
+    private List<string> Favorites => App.Settings.Favorites ?? DefaultFavorites().ToList();
+
+    private void RegisterSidebarItem(Button button, string group, string key)
+    {
+        _sidebarItems[button] = new SidebarItem(group, key);
+        button.PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            _sidebarDragStart = e.GetPosition(SidebarPanel);
+            _sidebarDragButton = button;
+        };
+        button.PreviewMouseMove += OnSidebarItemMouseMove;
+        if (group == GroupFavorites)
+        {
+            var menu = new ContextMenu();
+            menu.Items.Add(Item("Otvoriť na novej karte", null, () => NewTab(key), ""));
+            menu.Items.Add(new Separator());
+            menu.Items.Add(Item("Odstrániť z Obľúbených", null, () => SetFavorites(SidebarLists.Remove(Favorites, key)), ""));
+            button.ContextMenu = menu;
+        }
+    }
+
+    private void OnSidebarItemMouseMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || _sidebarDragStart is not { } start || sender is not Button button
+            || !ReferenceEquals(button, _sidebarDragButton) || !_sidebarItems.TryGetValue(button, out var item)) return;
+        var delta = e.GetPosition(SidebarPanel) - start;
+        if (Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance * 2 && Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance * 2) return;
+        _sidebarDragStart = null;
+        var data = new DataObject(SidebarDragFormat, item.Group + "\n" + item.Key);
+        DragDrop.DoDragDrop(button, data, DragDropEffects.Move);
+        HideInsertion();
+    }
+
+    // ---------------------------------------------------------------- cieľ ťahania (ľavý panel)
+
+    private void InitSidebarDrop()
+    {
+        SidebarPanel.AllowDrop = true;
+        SidebarPanel.Background ??= Brushes.Transparent;   // aby prázdne miesto prijímalo ťahanie
+        SidebarPanel.DragOver += OnSidebarDragOver;
+        SidebarPanel.DragLeave += (_, _) => HideInsertion();
+        SidebarPanel.Drop += OnSidebarDrop;
+    }
+
+    /// <summary>Kam by položka padla: tlačidlo, jeho skupina a či pred neho alebo za neho.</summary>
+    private (Button? Target, SidebarItem? Item, bool After) DropTarget(DragEventArgs e)
+    {
+        for (var node = e.OriginalSource as DependencyObject; node is not null; node = node is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(node) : LogicalTreeHelper.GetParent(node))
+        {
+            if (node is Button button && _sidebarItems.TryGetValue(button, out var item))
+                return (button, item, e.GetPosition(button).Y > button.ActualHeight / 2);
+            if (ReferenceEquals(node, SidebarPanel)) break;
+        }
+        return (null, null, false);
+    }
+
+    private static (string Group, string Key)? DraggedSidebarItem(IDataObject data) =>
+        data.GetData(SidebarDragFormat) is string raw && raw.Split('\n', 2) is [var group, var key] ? (group, key) : null;
+
+    /// <summary>Priečinky z ťahaných súborov (zo stĺpcov aj z Prieskumníka); súbory sa ignorujú.</summary>
+    private static List<string> DraggedFolders(IDataObject data) =>
+        data.GetDataPresent(DataFormats.FileDrop) && data.GetData(DataFormats.FileDrop) is string[] paths
+            ? paths.Where(Directory.Exists).ToList()
+            : new List<string>();
+
+    /// <summary>Cieľ pre priečinky: položka Obľúbených, alebo nadpis / prázdne miesto pod Obľúbenými (na koniec).</summary>
+    private (Button? Target, bool After)? FavoritesDropTarget(DragEventArgs e)
+    {
+        var (target, item, after) = DropTarget(e);
+        if (item?.Group == GroupFavorites) return (target, after);
+        // Nad nadpisom „Obľúbené" alebo v jeho sekcii mimo položiek → na koniec.
+        var favButtons = _sidebarItems.Where(p => p.Value.Group == GroupFavorites).Select(p => p.Key).ToList();
+        var section = favButtons.FirstOrDefault()?.Parent as Panel;
+        var y = e.GetPosition(SidebarPanel).Y;
+        if (section is not null && section.IsVisible)
+        {
+            var bottom = section.TranslatePoint(new Point(0, section.ActualHeight), SidebarPanel).Y;
+            if (y <= bottom + 8 && target is null) return (favButtons.LastOrDefault(), true);
+        }
+        return null;
+    }
+
+    private void OnSidebarDragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = DragDropEffects.None;
+        if (DraggedSidebarItem(e.Data) is { } dragged)
+        {
+            var (target, item, after) = DropTarget(e);
+            if (target is not null && item is not null && item.Group == dragged.Group)
+            {
+                e.Effects = DragDropEffects.Move;
+                ShowInsertion(target, after);
+            }
+            else HideInsertion();
+        }
+        else if (DraggedFolders(e.Data).Count > 0 && FavoritesDropTarget(e) is { } fav)
+        {
+            e.Effects = DragDropEffects.Link;   // pridá odkaz, súbory sa nehýbu
+            if (fav.Target is not null) ShowInsertion(fav.Target, fav.After);
+        }
+        else HideInsertion();
+        e.Handled = true;
+    }
+
+    private void OnSidebarDrop(object sender, DragEventArgs e)
+    {
+        HideInsertion();
+        e.Handled = true;
+        if (DraggedSidebarItem(e.Data) is { } dragged)
+        {
+            var (target, item, after) = DropTarget(e);
+            if (target is null || item is null || item.Group != dragged.Group || item.Key == dragged.Key) return;
+            var keys = _sidebarItems.Where(p => p.Value.Group == dragged.Group).Select(p => p.Value.Key).ToList();
+            var index = keys.FindIndex(k => k.Equals(item.Key, StringComparison.OrdinalIgnoreCase)) + (after ? 1 : 0);
+            var moved = SidebarLists.Move(keys, dragged.Key, index);
+            if (dragged.Group == GroupFavorites) SetFavorites(MergeFavorites(moved));
+            else
+            {
+                App.Settings.SidebarOrder[dragged.Group] = moved;
+                App.Settings.Save();
+                BuildSidebar();
+            }
+            e.Effects = DragDropEffects.Move;
+            return;
+        }
+
+        var folders = DraggedFolders(e.Data);
+        if (folders.Count == 0 || FavoritesDropTarget(e) is not { } fav) return;
+        var favorites = Favorites;
+        var at = favorites.Count;
+        if (fav.Target is not null && _sidebarItems.TryGetValue(fav.Target, out var targetItem))
+        {
+            var i = favorites.FindIndex(k => SidebarLists.Normalize(k).Equals(SidebarLists.Normalize(targetItem.Key), StringComparison.OrdinalIgnoreCase));
+            if (i >= 0) at = i + (fav.After ? 1 : 0);
+        }
+        SetFavorites(SidebarLists.Insert(favorites, folders, at));
+        e.Effects = DragDropEffects.Link;
+    }
+
+    /// <summary>Zobrazené Obľúbené nemusia byť všetky (neexistujúci priečinok sa skryje) – tie sa zachovajú na konci.</summary>
+    private List<string> MergeFavorites(List<string> visibleOrder)
+    {
+        var hidden = Favorites.Where(f => !visibleOrder.Contains(f, StringComparer.OrdinalIgnoreCase));
+        return visibleOrder.Concat(hidden).ToList();
+    }
+
+    private void SetFavorites(List<string> favorites)
+    {
+        App.Settings.Favorites = favorites;
+        App.Settings.Save();
+        BuildSidebar();
+    }
+
+    private void ShowInsertion(Button target, bool after)
+    {
+        if (_insertion is { } existing && ReferenceEquals(existing.AdornedElement, target))
+        {
+            existing.After = after;
+            return;
+        }
+        HideInsertion();
+        if (AdornerLayer.GetAdornerLayer(target) is not { } layer) return;
+        _insertion = new InsertionAdorner(target) { After = after };
+        layer.Add(_insertion);
+    }
+
+    private void HideInsertion()
+    {
+        if (_insertion is null) return;
+        AdornerLayer.GetAdornerLayer(_insertion.AdornedElement)?.Remove(_insertion);
+        _insertion = null;
+    }
+
+    /// <summary>Modrá čiarka nad / pod položkou, kam ťahaná položka padne.</summary>
+    private sealed class InsertionAdorner : Adorner
+    {
+        private bool _after;
+
+        public InsertionAdorner(UIElement element) : base(element) => IsHitTestVisible = false;
+
+        public bool After
+        {
+            get => _after;
+            set
+            {
+                if (_after == value) return;
+                _after = value;
+                InvalidateVisual();
+            }
+        }
+
+        protected override void OnRender(DrawingContext dc)
+        {
+            var size = AdornedElement.RenderSize;
+            var brush = Application.Current.TryFindResource("FinderAccentBrush") as Brush ?? Brushes.DodgerBlue;
+            var y = _after ? size.Height + 1 : -1;
+            dc.DrawRoundedRectangle(brush, null, new Rect(4, y - 1, Math.Max(0, size.Width - 8), 2), 1, 1);
+            dc.DrawEllipse(brush, null, new Point(4, y), 3, 3);
+        }
+    }
+
+    // ---------------------------------------------------------------- zdroj ťahania (stĺpce, zoznamy, hľadanie)
+
+    private Point? _itemDragStart;
+
+    /// <summary>Položky zo zoznamov sa dajú ťahať ako súbory (do Obľúbených, do Prieskumníka, na Plochu).</summary>
+    private void InitItemDrag()
+    {
+        AddHandler(PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler((_, e) =>
+        {
+            _itemDragStart = ItemUnder(e.OriginalSource) is not null ? e.GetPosition(this) : null;
+        }), handledEventsToo: true);
+        AddHandler(PreviewMouseMoveEvent, new MouseEventHandler((_, e) =>
+        {
+            if (e.LeftButton != MouseButtonState.Pressed || _itemDragStart is not { } start) return;
+            var delta = e.GetPosition(this) - start;
+            if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance * 2
+                && Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance * 2) return;
+            _itemDragStart = null;
+            if (ItemUnder(e.OriginalSource) is not { } item || !Path.Exists(item.FullPath)) return;   // nie vnútri ZIP
+            var data = new DataObject();
+            data.SetFileDropList(new System.Collections.Specialized.StringCollection { item.FullPath });
+            DragDrop.DoDragDrop((DependencyObject)e.OriginalSource, data, DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link);
+        }), handledEventsToo: true);
+    }
+
+    /// <summary>Položka súboru / priečinka pod myšou (nie počas premenovania v riadku).</summary>
+    private static FileSystemItem? ItemUnder(object source)
+    {
+        for (var node = source as DependencyObject; node is not null; node = node is Visual ? VisualTreeHelper.GetParent(node) : LogicalTreeHelper.GetParent(node))
+        {
+            if (node is TextBox or System.Windows.Controls.Primitives.ScrollBar or System.Windows.Controls.Primitives.Thumb) return null;
+            if (node is ListBoxItem { DataContext: FileSystemItem item }) return item;
+        }
+        return null;
+    }
+}

@@ -172,11 +172,11 @@ public partial class MainWindow
             Navigate(() => _nav.OpenAsync(item.FullPath));
             return;
         }
-        // ZIP ako priečinok v tomto okne (ako Prieskumník), ak k nemu nie je priradený iný program (7-Zip, WinRAR…).
-        if (Path.GetExtension(item.Name).Equals(".zip", StringComparison.OrdinalIgnoreCase) && File.Exists(item.FullPath)
-            && ShellInfo.ZipOpensInExplorer())
+        // ZIP ako na Macu: dvojklik ho rozbalí vedľa archívu a vyberie výsledný priečinok,
+        // ak k nemu nie je priradený iný program (7-Zip, WinRAR…). Prezrieť bez rozbalenia: kontextové menu.
+        if (IsZip(item) && ShellInfo.ZipOpensInExplorer())
         {
-            Navigate(() => _nav.OpenAsync(item.FullPath));
+            await ExtractZipAsync(item);
             return;
         }
         // Súbor vnútri ZIP: rozbaliť do dočasného priečinka a otvoriť (len na čítanie).
@@ -243,6 +243,11 @@ public partial class MainWindow
 
         menu.Items.Add(Item("Otvoriť", "Enter", () => OpenItem(item), ""));
         if (item.IsDirectory) menu.Items.Add(Item("Otvoriť na novej karte", null, () => NewTab(item.FullPath), "\uE8A7"));
+        if (IsZip(item))
+        {
+            menu.Items.Add(Item("Rozbaliť sem", null, () => _ = ExtractZipAsync(item), "\uE8B7"));
+            menu.Items.Add(Item("Prezrieť obsah bez rozbalenia", null, () => Navigate(() => _nav.OpenAsync(item.FullPath)), "\uE8A1"));
+        }
         if (_searchActive) menu.Items.Add(Item("Zobraziť v priečinku", "Ctrl+R", () => RevealInFolder(item), "\uE838"));
         if (!item.IsDirectory)
         {
@@ -555,6 +560,31 @@ public partial class MainWindow
             ShowError(ex.Message);
         }
         await RunAsync(() => _nav.RefreshAsync());
+    }
+
+    private static bool IsZip(FileSystemItem item) =>
+        !item.IsDirectory && Path.GetExtension(item.Name).Equals(".zip", StringComparison.OrdinalIgnoreCase) && File.Exists(item.FullPath);
+
+    /// <summary>Rozbalí ZIP vedľa archívu (mimo UI vlákna) a vyberie nový priečinok, ako Archive Utility na Macu.</summary>
+    private async Task ExtractZipAsync(FileSystemItem item)
+    {
+        var parent = Path.GetDirectoryName(item.FullPath)!;
+        Mouse.OverrideCursor = Cursors.AppStarting;
+        string folder;
+        try
+        {
+            folder = await Finder.Core.Archives.ZipExtractor.ExtractAsync(item.FullPath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            ShowError($"„{item.Name}“ sa nepodarilo rozbaliť: {ex.Message}");
+            return;
+        }
+        finally
+        {
+            Mouse.OverrideCursor = null;
+        }
+        await SelectByNameAsync(parent, Path.GetFileName(folder), rename: false);
     }
 
     /// <summary>

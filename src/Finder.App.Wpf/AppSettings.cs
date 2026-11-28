@@ -19,6 +19,12 @@ public sealed class AppSettings
     public string EffectiveSidebarStyle => SidebarStyle ?? (SidebarAccent ? "gray-blue" : "blue");   // schválené: modrý panel
     public string EffectiveTabStyle => TabStyle ?? "both";   // schválené: tmavší pás + prúžok
 
+    /// <summary>Obľúbené v ľavom paneli (cesty v poradí). Null = predvolené (Nedávne, Plocha, Dokumenty, Stiahnuté).</summary>
+    public List<string>? Favorites { get; set; }
+
+    /// <summary>Poradie položiek ostatných skupín panela (pc, net, rem, tags), ako ich používateľ potiahol.</summary>
+    public Dictionary<string, List<string>> SidebarOrder { get; set; } = new();
+
     /// <summary>Zbalené sekcie ľavého panela (Obľúbené, Cloud, Miesta, Štítky).</summary>
     public List<string> CollapsedSections { get; set; } = new();
 

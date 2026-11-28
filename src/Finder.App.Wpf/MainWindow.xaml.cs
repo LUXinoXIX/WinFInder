@@ -59,6 +59,10 @@ public partial class MainWindow : Window
         };
         Loaded += async (_, _) => await OnLoadedAsync();
         InitActions();
+        InitSidebarDrop();
+        if (App.Options.Favorites.Count > 0)
+            App.Settings.Favorites = DefaultFavorites().Concat(App.Options.Favorites.Select(f => Path.GetFullPath(f, Path.GetFullPath(App.Options.StartPath ?? ".")))).ToList();
+        InitItemDrag();
         PreviewKeyDown += OnWindowPreviewKeyDown;
     }
 
@@ -621,15 +625,16 @@ public partial class MainWindow : Window
     {
         _driveSignature = DriveSignature();
         SidebarPanel.Children.Clear();
+        _sidebarItems.Clear();
         _section = null;
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
         AddHeader("Obľúbené");
-        AddEntry("", "Nedávne", KnownFolders.GetPath(KnownFolders.Recent) ?? Environment.GetFolderPath(Environment.SpecialFolder.Recent));
-        AddEntry("", "Plocha", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
-        AddEntry("", "Dokumenty", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
-        // Skutočné umiestnenie (Stiahnuté môžu byť presunuté na iný disk alebo do OneDrive).
-        AddEntry("", "Stiahnuté", KnownFolders.GetPath(KnownFolders.Downloads) ?? Path.Combine(home, "Downloads"));
+        foreach (var path in App.Settings.Favorites ?? DefaultFavorites())
+        {
+            var (glyph, title) = FavoriteLook(path);
+            AddEntry(glyph, title, path, group: GroupFavorites);
+        }
 
         var oneDrive = Environment.GetEnvironmentVariable("OneDrive");
         if (!string.IsNullOrEmpty(oneDrive) && Directory.Exists(oneDrive))
@@ -643,7 +648,9 @@ public partial class MainWindow : Window
         AddDriveGroups();
 
         AddHeader("Štítky");
-        foreach (var tag in App.Tags.Tags) AddTag(tag);
+        var tags = App.Tags.Tags.ToDictionary(t => "tag:" + t.Name, StringComparer.OrdinalIgnoreCase);
+        foreach (var key in Finder.Core.Sidebar.SidebarLists.Apply(tags.Keys, App.Settings.SidebarOrder.GetValueOrDefault(GroupTags)))
+            AddTag(tags[key]);
 
         UpdateSidebarSelection();
     }
@@ -684,9 +691,10 @@ public partial class MainWindow : Window
     private IEnumerable<Button> SidebarButtons() =>
         SidebarPanel.Children.OfType<StackPanel>().SelectMany(p => p.Children.OfType<Button>());
 
-    private void AddEntry(string glyph, string title, string? path, bool indent = false, Action? onClick = null, string? toolTip = null)
+    private Button? AddEntry(string glyph, string title, string? path, bool indent = false, Action? onClick = null, string? toolTip = null,
+        string? group = null)
     {
-        if (path is not null && !Directory.Exists(path)) return;
+        if (path is not null && !Directory.Exists(path)) return null;
 
         var icon = new TextBlock
         {
@@ -728,6 +736,8 @@ public partial class MainWindow : Window
             };
         }
         AddSidebarItem(button);
+        if (group is not null && path is not null) RegisterSidebarItem(button, group, path);
+        return button;
     }
 
     /// <summary>Štítok v ľavom paneli: klik ukáže všetky položky s ním.</summary>
@@ -748,6 +758,7 @@ public partial class MainWindow : Window
         };
         button.Click += (_, _) => ShowTagged(tag.Name);
         AddSidebarItem(button);
+        RegisterSidebarItem(button, GroupTags, "tag:" + tag.Name);
     }
 
     /// <summary>Zvýrazní položku ľavého panela, ktorá je koreňom zobrazenia (alebo jeho najbližším predkom), resp. štítok.</summary>
