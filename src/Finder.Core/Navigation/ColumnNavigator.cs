@@ -4,9 +4,14 @@ using Finder.Core.Providers;
 namespace Finder.Core.Navigation;
 
 /// <summary>
-/// Model stĺpcového zobrazenia: stĺpec pre každý priečinok na ceste, výber v každom stĺpci,
-/// história (späť/dopredu) a "hore". Bez UI, plne testovateľné.
-/// Pozor: Changed sa vyvolá na vlákne, z ktorého sa volala metóda (UI vlákno, ak ju volá UI).
+/// Model stĺpcového zobrazenia (Miller columns), správanie podľa design/README.md:
+/// <list type="bullet">
+/// <item>Prvý stĺpec je <see cref="RootPath"/>, teda miesto, ktoré používateľ otvoril (nie koreň disku).</item>
+/// <item>Výber priečinka v stĺpci N zruší stĺpce vpravo od N a pridá stĺpec s jeho obsahom; výber súboru stĺpec nepridá.</item>
+/// <item>Každá nová operácia zruší predchádzajúcu, ktorá ešte beží (rýchle kliky, šípky). Zrušená operácia
+///       vyhodí <see cref="OperationCanceledException"/> a stav nezmení.</item>
+/// </list>
+/// Changed sa vyvolá na vlákne volajúceho (UI vlákno, ak metódu volá UI).
 /// </summary>
 public sealed class ColumnNavigator
 {
@@ -14,6 +19,7 @@ public sealed class ColumnNavigator
     private readonly IComparer<FileSystemItem> _comparer;
     private readonly List<Column> _columns = new();
     private readonly NavigationHistory _history = new();
+    private CancellationTokenSource? _pending;
 
     public ColumnNavigator(IFolderProvider provider, IComparer<FileSystemItem>? comparer = null)
     {
@@ -24,6 +30,9 @@ public sealed class ColumnNavigator
     public bool IncludeHidden { get; set; }
     public IReadOnlyList<Column> Columns => _columns;
     public event EventHandler? Changed;
+
+    /// <summary>Koreň zobrazenia = cesta prvého stĺpca.</summary>
+    public string? RootPath => _columns.Count == 0 ? null : _columns[0].Path;
 
     /// <summary>Aktuálny priečinok = cesta posledného stĺpca.</summary>
     public string? CurrentPath => _columns.Count == 0 ? null : _columns[^1].Path;
@@ -44,24 +53,49 @@ public sealed class ColumnNavigator
     public bool CanGoForward => _history.CanGoForward;
     public bool CanGoUp => CurrentPath is not null && PathSegments.Parent(CurrentPath) is not null;
 
-    public Task OpenAsync(string path, CancellationToken cancellationToken = default) =>
-        OpenCoreAsync(path, record: true, cancellationToken);
+    /// <summary>
+    /// Otvorí <paramref name="path"/>. Prvý stĺpec bude <paramref name="root"/> (ak je predkom cesty alebo ňou samou),
+    /// inak samotná cesta. Ľavý panel volá OpenAsync(miesto) a prvý stĺpec je obsah toho miesta.
+    /// </summary>
+    public Task OpenAsync(string path, string? root = null, CancellationToken cancellationToken = default) =>
+        OpenCoreAsync(path, root, record: true, cancellationToken);
 
+    /// <summary>
+    /// Vyberie položku v stĺpci. Priečinok pridá stĺpec s obsahom, súbor nie. Stĺpce vpravo sa zrušia.
+    /// Opätovný výber už vybraného priečinka ponechá jeho stĺpec, zruší v ňom výber a stĺpce za ním (šípka ←).
+    /// </summary>
     public async Task SelectAsync(int columnIndex, FileSystemItem? item, CancellationToken cancellationToken = default)
     {
         if (columnIndex < 0 || columnIndex >= _columns.Count)
             throw new ArgumentOutOfRangeException(nameof(columnIndex));
 
+        var token = BeginOperation(cancellationToken);
+        var column = _columns[columnIndex];
+
+        if (item is { IsDirectory: true } && Equals(column.Selected, item) && columnIndex + 1 < _columns.Count
+            && NavigationHistory.Same(_columns[columnIndex + 1].Path, item.FullPath))
+        {
+            _columns.RemoveRange(columnIndex + 2, _columns.Count - columnIndex - 2);
+            _columns[columnIndex + 1].Selected = null;
+            Changed?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
         Column? child = null;
         if (item is { IsDirectory: true })
-            child = await LoadColumnAsync(item.FullPath, cancellationToken);
+            child = await LoadColumnAsync(item.FullPath, token);
 
-        _columns[columnIndex].Selected = item;
+        // Kým sa načítavalo, mohla prísť novšia operácia alebo sa stĺpce zmenili.
+        token.ThrowIfCancellationRequested();
+        if (columnIndex >= _columns.Count || !ReferenceEquals(_columns[columnIndex], column))
+            throw new OperationCanceledException(token);
+
+        column.Selected = item;
         _columns.RemoveRange(columnIndex + 1, _columns.Count - columnIndex - 1);
         if (child is not null)
         {
             _columns.Add(child);
-            _history.Visit(child.Path);
+            _history.Visit(child.Path, RootPath);
         }
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -69,42 +103,89 @@ public sealed class ColumnNavigator
     public async Task GoBackAsync(CancellationToken cancellationToken = default)
     {
         var path = _history.Back();
-        if (path is not null) await OpenCoreAsync(path, record: false, cancellationToken);
+        if (path is not null) await OpenCoreAsync(path, _history.CurrentRoot, record: false, cancellationToken);
     }
 
     public async Task GoForwardAsync(CancellationToken cancellationToken = default)
     {
         var path = _history.Forward();
-        if (path is not null) await OpenCoreAsync(path, record: false, cancellationToken);
+        if (path is not null) await OpenCoreAsync(path, _history.CurrentRoot, record: false, cancellationToken);
     }
 
+    /// <summary>
+    /// Nadradený priečinok. Ak je aktuálny priečinok hlbšie než koreň, koreň ostáva (zmizne posledný stĺpec).
+    /// Ak je aktuálny priečinok koreň, koreň sa posunie o úroveň vyššie.
+    /// </summary>
     public Task GoUpAsync(CancellationToken cancellationToken = default)
     {
-        var parent = CurrentPath is null ? null : PathSegments.Parent(CurrentPath);
-        return parent is null ? Task.CompletedTask : OpenCoreAsync(parent, record: true, cancellationToken);
+        var current = CurrentPath;
+        var parent = current is null ? null : PathSegments.Parent(current);
+        if (parent is null) return Task.CompletedTask;
+        var root = RootPath is { } r && !NavigationHistory.Same(r, current!) ? r : parent;
+        return OpenCoreAsync(parent, root, record: true, cancellationToken);
     }
 
-    private async Task OpenCoreAsync(string path, bool record, CancellationToken cancellationToken)
+    /// <summary>Znovu načíta aktuálny stav (napr. po prepnutí skrytých položiek). Výber sa zachová, ak položky ešte existujú.</summary>
+    public async Task RefreshAsync(CancellationToken cancellationToken = default)
     {
-        var segments = PathSegments.Split(path);
-        var fresh = new List<Column>(segments.Count);
-
-        for (var i = 0; i < segments.Count; i++)
+        if (_columns.Count == 0) return;
+        var token = BeginOperation(cancellationToken);
+        var snapshot = _columns.ToList();
+        var fresh = new List<Column>(snapshot.Count);
+        foreach (var old in snapshot)
         {
-            var column = await LoadColumnAsync(segments[i].FullPath, cancellationToken);
+            var column = await LoadColumnAsync(old.Path, token);
+            if (old.Selected is { } selected)
+                column.Selected = column.Items.FirstOrDefault(x => NavigationHistory.Same(x.FullPath, selected.FullPath));
+            fresh.Add(column);
+            if (column.Selected is null) break;
+        }
+        token.ThrowIfCancellationRequested();
+        _columns.Clear();
+        _columns.AddRange(fresh);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private async Task OpenCoreAsync(string path, string? root, bool record, CancellationToken cancellationToken)
+    {
+        var token = BeginOperation(cancellationToken);
+        var segments = PathSegments.Split(path);
+        var start = RootIndex(segments, root);
+        var fresh = new List<Column>(segments.Count - start);
+
+        for (var i = start; i < segments.Count; i++)
+        {
+            var column = await LoadColumnAsync(segments[i].FullPath, token);
             if (i < segments.Count - 1)
             {
                 var next = segments[i + 1].FullPath;
-                column.Selected = column.Items.FirstOrDefault(x =>
-                    string.Equals(x.FullPath.TrimEnd('\\'), next, StringComparison.OrdinalIgnoreCase));
+                column.Selected = column.Items.FirstOrDefault(x => NavigationHistory.Same(x.FullPath, next));
             }
             fresh.Add(column);
         }
 
+        token.ThrowIfCancellationRequested();
         _columns.Clear();
         _columns.AddRange(fresh);
-        if (record) _history.Visit(segments[^1].FullPath);
+        if (record) _history.Visit(segments[^1].FullPath, fresh[0].Path);
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Index časti cesty, ktorá je koreňom. Ak root nie je predkom cesty, koreň je samotná cesta.</summary>
+    private static int RootIndex(IReadOnlyList<PathSegment> segments, string? root)
+    {
+        if (root is null) return segments.Count - 1;
+        for (var i = 0; i < segments.Count; i++)
+            if (NavigationHistory.Same(segments[i].FullPath, root)) return i;
+        return segments.Count - 1;
+    }
+
+    private CancellationToken BeginOperation(CancellationToken outer)
+    {
+        // Starý zdroj sa len zruší, nie uvoľní: jeho token môže ešte držať bežiaca operácia.
+        _pending?.Cancel();
+        _pending = CancellationTokenSource.CreateLinkedTokenSource(outer);
+        return _pending.Token;
     }
 
     private async Task<Column> LoadColumnAsync(string path, CancellationToken cancellationToken)

@@ -10,12 +10,14 @@ if (-not $exe) { Write-Error 'FinderForWindows.exe sa nenašiel. Najprv zostav a
 
 $out = Join-Path $root 'artifacts/screenshots'
 New-Item -ItemType Directory -Force -Path $out | Out-Null
-$folder = Join-Path $root 'tests/fixtures/Dokumenty/Projekty/Finder pre Windows'
+$folder = Join-Path $root 'tests/fixtures/Dokumenty'
 
-function Shot([string]$name, [string]$theme, [string]$select) {
+# Rovnaký stav ako dizajn: otvorené „Dokumenty" (prvý stĺpec), vybratý Projekty › Finder pre Windows › logo.png.
+function Shot([string]$name, [string]$theme, [string]$select, [string]$extra = '') {
     $png = Join-Path $out "$name.png"
     $argString = "--open `"$folder`" --theme $theme --screenshot `"$png`""
     if ($select) { $argString += " --select `"$select`"" }
+    if ($extra) { $argString += " $extra" }
     $p = Start-Process -FilePath $exe.FullName -ArgumentList $argString -PassThru
     if (-not $p.WaitForExit(60000)) {
         $p.Kill()
@@ -24,5 +26,10 @@ function Shot([string]$name, [string]$theme, [string]$select) {
     if (Test-Path $png) { Write-Host "OK  $png" } else { Write-Warning "${name}: screenshot sa nevytvoril" }
 }
 
-Shot 'light-columns' 'light' 'logo.png'
-Shot 'dark-columns'  'dark'  'logo.png'
+$logo = 'Projekty\Finder pre Windows\logo.png'
+Shot '01-light-columns'    'light' $logo
+Shot '02-dark-columns'     'dark'  $logo
+Shot '04-address-bar-off'  'light' $logo '--no-address'
+Shot '05-folder-selected'  'light' 'Projekty'
+Shot '06-text-preview'     'light' 'Zoznam úloh.txt'
+Shot '07-markdown-preview' 'dark'  'Projekty\Finder pre Windows\Poznámky.md'
