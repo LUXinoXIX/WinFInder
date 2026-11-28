@@ -424,3 +424,9 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - **Ctrl+J** (aj Zoradiť ▾ a pravý klik na prázdne miesto → Možnosti zobrazenia…): veľkosť ikon (32–256 px) a písma pre priečinok (koreň karty), „Použiť ako predvolené" (ako Finder: zruší vlastné nastavenia priečinkov). `settings.json` → `ViewOptions`, zdroje okna `IconSize`, `IconCellWidth`… (`MainWindow.ViewOptions.cs`).
 - **Ctrl+Shift+G / Ctrl+L** = Prejsť na priečinok: písanie cesty v adresnom riadku (bez adresného riadka dialóg), `~` = domov, `/` ako `\`, **Tab doplní** názov priečinka (`Finder.Core/Navigation/GoToPath.cs` + testy).
 - Screenshot 36 (`--icon-size 128`). Neoverené na Windows.
+
+### 8.18 Údaje v náhľade, zlúčenie okien (28. 11. 2026)
+- **Náhľadový panel** ukazuje údaje zo systému vlastností Shellu (`Finder.Shell/ShellProperties.cs`, len rýchle vlastnosti, nič sa nesťahuje): fotka (rozmery, odfotené, fotoaparát, ohnisková vzdialenosť, clona, expozícia, ISO), video (dĺžka, rozlíšenie, snímky/s), hudba (interpret, album, dátový tok), dokument (názov, autor, strany, slová). Texty formátuje Windows.
+- **Pravý klik na kartu**: Nová karta, Presunúť kartu do nového okna, **Zlúčiť všetky okná** (aj Ctrl+Shift+M), Zavrieť ostatné karty. Karta vytrhnutá z okna a pustená nad pásom kariet iného okna sa do neho pridá.
+- Lišta hľadania sa pri úzkom okne zalamuje (predtým sa „Zmenené" prekrývalo s počtom výsledkov).
+- Neoverené na Windows.
