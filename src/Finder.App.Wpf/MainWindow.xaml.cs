@@ -84,7 +84,6 @@ public partial class MainWindow : Window
             OnAddressToggleClick(AddressToggle, new RoutedEventArgs());
         }
 
-        if (options.SortByDate) ApplySort(SortField.Modified, descending: true);
         BuildSidebar();
         // „Nový ›" číta registre; pripraviť vopred, aby sa kontextové menu otvorilo hneď.
         _ = ShellThread.Default.RunAsync(() => ShellNew.GetItems().Count);
@@ -93,6 +92,7 @@ public partial class MainWindow : Window
             : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         _focusActiveAfterChange = true;
         await RunAsync(() => _nav.OpenAsync(start));
+        if (options.SortByDate) ApplySort(SortField.Modified, descending: true);
 
         if (options.SelectPath is { } select)
             await RunAsync(() => RevealAsync(select));
@@ -160,6 +160,7 @@ public partial class MainWindow : Window
 
     private void OnNavigatorChanged()
     {
+        SyncFolderSort();
         SyncColumns();
         SetActiveColumn(Math.Clamp(_activeIndex, 0, Math.Max(0, _vms.Count - 1)));
 
