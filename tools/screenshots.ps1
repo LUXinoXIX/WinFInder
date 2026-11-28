@@ -109,6 +109,10 @@ Shot '30-quicklook-html'      'light' 'Stránka.html' '--quicklook' $pdfDir
 Shot '31-multi-select'        'light' 'Fotky|Hudba|Zoznam úloh.txt' ''
 Shot '32-multi-select-list'   'dark'  'Fotky|Hudba|Zoznam úloh.txt' '--view list'
 
+# Zoskupenie podľa druhu (stĺpce) a Zoznam s veľkosťami priečinkov
+Shot '34-group-kind'          'light' 'Projekty\Finder pre Windows\logo.png' '--group Kind'
+Shot '35-list-folder-sizes'   'light' '' '--view list --group Kind --folder-sizes'
+
 # Nastavenia (Finder namiesto Prieskumníka, história)
 Shot '29-settings'            'light' $logo '--settings'
 

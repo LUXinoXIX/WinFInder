@@ -18,14 +18,15 @@ internal static class DateGrouping
 {
     private static readonly ConditionalWeakTable<ItemsControl, State> Applied = new();
 
-    private sealed record State(IReadOnlyList<FileSystemItem> Items, bool Grouped, bool Descending);
+    private sealed record State(IReadOnlyList<FileSystemItem> Items, GroupMode Mode, bool Descending);
 
-    /// <summary>Nastaví položky zoznamu; so skupinami, ak <paramref name="grouped"/>. Nič nemení, ak je stav rovnaký.</summary>
-    public static void SetItems(ItemsControl list, IReadOnlyList<FileSystemItem> items, bool grouped, bool descending)
+    /// <summary>Nastaví položky zoznamu; so skupinami podľa <paramref name="mode"/> (dátum, druh, veľkosť). Nič nemení, ak je stav rovnaký.</summary>
+    public static void SetItems(ItemsControl list, IReadOnlyList<FileSystemItem> items, GroupMode mode, bool descending)
     {
+        var grouped = mode is GroupMode.Date or GroupMode.Kind or GroupMode.Size;
         if (Applied.TryGetValue(list, out var state) && ReferenceEquals(state.Items, items)
-            && state.Grouped == grouped && state.Descending == descending) return;
-        Applied.AddOrUpdate(list, new State(items, grouped, descending));
+            && state.Mode == mode && state.Descending == descending) return;
+        Applied.AddOrUpdate(list, new State(items, mode, descending));
 
         // Bez tohto by ListCollectionView sám vybral prvú položku (a otvoril ďalší stĺpec).
         if (list is System.Windows.Controls.Primitives.Selector selector) selector.IsSynchronizedWithCurrentItem = false;
@@ -37,11 +38,12 @@ internal static class DateGrouping
         }
 
         var now = DateTime.Now;
-        var view = new ListCollectionView(items as IList ?? items.ToList())
+        var source = items as IList ?? items.ToList();
+        var view = new ListCollectionView(source)
         {
-            CustomSort = new GroupComparer(now, descending),
+            CustomSort = mode == GroupMode.Date ? new GroupComparer(now, descending) : new RankComparer(mode, now, items),
         };
-        view.GroupDescriptions.Add(new PropertyGroupDescription(null, new GroupTitle(now)));
+        view.GroupDescriptions.Add(new PropertyGroupDescription(null, new GroupTitle(now, mode)));
         list.GroupStyle.Add(Style);
         VirtualizingPanel.SetIsVirtualizingWhenGrouping(list, true);
         list.ItemsSource = view;
@@ -52,10 +54,10 @@ internal static class DateGrouping
         HeaderTemplate = (DataTemplate)Application.Current.FindResource("DateGroupHeader"),
     };
 
-    private sealed class GroupTitle(DateTime now) : IValueConverter
+    private sealed class GroupTitle(DateTime now, GroupMode mode) : IValueConverter
     {
         public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-            value is FileSystemItem item ? DateGroups.Of(item.Modified, now).Title : "";
+            value is FileSystemItem item ? ItemGroups.Of(item, mode, now).Title : "";
 
         public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
     }
@@ -70,6 +72,28 @@ internal static class DateGrouping
             var date = b.Modified.CompareTo(a.Modified);   // novšie skôr
             if (!descending) date = -date;
             return date != 0 ? date : string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase);
+        }
+    }
+
+    /// <summary>Druh / veľkosť: poradie skupín podľa ranku, v skupine poradie z navigátora (zvolené radenie).</summary>
+    private sealed class RankComparer : IComparer
+    {
+        private readonly GroupMode _mode;
+        private readonly DateTime _now;
+        private readonly Dictionary<FileSystemItem, int> _order = new(ReferenceEqualityComparer.Instance);
+
+        public RankComparer(GroupMode mode, DateTime now, IReadOnlyList<FileSystemItem> items)
+        {
+            _mode = mode;
+            _now = now;
+            for (var i = 0; i < items.Count; i++) _order[items[i]] = i;
+        }
+
+        public int Compare(object? x, object? y)
+        {
+            if (x is not FileSystemItem a || y is not FileSystemItem b) return 0;
+            var rank = ItemGroups.Of(a, _mode, _now).Rank.CompareTo(ItemGroups.Of(b, _mode, _now).Rank);
+            return rank != 0 ? rank : _order.GetValueOrDefault(a).CompareTo(_order.GetValueOrDefault(b));
         }
     }
 }

@@ -54,6 +54,8 @@ public partial class App : Application
         if (Options.SidebarAccent) Settings.SidebarStyle = "gray-blue";
         if (Options.SidebarStyle is { } sidebar) Settings.SidebarStyle = sidebar;
         if (Options.TabStyle is { } tabs) Settings.TabStyle = tabs;
+        if (Options.GroupBy is { } group) Settings.GroupBy = group;
+        if (Options.FolderSizes) Settings.CalculateFolderSizes = true;
         Tags = AppSettings.LoadTags();
         if (Options.ScreenshotPath is null)
         {

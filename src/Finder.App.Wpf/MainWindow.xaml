@@ -362,7 +362,11 @@
             <GridView AllowsColumnReorder="False">
               <GridViewColumn Header="Názov" Width="300" CellTemplate="{StaticResource NameCellTemplate}"/>
               <GridViewColumn Header="Dátum zmeny" Width="150" DisplayMemberBinding="{Binding Modified, Converter={x:Static local:Formats.Date}}"/>
-              <GridViewColumn Header="Veľkosť" Width="90" DisplayMemberBinding="{Binding Converter={x:Static local:Formats.Size}}"/>
+              <GridViewColumn Header="Veľkosť" Width="90">
+                <GridViewColumn.CellTemplate>
+                  <DataTemplate><local:FolderSizeText/></DataTemplate>
+                </GridViewColumn.CellTemplate>
+              </GridViewColumn>
               <GridViewColumn Header="Druh" Width="160" DisplayMemberBinding="{Binding Converter={x:Static local:Formats.Kind}}"/>
             </GridView>
           </ListView.View>

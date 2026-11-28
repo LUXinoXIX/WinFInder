@@ -283,7 +283,7 @@ public partial class MainWindow : Window
         for (var i = same; i < columns.Count; i++) _vms.Add(new ColumnVM(columns[i], i, WidthFor(i)));
         foreach (var vm in _vms)
         {
-            if (vm.List is { } list) DateGrouping.SetItems(list, vm.Items, GroupByDate, _sortDescending);
+            if (vm.List is { } list) DateGrouping.SetItems(list, vm.Items, CurrentGroup, _sortDescending);
             ApplySelection(vm);
         }
     }
@@ -469,7 +469,7 @@ public partial class MainWindow : Window
     {
         if (sender is not ListBox { Tag: ColumnVM vm } list) return;
         vm.List = list;
-        DateGrouping.SetItems(list, vm.Items, GroupByDate, _sortDescending);
+        DateGrouping.SetItems(list, vm.Items, CurrentGroup, _sortDescending);
         ApplySelection(vm);
         if (vm.Index == _activeIndex && _vms.Count > 0 && list.IsKeyboardFocusWithin == false && IsActive)
             FocusColumn(vm.Index);

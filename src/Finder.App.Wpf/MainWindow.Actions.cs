@@ -714,6 +714,21 @@ public partial class MainWindow
         menu.Items.Add(new Separator());
         menu.Items.Add(Item("Vzostupne", null, () => ApplySort(_sortField, false), !_sortDescending ? "" : null));
         menu.Items.Add(Item("Zostupne", null, () => ApplySort(_sortField, true), _sortDescending ? "" : null));
+        menu.Items.Add(new Separator());
+        var group = Item("Zoskupiť podľa", null, null, "\uF168");
+        var chosen = Enum.TryParse<GroupMode>(App.Settings.GroupBy, out var g) ? g : GroupMode.Auto;
+        foreach (var mode in Enum.GetValues<GroupMode>())
+        {
+            var m = mode;
+            group.Items.Add(Item(ItemGroups.Title(mode), null, () => ApplyGroup(m), chosen == mode ? "\uE73E" : null));
+        }
+        menu.Items.Add(group);
+        menu.Items.Add(Item("Počítať veľkosti priečinkov (Zoznam)", null, () =>
+        {
+            App.Settings.CalculateFolderSizes = !App.Settings.CalculateFolderSizes;
+            App.Settings.Save();
+            FolderSizeText.Refresh();
+        }, App.Settings.CalculateFolderSizes ? "\uE73E" : null));
         menu.IsOpen = true;
     }
 
@@ -729,6 +744,14 @@ public partial class MainWindow
         }
         _nav.Comparer = new ItemComparer(field, descending);
         _ = RunAsync(() => _nav.RefreshAsync());
+    }
+
+    private void ApplyGroup(GroupMode mode)
+    {
+        App.Settings.GroupBy = mode == GroupMode.Auto ? null : mode.ToString();
+        App.Settings.Save();
+        SyncColumns();
+        UpdateAltView();
     }
 
     /// <summary>Priečinok, podľa ktorého sa riadi radenie: koreň zobrazenia (prvý stĺpec).</summary>
