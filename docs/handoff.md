@@ -430,3 +430,7 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - **Pravý klik na kartu**: Nová karta, Presunúť kartu do nového okna, **Zlúčiť všetky okná** (aj Ctrl+Shift+M), Zavrieť ostatné karty. Karta vytrhnutá z okna a pustená nad pásom kariet iného okna sa do neho pridá.
 - Lišta hľadania sa pri úzkom okne zalamuje (predtým sa „Zmenené" prekrývalo s počtom výsledkov).
 - Neoverené na Windows.
+
+### 8.19 Okno Informácie (28. 11. 2026)
+- **Ctrl+I** (a „Informácie" v menu, aj pre viac položiek, najviac 10 okien): `InfoWindow` ako vo Finderi – ikona, názov, štítky, Všeobecné (druh, veľkosť – pri priečinku spočíta súbory a priečinky na pozadí –, umiestnenie s odkazom, dátumy, OneDrive, **Zamknuté** = atribút len na čítanie), Viac informácií (`ShellProperties`), Názov a prípona (Enter premenuje cez `IFileOperation`), Otvoriť v aplikácii (`ShellInfo.GetDefaultAppName`, Zmeniť…), Náhľad, Zdieľanie a povolenia → pôvodné Vlastnosti Windowsu. **Alt+Enter** ostáva pôvodné Vlastnosti.
+- Samostatné okno so softvérovým vykresľovaním (ako Quick Look, kvôli Parallels). Screenshot 37 (`--info`). Neoverené na Windows.

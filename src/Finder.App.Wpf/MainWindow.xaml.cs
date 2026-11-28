@@ -162,6 +162,7 @@ public partial class MainWindow : Window
         if (options.About) AboutDialog.Show(RootGrid);
         if (options.Settings) ShowSettings();
         if (options.QuickLook) ToggleQuickLook();
+        if (options.Info) ShowInfoWindows(SelectedItems);
         if (options.ScreenshotPath is { } screenshot) await SaveScreenshotAsync(screenshot);
     }
 
@@ -1147,6 +1148,15 @@ public partial class MainWindow : Window
                 _quickLook.Topmost = true;
                 await Task.Delay(4000);   // preview handler (prevhost.exe) sa spúšťa dlhšie
                 SaveScreenRegion(_quickLook, path);
+                return;
+            }
+            if (OwnedWindows.OfType<InfoWindow>().FirstOrDefault() is { } info)
+            {
+                info.Left = 0;
+                info.Top = 0;
+                info.Topmost = true;
+                await Task.Delay(1500);
+                SaveScreenRegion(info, path);
                 return;
             }
             // Vnútorný Grid (nie okno): má celý rozmer 1200 × 760, okno by ho orezalo.

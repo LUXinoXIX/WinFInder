@@ -214,6 +214,7 @@ public partial class MainWindow
             menu.Items.Add(sendTo);
             menu.Items.Add(new Separator());
         }
+        if (!inBin) menu.Items.Add(Item($"Informácie ({items.Count})", "Ctrl+I", () => ShowInfoWindows(items), "\uE946"));
         menu.Items.Add(Item("Kopírovať ako cesty", "Ctrl+Shift+C", () => CopyAsPath(items), ""));
         if (!inBin)
         {
@@ -281,5 +282,23 @@ public partial class MainWindow
             AddPreviewRow("Zmenené", first.Date == last.Date ? FormatDate(last) : $"{first.LocalDateTime:d. M. yyyy} – {last.LocalDateTime:d. M. yyyy}");
         }
         return true;
+    }
+
+    // ---------------------------------------------------------------- Informácie (Ctrl+I)
+
+    /// <summary>Okno Informácie pre každú vybranú položku (najviac 10), kaskádovito vedľa hlavného okna.</summary>
+    private void ShowInfoWindows(IReadOnlyList<FileSystemItem> items)
+    {
+        var offset = 0;
+        foreach (var item in items.Take(10))
+        {
+            if (VirtualFolderProvider.IsInRecycleBin(item.FullPath) || !Path.IsPathRooted(item.FullPath)) continue;
+            var window = new InfoWindow(this, item, (target, name) => _ = CommitRenameAsync(target, name), RevealInFolder);
+            var right = WindowState == WindowState.Maximized ? SystemParameters.WorkArea.Right : Left + ActualWidth;
+            window.Left = Math.Min(right - 340 + offset, SystemParameters.WorkArea.Right - 330);
+            window.Top = (WindowState == WindowState.Maximized ? SystemParameters.WorkArea.Top : Top) + 80 + offset;
+            window.Show();
+            offset += 24;
+        }
     }
 }
