@@ -72,7 +72,7 @@
     </DataTemplate>
   </Window.Resources>
 
-  <Border x:Name="RootBorder">
+  <Border x:Name="RootBorder" Background="{DynamicResource FinderToolbarBrush}">
   <Grid>
     <Grid.RowDefinitions>
       <RowDefinition Height="40"/>
@@ -257,7 +257,7 @@
       <Border Grid.Column="2" Background="{DynamicResource FinderContentBrush}" BorderThickness="1,1,0,0"
               BorderBrush="{DynamicResource FinderBorderBrush}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-          <StackPanel x:Name="PreviewContent" Margin="20,20,20,16" Visibility="Collapsed">
+          <StackPanel x:Name="PreviewContent" Margin="16,20,16,16" Visibility="Collapsed">
             <Border Height="200" CornerRadius="8" Background="{DynamicResource FinderPreviewBackgroundBrush}"
                     BorderThickness="1" BorderBrush="{DynamicResource FinderBorderBrush}" ClipToBounds="True">
               <Grid>
