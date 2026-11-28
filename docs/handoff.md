@@ -178,7 +178,7 @@ Primárne **Windows 11**. Windows 10 voliteľne (Windows App SDK je spätne komp
 ---
 
 ## 5. Otvorené otázky
-1. Ukladanie **štítkov:** vlastnosti Windows (kompatibilné s Prieskumníkom, ale nie pre všetky typy súborov), alternatívne NTFS dátové prúdy, alebo vlastná databáza?
+1. ~~Ukladanie **štítkov**~~ – rozhodnuté (používateľ: „najjednoduchšie riešenie"): JSON aplikácie `%LOCALAPPDATA%\FinderForWindows\tags.json`, pozri 8.2.
 2. **Balíčkovanie:** nebalená aplikácia s inštalátorom, alebo MSIX?
 3. **Podpora Windows 10:** áno / nie?
 4. **Znovupoužitie kódu z Files** (licencia, kvalita, údržba) vs. vlastný základ.
@@ -229,3 +229,163 @@ Hypotézy (nepotvrdené, pozri `CLAUDE.md`): (1) stĺpce začínajú od koreňa 
 **Úlohy P0:** CI zelené a screenshoty z CI, oprava stĺpcov podľa `design/README.md`, skutočný náhľad súboru, testy jadra. P1: kontextové menu, Quick Look, karty, operácie so súbormi, OneDrive stav z Cloud Files API. P2: vyhľadávanie, štítky, ďalšie zobrazenia, nahradenie Prieskumníka, rozhodnutie WPF vs WinUI.
 
 **Poznámka k poctivosti:** všetok kód vznikol bez možnosti zostaviť ho. Overené je len to, že sa po jednej oprave WPF prototyp zostavil a okno sa spustilo.
+
+---
+
+## 8. Vývoj na GitHube (28. 11. 2026, Claude Code)
+
+Repozitár: `LUXinoXIX/WinFInder`. CI (`.github/workflows/build.yml`) zostaví aplikáciu, spustí testy a urobí screenshoty
+nad `tests/fixtures/Dokumenty` v rovnakom stave ako dizajn. Screenshoty sú v artifacte `screenshots` a aj vo vetve
+**`screenshots/<vetva>`** (spolu s `design/` na porovnanie), dajú sa pozrieť priamo na GitHube.
+
+**Opravené (PR „Oprava stĺpcov a náhľadu podľa dizajnu"):**
+- Hypotézy 1–3 a 5 sa potvrdili v kóde a sú opravené: koreň stĺpcov = otvorené miesto; výber v ListBoxe už nie je
+  viazaný TwoWay na prázdny setter (výber „odskakoval"); každá operácia ruší predchádzajúcu (rýchle kliky/šípky);
+  aktívny stĺpec sa sleduje explicitne. ← / → / Enter podľa design/README.md.
+- Ľavý panel sa prestaval pri každom aktivovaní okna, čím sa stratil prvý klik. Teraz len pri zmene diskov.
+- Hypotéza 4: náhľadový panel ukazuje skutočný náhľad (obrázky, text, miniatúry Shellu cez `IShellItemImageFactory`
+  vo `Finder.Shell/ShellThumbnails.cs`), typ súboru zo Shellu, riadky Vytvorené / Zmenené / Rozmery / OneDrive.
+  Súbory „iba online" sa nečítajú.
+- Vzhľad: vlastný titulný riadok s kartou, prepínač zobrazení, Zoradiť/Štítky/Zdieľať, breadcrumby v adresnom riadku
+  (klik na voľné miesto = písanie cesty), Nedávne, Tento počítač, Štítky, akcentová čiarka, dolná lišta s ikonami a súhrnom.
+- `ColumnNavigator`: 15 testov (koreň, hore, späť/dopredu s koreňom, súbežnosť, ←).
+- Bodkové súbory (`.gitkeep`) sú skryté ako vo Finderi.
+
+**Zatiaľ len vzhľad (tlačidlo bez funkcie, tooltip „pripravuje sa"):** karty (+), Ikony/Zoznam/Galéria, Zoradiť,
+Štítky, Zdieľať, Hľadať, Quick Look. Riadok Štítky v náhľade a stav OneDrive v ľavom paneli sa nezobrazujú, kým nie sú dáta.
+
+**Lokálne zostavenie na Linuxe** (bez spustenia): `dotnet build src/Finder.App.Wpf/Finder.App.Wpf.csproj -p:EnableWindowsTargeting=true`.
+
+### 8.1 Po prvom teste používateľa (28. 11. 2026)
+Hlásené: nefungujú prepínače zobrazení a tlačidlá Zoradiť/Štítky/Zdieľať, Stiahnuté bez obsahu, nefunguje Quick Look
+ani kontextové menu, všetky súbory majú rovnakú ikonu, niektoré priečinky „nezobrazia celý obsah". Funguje: skryté položky,
+téma, preklikávanie, dolná lišta, otváranie .txt.
+
+Doplnené:
+- Stiahnuté a Nedávne cez `SHGetKnownFolderPath` (`Finder.Shell/KnownFolders.cs`).
+- Živé obnovenie stĺpcov (`FileSystemWatcher`, len pribudnutie/zmazanie/premenovanie, odložené počas navigácie);
+  neprístupný priečinok = správa v stĺpci (`Column.Error`), prázdny priečinok = „Prázdny priečinok".
+- Systémové ikony súborov (`ShellIcons`, `FileIcon`), vlákna Shellu (`ShellThread`: Default / Icons / Thumbnails).
+- Kontextové menu podľa dizajnu + „Zobraziť ďalšie možnosti" = pôvodné menu Windowsu (`ShellContextMenu`, zatiaľ in-process).
+  Operácie cez `IFileOperation` (`ShellOperations`): zmazať do Koša, premenovať, kopírovať/presunúť (Vložiť), duplikovať,
+  nový priečinok; Odoslať na a ZIP cez `IDropTarget` cieľov v SendTo; odkaz cez `IShellLinkW`; Informácie, Otvoriť pomocou.
+- Quick Look (`QuickLookWindow`), Zoradiť, Zdieľať (DataTransferManager), zobrazenia Zoznam / Ikony / Galéria
+  (`MainWindow.Views.cs`), klávesové skratky.
+- Štítky: čaká na rozhodnutie o ukladaní (otvorená otázka č. 1).
+
+Nevyskúšané na skutočnom Windows (CI vie len statické screenshoty): kontextové menu a jeho akcie, Quick Look, zdieľanie,
+živé obnovenie, ikony .lnk/.exe. Premenovanie je zatiaľ dialóg, nie priamo v riadku.
+
+### 8.2 Po druhom teste používateľa (28. 11. 2026)
+Hlásené: Zdieľať hlási „Access is denied (UNABLE_TO_MASK_PATH)", v menu na prázdnom mieste chýba „Nový ›",
+nefungujú karty, premenovanie dvojklikom, vyhľadávanie a zmena šírky stĺpcov. Želania: voliteľná modrá farba výberu
+v ľavom paneli, zbaliteľné sekcie panela, zoznam miest z ikony v adresnom riadku (aj Ovládací panel), ikona aplikácie,
+štítky (najjednoduchšie riešenie), všetko čo najbližšie správaniu Findera. Používateľ beží vo Windows v Parallels
+(dokumenty na `\\Mac\Home`).
+
+Doplnené:
+- **Karty** (`MainWindow.Tabs.cs`, model `Finder.Core/Tabs/TabList.cs` + testy): každá karta má vlastný `ColumnNavigator`;
+  Ctrl+T (rovnaký priečinok), Ctrl+W, Ctrl+Tab / Ctrl+Shift+Tab, Ctrl+1…9, stredné tlačidlo zavrie kartu / otvorí priečinok na novej karte.
+- **Hľadanie** (`MainWindow.Search.cs`, `Finder.Core/Search/FileSearch.cs` + testy): podľa názvu, bez ohľadu na diakritiku,
+  v aktuálnom priečinku a podpriečinkoch alebo v celom používateľskom priečinku; výsledky po dávkach, Ctrl+F, Esc,
+  Ctrl+R = Zobraziť v priečinku. Bez indexu (Windows Search sa zatiaľ nepoužíva).
+- **Premenovanie v riadku** (`MainWindow.Rename.cs`): klik na názov vybranej položky + čas dvojkliku, alebo F2;
+  nový priečinok / súbor sa hneď ponúkne na premenovanie.
+- **Šírka stĺpcov**: ťahanie okraja (úchyt dole), Alt = všetky, dvojklik = podľa obsahu; deliče pre ľavý panel a náhľad.
+- **Štítky**: `Finder.Core/Tags/TagStore.cs` (+ testy), 7 farieb ako vo Finderi, rad krúžkov v kontextovom menu,
+  Štítky ▾, bodky za názvom, ľavý panel → zoznam položiek so štítkom. Premenovanie/zmazanie v aplikácii štítky prenesie;
+  zmeny mimo aplikácie nie (vedomý kompromis).
+- **Nový ›** podľa registrov ShellNew (`Finder.Shell/ShellNew.cs`), vytváranie cez `IFileOperation`
+  (`NewItem` / kópia šablóny).
+- **Zdieľať** cez sloveso Shellu `Windows.ModernShare` (rovnako ako Prieskumník), DataTransferManager je záložný.
+- **Ikona v adresnom riadku**: nadradené priečinky, bežné miesta, disky, Sieť, Kôš, Ovládací panel, Nastavenia
+  (virtuálne miesta sa zatiaľ otvoria v Prieskumníkovi, `ShellPlaces`).
+- **Ľavý panel**: zbaliteľné sekcie (stav v `settings.json`), pravý klik → farba výberu Sivá/Modrá.
+- **Ikona aplikácie**: `tools/make-icon.py` → `Assets/AppIcon.ico/.png`, `design/AppIcon-512.png` (pôvodný návrh).
+- `FileSystemProvider` už neskrýva položky len s atribútom System (Prieskumník ich ukazuje; mohla to byť príčina
+  „neúplného obsahu" na zdieľaných priečinkoch). Nepotvrdené.
+- Nové parametre pre screenshoty: `--tabs`, `--search`, `--sidebar-accent`, `--tag cesta=štítok`.
+
+Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí od registrov), premenovanie pomalým klikom,
+ťahanie šírky, karty pri reálnom použití, Ovládací panel.
+
+### 8.3 Štvrté kolo (28. 11. 2026)
+- **.exe len na súhlas používateľa:** CI pri pushi len zostaví, otestuje a urobí screenshoty; .exe cez ručné spustenie
+  workflow `build` (vstup `publish_exe`).
+- Nový priečinok (tlačidlo, Ctrl+Shift+N) vzniká **vedľa** položky, na ktorej používateľ stojí (`NewItemFolder`).
+- Vzhľad na schválenie: ľavý panel `gray` / `gray-blue` / `blue` (pravý klik na panel), karty `plain` / `dark` /
+  `accent` / `both` (pravý klik na pruh kariet); ukážky 14–17 v screenshotoch.
+- Zoradenie podľa dátumu: oddeľovače Dnes / Včera / Predchádzajúcich 7 dní / 30 dní / mesiace / roky
+  (`Finder.Core/Navigation/DateGroups.cs` + testy, `DateGrouping.cs`), priečinky a súbory spolu.
+- Zdieľať ▾: okno Zdieľať Windowsu + príkazy OneDrive a iných rozšírení nájdené v pôvodnom menu
+  (`ShellContextMenu.FindCommands`, podľa textu „Zdieľať / odkaz / online / prístup"), e-mail, kopírovanie. Nevyskúšané.
+- ZIP ako priečinok (`Finder.Core/Archives/ZipFolderProvider.cs` + testy), ak .zip otvára vstavaný „Komprimovaný
+  priečinok"; súbor z archívu sa rozbalí do %TEMP% a otvorí.
+- Zobrazenie Ikony: `VirtualizingWrapPanel` (vytvára len viditeľné položky; predtým pri veľkých priečinkoch zamŕzalo),
+  miniatúry len zo Shellu (LIFO fronta, zrušenie pri odscrollovaní), ikony cez `IShellItemImageFactory` (ako Prieskumník,
+  podľa priradeného programu, v správnej veľkosti a DPI).
+- „O aplikácii" (ikonka vpravo dole): viaimagia.com & Claude & Gemini (pôvodne LUKY.EU).
+
+### 8.4 Disky v bočnom paneli (28. 11. 2026)
+- Skupiny ako vo Finderi: **Tento počítač** (interné disky), **Sieť** (namapované jednotky + UNC shary známych priečinkov, napr. `\\Mac\Home`; klik na „Sieť" otvorí sieťové okolie v Prieskumníkovi), **Vysúvateľné médiá** (USB, CD/DVD, karty, externé SSD; len keď je niečo pripojené).
+- Rozdelenie: `Finder.Core/Navigation/DriveGroups.cs` (+ testy). Zbernica (USB/SD/MMC/1394) cez `IOCTL_STORAGE_QUERY_PROPERTY` v `Finder.Shell/Drives.cs`.
+- Názvy jednotiek zo shellu (`SHGetFileInfo` + `SHGFI_DISPLAYNAME`), takže zodpovedajú Prieskumníku („vsetko on 'Mac' (W:)").
+- Panel sa prestavia pri `WM_DEVICECHANGE` a pri aktivácii okna.
+- Tenké posuvníky v štýle Windows 11 (globálny štýl `ScrollBar` v `App.xaml`).
+- Screenshoty 21/22 s `--demo-drives` (CI nemá sieť ani USB). Na skutočnom Windows neoverené.
+- **Schválený vzhľad (28. 11.):** modrý bočný panel („blue") a karty „both" (tmavší pás + prúžok) sú predvolené; ostatné varianty ostávajú v kontextovom menu panela a pásu kariet.
+- **Kontrola pred EXE (28. 11.):** ZIP je len na čítanie (Nový, Vložiť, Zmazať, Premenovať vnútri archívu ukážu hlásenie namiesto chyby Shellu); globálny `DispatcherUnhandledException` zapisuje do `%LOCALAPPDATA%\FinderForWindows\error.log` a aplikácia nepadne; názvy vymeniteľných médií sa necachujú.
+- **Nový priečinok (oprava po teste):** keď stojím na priečinku, nový priečinok vznikne **v ňom** (podpriečinok); na súbore vedľa neho. Kontextové menu priečinka má „Nový ›". Varianty ikony A–D: `tools/icon-variants.py`, `design/icon-variants.png` (čaká na výber). Ďalšie EXE len na výslovný súhlas.
+
+### 8.5 ZIP ako na Macu, ťahanie v bočnom paneli (28. 11. 2026)
+- **ZIP:** dvojklik rozbalí archív vedľa seba (`Finder.Core/Archives/ZipExtractor.cs` + testy): jeden koreňový priečinok sa nevnára, `__MACOSX`/`.DS_Store` sa vynechajú, existujúci názov dostane číslo, ochrana pred zip slip, rozbaľuje sa do skrytého dočasného priečinka a až potom sa premenuje. Kontextové menu ZIP: „Rozbaliť sem", „Prezrieť obsah bez rozbalenia". Ak je ZIP priradený inému programu (7-Zip…), otvorí sa v ňom.
+- **Bočný panel:** položky sa dajú ťahať v rámci skupiny (Obľúbené, disky v Tento počítač / Sieť / Vysúvateľné médiá, Štítky); poradie v `settings.json` (`Favorites`, `SidebarOrder`). Do Obľúbených sa dá potiahnuť ľubovoľný priečinok zo stĺpcov aj z Prieskumníka; pravý klik → „Odstrániť z Obľúbených". Logika v `Finder.Core/Sidebar/SidebarLists.cs` (+ testy), UI v `MainWindow.SidebarDrag.cs`.
+- Položky zo stĺpcov / zoznamov sa dajú ťahať ako súbory (aj do Prieskumníka; tam rozhoduje Prieskumník, či kopíruje alebo presúva).
+- Ikona: variant B s bledomodrým pásom (`tools/make-icon.py`).
+- Neoverené na Windows (ťahanie sa v CI screenshotom overiť nedá).
+
+### 8.6 Kôš, Sieť, Tento počítač vo Finderi; nové O aplikácii (28. 11. 2026)
+- `Finder.Core/Navigation/VirtualPlaces.cs` (+ testy): cesty `shell:MyComputerFolder`, `shell:NetworkPlacesFolder`, `shell:RecycleBinFolder` a počítač v sieti `\\Mac`; `PathSegments` ich vie zobraziť (Sieť › Mac).
+- `Finder.Shell/VirtualFolderProvider.cs`: Tento počítač = disky (DriveInfo + názov zo shellu), Sieť / `\\server` / Kôš cez `IShellItem` + `IEnumShellItems` (STA). Položky Koša: FullPath = fyzický súbor v `$Recycle.Bin`, Name = pôvodný názov. Obnoviť / Zmazať natrvalo = slovesá `undelete` / `delete` na položke Koša (`BHID_SFUIObject`), Vyprázdniť = `SHEmptyRecycleBin` (Windows sa opýta).
+- UI: klik na Tento počítač ukáže disky; Sieť a Kôš (nový v paneli naspodku Miest) sa otvárajú v okne; v Koši tlačidlo „Vyprázdniť kôš", kontextové menu Obnoviť / Zmazať natrvalo; súbor v Koši sa neotvára (ako na Macu), Quick Look áno. Vo virtuálnych miestach nejde Nový / Premenovať / Zmazať disk.
+- O aplikácii: dialóg priamo v okne (ContentDialog štýl, nie samostatné okno, ktoré sa v Parallels občas vykreslilo prázdne), menší, s QR Buy me a coffee (`Assets/BuyMeACoffee.png`). `--about` pre screenshot.
+- Neoverené na Windows: Sieť (zisťovanie počítačov môže trvať), Obnoviť / Zmazať natrvalo v Koši.
+- **Radenie podľa priečinka (28. 11.):** Stiahnuté a Nedávne predvolene podľa dátumu zmeny zostupne, ostatné podľa abecedy; ručná zmena (Zoradiť ▾, hlavička zoznamu) sa zapamätá pre koreňový priečinok karty (`settings.json` → `FolderSort`). Logika `Finder.Core/Navigation/FolderSort.cs` (+ testy). Radenie už nie je spoločné pre všetky karty.
+
+### 8.7 História otvárania pre iné aplikácie (28. 11. 2026)
+- Finder zapisuje otvorenia súborov a priečinkov do `%LOCALAPPDATA%\FinderForWindows\history.jsonl` a do Nedávnych položiek Windows (`SHAddToRecentDocs`), aby ich videla aplikácia histórie používateľa. Formát a pravidlá: `docs/history-format.md`.
+- Kód: `Finder.Core/History/OpenHistory.cs` (+ `HistoryLogTests`), `Finder.Shell/RecentDocs.cs`, `Finder.App.Wpf/MainWindow.History.cs` (priečinok po 1 s výberu, zápis mimo UI vlákna), nastavenie `RecordHistory` (predvolene zapnuté, v režime screenshotu nič).
+- Neoverené na Windows: zápis do Recent, súbor reálne vzniká v `%LOCALAPPDATA%`.
+
+### 8.8 Nálezy z EXE (28. 11. 2026, večer)
+- Sieť: zisťovanie beží na vlastnom STA vlákne s limitom 6 s (potom sa ukáže, čo sa našlo), doplnia sa počítače zo sieťových jednotiek a Obľúbených (`VirtualPlaces.MergeServers` + testy). Keď sa nenájde nič, ukáže sa hlásenie, ako zapnúť Zisťovanie siete.
+- Názvy zdieľaných priečinkov v `\\Mac` sa brali z orezaného zobrazovaného mena („Mac)"); teraz z cesty („Home").
+- Obnoviť (tlačidlo, F5, menu): otočí ikonu, obnoví aj hľadanie a disky v paneli.
+- Vyprázdniť kôš: modré (AccentButton).
+- Neoverené na Windows: Sieť (rýchlosť, ďalšie zariadenia). Položky Siete bez cesty (routery, médiá „::{…}") sa stále nezobrazujú.
+- **Quick Look (28. 11. večer):** okno sa v Parallels vykreslilo čierne → softvérové vykresľovanie pre okno Quick Look. PDF, Word, Excel, video… cez preview handler Windows (`Finder.Shell/PreviewHandlers.cs`, mimo procesu cez `CLSCTX_LOCAL_SERVER`, vlákno `ShellThread.Preview`; v UI `PreviewHandlerHost` = HwndHost). Obrázky a text ostávajú vlastným kódom, súbory „len online" handler nedostanú. `--quicklook` + screenshoty 27/28 (screenshot z obrazovky, lebo handler kreslí do cudzieho okna). Word/Excel treba overiť s nainštalovaným Office.
+
+### 8.9 Finder namiesto Prieskumníka (28. 11. 2026)
+- Nastavenia (ozubené koliesko v dolnej lište, `--settings`): „Otvárať priečinky vo Finderi namiesto Prieskumníka" a „Zapisovať históriu otvárania".
+- Zapnutie zapíše len do **HKCU** (`Finder.Core/Integration/ExplorerReplacement.cs` = zoznam hodnôt + testy, `Finder.Shell/ExplorerIntegration.cs` = zápis):
+  predvolené sloveso `Directory\shell` a `Drive\shell` → `FinderForWindows` (príkaz `"exe" "%1"`), Win+E cez
+  `CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow\command` (+ prázdne `DelegateExecute`). Pôvodné predvolené sloveso sa zálohuje do `Software\FinderForWindows\ExplorerBackup`.
+- Vypnutie zmaže presne tieto kľúče a vráti zálohu. Záchrana bez Findra: `%LOCALAPPDATA%\FinderForWindows\Vrátiť Prieskumníka.cmd` (ASCII, len `reg`), uloží sa pri každom zapnutí.
+- Pri štarte: ak sa program presunul, cesta sa opraví; ak kľúče zmizli (skript), nastavenie sa vypne a samo sa nezapne.
+- Jedna inštancia (`SingleInstance.cs`, mutex + pomenovaná rúra): ďalšie spustenie otvorí novú kartu v bežiacom okne. Argumenty ako explorer.exe (`<priečinok>`, `/select,<súbor>`, `::{CLSID}`) parsuje `LaunchRequest` (+ testy).
+- Obmedzenia: „Zobraziť v priečinku" z prehliadačov a iných programov (SHOpenFolderAndSelectItems) a priečinky otvorené explicitným slovesom „open" ide stále do Prieskumníka; zachytiť by sa dali len hookom, čo nerobíme. Dvojklik na priečinok vnútri okna Prieskumníka otvorí Finder.
+- Neoverené na Windows: Win+E, plocha, Spustiť (Win+R).
+
+### 8.10 Ťahanie a Späť (28. 11. 2026)
+- Pustenie súborov (z Findra aj z Prieskumníka / plochy) na priečinok v stĺpci, na stĺpec, do zoznamu a ikon (`MainWindow.FileOps.cs`). Pravidlá v `Finder.Core/Operations/DropRules.cs` (+ testy): rovnaký disk / share = presun, iný = kópia, Ctrl kópia, Shift presun, Alt alebo Ctrl+Shift odkaz; nie do seba ani do podpriečinka, nie do virtuálnych miest, Koša a ZIP. Cieľ sa zvýrazní rámikom; podržanie nad priečinkom 0,8 s ho otvorí (spring-loaded ako vo Finderi).
+- **Späť (Ctrl+Z, aj „Späť: …" v menu prázdneho miesta)**: presun, kópia, vloženie, duplikát, odkaz, nový priečinok / súbor, premenovanie, zmazanie do Koša. Zásobník 50 krokov len v relácii (`UndoStack`). Zmazanie sa vracia nájdením položky v `$Recycle.Bin\<SID>` podľa súboru `$I…` (`RecycleInfo`, + testy) a slovesom „undelete". Sieťové disky Kôš nemajú → zmazanie tam vrátiť nejde.
+- Kópia s novým názvom („X (2)") sa pre Späť zistí porovnaním obsahu cieľa pred a po.
+- Zatiaľ: výber jednej položky (viac položiek naraz = ďalší krok), Opakovať (Ctrl+Y) nie je.
+- Neoverené na Windows: všetko ťahanie (CI to nevie nasimulovať).
+
+### 8.11 Stav OneDrive (28. 11. 2026)
+- `Finder.Shell/CloudFiles.cs`: v priečinkoch OneDrive (`%OneDrive%`, `%OneDriveCommercial%`, `%OneDriveConsumer%`) sa pre zástupné súbory volá `CfGetPlaceholderInfo` (handle len s FILE_READ_ATTRIBUTES + OPEN_REPARSE_POINT, nič sa nesťahuje). Mapovanie `CloudStateMapper.From(attributes, inSyncRoot, inSync)` (+ testy): nezosynchronizované = Synchronizuje sa, recall = Iba online, pinned = Vždy v zariadení, ostatné zástupné = Dostupné v zariadení.
+- Kontextové menu položky v OneDrive: „Vždy ponechať v tomto zariadení" a „Uvoľniť miesto" (`CfSetPinState`, priečinky rekurzívne; sťahovanie aj uvoľnenie robí OneDrive).
+- Sledovanie priečinka v OneDrive reaguje aj na zmenu atribútov, takže ikonky sa menia počas synchronizácie.
+- `FileSystemItem.Attributes` (nové pole) nesie atribúty z vyčítania.
+- Neoverené na Windows (CI nemá OneDrive): stav Synchronizuje sa, pripnutie / uvoľnenie, výkon v priečinku s tisíckami súborov.

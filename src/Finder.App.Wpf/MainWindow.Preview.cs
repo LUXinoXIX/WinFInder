@@ -1,0 +1,138 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using Finder.Core.Models;
+using Finder.Shell;
+using Path = System.IO.Path;
+
+namespace FinderApp;
+
+/// <summary>Náhľadový panel: skutočný náhľad súboru (obrázok, text, miniatúra zo Shellu), názov, typ a údaje.</summary>
+public partial class MainWindow
+{
+    private CancellationTokenSource? _previewCts;
+
+    private void UpdatePreview()
+    {
+        _previewCts?.Cancel();
+        _previewCts = new CancellationTokenSource();
+        var token = _previewCts.Token;
+
+        var item = CurrentItem;
+        if (item is null)
+        {
+            PreviewContent.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        PreviewContent.Visibility = Visibility.Visible;
+        PreviewImage.Source = null;
+        PreviewImage.Visibility = Visibility.Collapsed;
+        PreviewText.Visibility = Visibility.Collapsed;
+        PreviewFolderIcon.Visibility = item.IsDirectory ? Visibility.Visible : Visibility.Collapsed;
+        PreviewFileIcon.Visibility = Visibility.Collapsed;
+
+        PreviewName.Text = item.Name;
+        PreviewRows.Children.Clear();
+
+        if (item.IsDirectory)
+        {
+            var column = _nav.Columns.FirstOrDefault(c => SamePath(c.Path, item.FullPath));
+            PreviewKind.Text = column is null ? "Priečinok" : $"Priečinok · {ItemCount(column.Items.Count)}";
+        }
+        else
+        {
+            var type = ShellInfo.GetTypeName(item.FullPath, isDirectory: false) ?? FallbackTypeName(item.Name);
+            PreviewKind.Text = $"{type} · {FormatSize(item.Size)}";
+        }
+
+        if (item.Created is { } created) AddPreviewRow("Vytvorené", FormatDate(created));
+        if (item.Modified.Year >= 1980) AddPreviewRow("Zmenené", FormatDate(item.Modified));
+        if (CloudText(item.Cloud) is { } cloud) AddPreviewRow("OneDrive", cloud.Text, cloud.Glyph, cloud.BrushKey);
+
+        OpenButton.Content = "Otvoriť";
+        if (!item.IsDirectory) _ = LoadPreviewAsync(item, token);
+    }
+
+    private async Task LoadPreviewAsync(FileSystemItem item, CancellationToken token)
+    {
+        var result = await PreviewLoader.LoadAsync(item, maxPixels: 480, maxTextChars: 1500, token);
+        if (token.IsCancellationRequested) return;
+
+        if (result?.Image is { } image)
+        {
+            PreviewImage.Source = image;
+            PreviewImage.Visibility = Visibility.Visible;
+            if (result.IsPhoto)
+                AddPreviewRow("Rozmery", $"{result.PixelWidth} × {result.PixelHeight}", insertAt: item.Created is null ? 1 : 2);
+        }
+        else if (result?.Text is { } text)
+        {
+            PreviewText.Text = text;
+            PreviewText.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            PreviewFileIcon.Visibility = Visibility.Visible;
+        }
+    }
+
+    private void AddPreviewRow(string label, string value, string? glyph = null, string? glyphBrushKey = null, int insertAt = -1)
+    {
+        var row = new Border { BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(0, 7, 0, 7) };
+        row.SetResourceReference(Border.BorderBrushProperty, "FinderBorderBrush");
+        if (PreviewRows.Children.Count == 0 || insertAt == 0) row.BorderThickness = new Thickness(0, 1, 0, 1);
+
+        var grid = new DockPanel();
+        var name = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center };
+        name.SetResourceReference(TextBlock.ForegroundProperty, "FinderTextSecondaryBrush");
+        DockPanel.SetDock(name, Dock.Left);
+        grid.Children.Add(name);
+
+        var valuePanel = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        if (glyph is not null)
+        {
+            var icon = new TextBlock
+            {
+                Text = glyph,
+                FontFamily = new FontFamily(GlyphFont),
+                FontSize = 13,
+                Margin = new Thickness(0, 0, 6, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            if (glyphBrushKey is not null) icon.SetResourceReference(TextBlock.ForegroundProperty, glyphBrushKey);
+            valuePanel.Children.Add(icon);
+        }
+        valuePanel.Children.Add(new TextBlock { Text = value, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+        grid.Children.Add(valuePanel);
+        row.Child = grid;
+
+        if (insertAt >= 0 && insertAt <= PreviewRows.Children.Count) PreviewRows.Children.Insert(insertAt, row);
+        else PreviewRows.Children.Add(row);
+    }
+
+    private static (string Text, string Glyph, string BrushKey)? CloudText(CloudState state) => state switch
+    {
+        CloudState.OnlineOnly => ("Iba online", "", "FinderCloudBlueBrush"),
+        CloudState.AvailableLocally => ("Dostupné v zariadení", "", "FinderCloudGreenBrush"),
+        CloudState.AlwaysKeep => ("Vždy v tomto zariadení", "", "FinderCloudGreenBrush"),
+        CloudState.Syncing => ("Synchronizuje sa", "", "FinderCloudBlueBrush"),
+        _ => null,
+    };
+
+    internal static string FormatDate(DateTimeOffset value)
+    {
+        if (value.Year < 1980) return "–";   // neznámy dátum (počítač v sieti, disk)
+        var local = value.ToLocalTime().DateTime;
+        if (local.Date == DateTime.Today) return $"Dnes {local:H:mm}";
+        if (local.Date == DateTime.Today.AddDays(-1)) return $"Včera {local:H:mm}";
+        return local.ToString("d. MMMM yyyy", Sk);
+    }
+
+    internal static string FallbackTypeName(string name)
+    {
+        var ext = Path.GetExtension(name).TrimStart('.').ToUpperInvariant();
+        return ext.Length > 0 ? $"Súbor {ext}" : "Súbor";
+    }
+}

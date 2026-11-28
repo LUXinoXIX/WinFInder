@@ -1,0 +1,268 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using System.Windows.Shell;
+using Finder.Core.Navigation;
+using Finder.Core.Tabs;
+using Finder.Shell;
+
+namespace FinderApp;
+
+/// <summary>
+/// Karty ako vo Finderi: Ctrl+T nová karta (s rovnakým priečinkom), Ctrl+W zavrie kartu, Ctrl+Tab / Ctrl+Shift+Tab
+/// prepína, stredné tlačidlo myši na karte ju zavrie, na priečinku ho otvorí na novej karte.
+/// Každá karta má vlastný ColumnNavigator (stĺpce, výber, história) a vlastné zobrazenie.
+/// </summary>
+public partial class MainWindow
+{
+    private sealed class TabState
+    {
+        public required ColumnNavigator Nav { get; init; }
+        public int ActiveIndex { get; set; } = int.MaxValue;
+        public ViewMode View { get; set; } = ViewMode.Columns;
+        public List<double> ColumnWidths { get; } = new();
+    }
+
+    private readonly TabList<TabState> _tabs = new();
+    private bool _tabStripHooked;
+    private TabState _tab = null!;
+
+    private TabState CreateTab()
+    {
+        var nav = new ColumnNavigator(new Finder.Core.Archives.ZipFolderProvider(new VirtualFolderProvider(new FileSystemProvider())), new ItemComparer(_sortField, _sortDescending))
+        {
+            IncludeHidden = HiddenToggle?.IsChecked == true,
+        };
+        var tab = new TabState { Nav = nav };
+        nav.Changed += (_, _) =>
+        {
+            if (ReferenceEquals(_tab, tab)) OnNavigatorChanged();
+            else UpdateTabStrip();
+        };
+        return tab;
+    }
+
+    /// <summary>Prvá karta (z konštruktora, pred načítaním).</summary>
+    private void InitTabs()
+    {
+        _tab = _tabs.Add(CreateTab());
+        _nav = _tab.Nav;
+    }
+
+    private void OnNewTabClick(object sender, RoutedEventArgs e) => NewTab(_nav.CurrentPath, _nav.RootPath);
+
+    /// <summary>Nová karta za aktívnou. Bez cesty otvorí rovnaké miesto ako aktívna karta (Finder: nová karta = rovnaký priečinok).</summary>
+    private void NewTab(string? path, string? root = null)
+    {
+        SaveTabState();
+        var tab = _tabs.Add(CreateTab());
+        ActivateTab(tab);
+        var target = path ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        Navigate(() => tab.Nav.OpenAsync(target, root));
+    }
+
+    private void CloseTab(int index)
+    {
+        if (_tabs.Count == 1)
+        {
+            SystemCommands.CloseWindow(this);
+            return;
+        }
+        var closingActive = index == _tabs.ActiveIndex;
+        if (closingActive) SaveTabState();
+        _tabs.Close(index);
+        if (closingActive) ActivateTab(_tabs.Active!);
+        else UpdateTabStrip();
+    }
+
+    private void SelectTab(int index)
+    {
+        if (index == _tabs.ActiveIndex || index < 0 || index >= _tabs.Count) return;
+        SaveTabState();
+        _tabs.Activate(index);
+        ActivateTab(_tabs.Active!);
+    }
+
+    private void SaveTabState()
+    {
+        if (_tab is null) return;
+        _tab.ActiveIndex = _activeIndex;
+        _tab.View = _view;
+    }
+
+    /// <summary>Prepne okno na kartu: iné stĺpce, výber, zobrazenie, história.</summary>
+    private void ActivateTab(TabState tab)
+    {
+        if (_searchActive) EndSearch(restoreFocus: false);
+        _tab = tab;
+        _nav = tab.Nav;
+        _vms.Clear();
+        _activeIndex = tab.ActiveIndex;
+        _resetViewColumn = true;
+        _focusActiveAfterChange = true;
+        var viewButton = tab.View switch
+        {
+            ViewMode.List => ViewListButton,
+            ViewMode.Icons => ViewIconsButton,
+            ViewMode.Gallery => ViewGalleryButton,
+            _ => ViewColumnsButton,
+        };
+        if (viewButton.IsChecked == true) SetView(tab.View);
+        else viewButton.IsChecked = true;   // OnViewChecked → SetView
+        OnNavigatorChanged();
+    }
+
+    /// <summary>Šírka karty: ako v prehliadači sa karty zužujú, aby sa zmestili (miesto pred tlačidlami okna ostane voľné).</summary>
+    private double TabWidth()
+    {
+        var host = (FrameworkElement?)TabArea.Parent;
+        var available = (host?.ActualWidth ?? 0) - 18 /* ikona */ - 22 - 48 /* tlačidlo + */ - 72 /* voľné miesto */ - 140 /* tlačidlá okna */;
+        if (available <= 0 || _tabs.Count == 0) return 240;
+        return Math.Clamp(available / _tabs.Count - 2, 72, 240);
+    }
+
+    private void UpdateTabStrip()
+    {
+        if (!_tabStripHooked && TabArea.Parent is FrameworkElement bar)
+        {
+            _tabStripHooked = true;
+            bar.SizeChanged += (_, _) => UpdateTabStrip();
+        }
+        TabStrip.Children.Clear();
+        for (var i = 0; i < _tabs.Count; i++) TabStrip.Children.Add(TabButton(_tabs.Tabs[i], i, i == _tabs.ActiveIndex));
+    }
+
+    private FrameworkElement TabButton(TabState tab, int index, bool active)
+    {
+        var path = tab.Nav.CurrentPath;
+        var title = path is null ? "Nová karta" : DisplayName(PathSegments.Split(path)[^1]);
+
+        var close = new Button
+        {
+            Style = (Style)FindResource("FlatButton"),
+            MinWidth = 22,
+            Width = 22,
+            Height = 22,
+            Padding = new Thickness(0),
+            Margin = new Thickness(8, 0, 0, 0),
+            ToolTip = "Zavrieť kartu (Ctrl+W)",
+            Content = new TextBlock { Text = "", FontFamily = new FontFamily(GlyphFont), FontSize = 9 },
+            Focusable = false,
+        };
+        WindowChrome.SetIsHitTestVisibleInChrome(close, true);
+        close.Click += (_, _) => CloseTab(_tabs.IndexOf(tab));
+        DockPanel.SetDock(close, Dock.Right);
+
+        var icon = new Path
+        {
+            Data = (Geometry)FindResource("FolderGeometry"),
+            Width = 16,
+            Height = 14,
+            Stretch = Stretch.Uniform,
+            Margin = new Thickness(0, 0, 9, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        icon.SetResourceReference(Shape.FillProperty, "FinderFolderBrush");
+        DockPanel.SetDock(icon, Dock.Left);
+
+        var text = new TextBlock { Text = title, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        if (active) text.FontWeight = FontWeights.SemiBold;
+
+        var panel = new DockPanel { VerticalAlignment = VerticalAlignment.Center };
+        panel.Children.Add(close);
+        panel.Children.Add(icon);
+        panel.Children.Add(text);
+
+        panel.Margin = new Thickness(12, 0, 6, 0);
+        var content = new Grid();
+        content.Children.Add(panel);
+        if (active && App.Settings.EffectiveTabStyle is "accent" or "both")
+        {
+            // Modrý pásik hore na aktívnej karte (voliteľné, pravý klik na pruh kariet).
+            var stripe = new Border
+            {
+                Height = 3,
+                CornerRadius = new CornerRadius(1.5),
+                Margin = new Thickness(10, 0, 10, 0),
+                VerticalAlignment = VerticalAlignment.Top,
+            };
+            stripe.SetResourceReference(Border.BackgroundProperty, "FinderAccentBrush");
+            content.Children.Add(stripe);
+        }
+
+        var border = new Border
+        {
+            Height = 34,
+            Width = TabWidth(),
+            CornerRadius = new CornerRadius(8, 8, 0, 0),
+            Margin = new Thickness(0, 0, 2, 0),
+            Child = content,
+            ToolTip = path,
+            Background = Brushes.Transparent,
+        };
+        if (active) border.SetResourceReference(Border.BackgroundProperty, "FinderToolbarBrush");
+        else
+        {
+            border.MouseEnter += (_, _) => border.SetResourceReference(Border.BackgroundProperty, "FinderHoverBrush");
+            border.MouseLeave += (_, _) => border.Background = Brushes.Transparent;
+        }
+        WindowChrome.SetIsHitTestVisibleInChrome(border, true);
+        border.MouseLeftButtonDown += (_, e) =>
+        {
+            if (e.OriginalSource is DependencyObject source && IsInside(source, close)) return;
+            SelectTab(_tabs.IndexOf(tab));
+            e.Handled = true;
+        };
+        border.MouseUp += (_, e) =>
+        {
+            if (e.ChangedButton != MouseButton.Middle) return;
+            CloseTab(_tabs.IndexOf(tab));
+            e.Handled = true;
+        };
+        return border;
+    }
+
+    private static bool IsInside(DependencyObject element, DependencyObject ancestor)
+    {
+        for (var current = element; current is not null; current = VisualTreeHelper.GetParent(current) ?? LogicalTreeHelper.GetParent(current))
+            if (ReferenceEquals(current, ancestor)) return true;
+        return false;
+    }
+
+    /// <summary>Skratky kariet. Vracia true, ak sa kláves spracoval.</summary>
+    private bool HandleTabShortcut(Key key, bool ctrl, bool shift)
+    {
+        if (!ctrl) return false;
+        switch (key)
+        {
+            case Key.T:
+                NewTab(_nav.CurrentPath, _nav.RootPath);
+                return true;
+            case Key.W:
+                CloseTab(_tabs.ActiveIndex);
+                return true;
+            case Key.Tab:
+                SaveTabState();
+                _tabs.ActivateNext(shift ? -1 : 1);
+                ActivateTab(_tabs.Active!);
+                return true;
+            case >= Key.D1 and <= Key.D9 when !shift:
+                SelectTab(key == Key.D9 ? _tabs.Count - 1 : key - Key.D1);
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>Stredné tlačidlo myši na priečinku: otvoriť na novej karte (ako v Prieskumníkovi).</summary>
+    private void OnListMiddleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton != MouseButton.Middle || sender is not ItemsControl list || e.OriginalSource is not DependencyObject source) return;
+        if (ItemsControl.ContainerFromElement(list, source) is FrameworkElement { DataContext: Finder.Core.Models.FileSystemItem { IsDirectory: true } folder })
+        {
+            e.Handled = true;
+            NewTab(folder.FullPath);
+        }
+    }
+}

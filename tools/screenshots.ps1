@@ -1,4 +1,4 @@
-# Spustí zostavenú aplikáciu nad ukážkovými súbormi a uloží screenshoty do artifacts/screenshots.
+﻿# Spustí zostavenú aplikáciu nad ukážkovými súbormi a uloží screenshoty do artifacts/screenshots.
 # Použitie: build.cmd, potom tools\screenshots.cmd (alebo tento skript). V CI ho spúšťa .github/workflows/build.yml.
 param([string]$Configuration = 'Release')
 $ErrorActionPreference = 'Stop'
@@ -10,19 +10,102 @@ if (-not $exe) { Write-Error 'FinderForWindows.exe sa nenašiel. Najprv zostav a
 
 $out = Join-Path $root 'artifacts/screenshots'
 New-Item -ItemType Directory -Force -Path $out | Out-Null
-$folder = Join-Path $root 'tests/fixtures/Dokumenty/Projekty/Finder pre Windows'
+$folder = Join-Path $root 'tests/fixtures/Dokumenty'
 
-function Shot([string]$name, [string]$theme, [string]$select) {
+# Rovnaký stav ako dizajn: otvorené „Dokumenty" (prvý stĺpec), vybratý Projekty › Finder pre Windows › logo.png.
+function Shot([string]$name, [string]$theme, [string]$select, [string]$extra = '', [string]$open = $folder) {
     $png = Join-Path $out "$name.png"
-    $argString = "--open `"$folder`" --theme $theme --screenshot `"$png`""
+    $argString = "--open `"$open`" --theme $theme --screenshot `"$png`""
     if ($select) { $argString += " --select `"$select`"" }
+    if ($extra) { $argString += " $extra" }
     $p = Start-Process -FilePath $exe.FullName -ArgumentList $argString -PassThru
     if (-not $p.WaitForExit(60000)) {
         $p.Kill()
-        Write-Warning "$name: aplikácia sa neukončila do 60 s"
+        Write-Warning "${name}: aplikácia sa neukončila do 60 s"
     }
-    if (Test-Path $png) { Write-Host "OK  $png" } else { Write-Warning "$name: screenshot sa nevytvoril" }
+    if (Test-Path $png) { Write-Host "OK  $png" } else { Write-Warning "${name}: screenshot sa nevytvoril" }
 }
 
-Shot 'light-columns' 'light' 'logo.png'
-Shot 'dark-columns'  'dark'  'logo.png'
+$logo = 'Projekty\Finder pre Windows\logo.png'
+Shot '01-light-columns'    'light' $logo
+Shot '02-dark-columns'     'dark'  $logo
+Shot '04-address-bar-off'  'light' $logo '--no-address'
+Shot '05-folder-selected'  'light' 'Projekty'
+Shot '06-text-preview'     'light' 'Zoznam úloh.txt'
+Shot '07-markdown-preview' 'dark'  'Projekty\Finder pre Windows\Poznámky.md'
+Shot '08-list-view'        'light' $logo '--view list'
+Shot '09-icons-view'       'light' 'Projekty\Finder pre Windows\logo.png' '--view icons'
+Shot '10-gallery-view'     'dark'  $logo '--view gallery'
+$tags = '--tag "Projekty\Finder pre Windows\logo.png=Červená" --tag "Projekty\Finder pre Windows\logo.png=Modrá" --tag "Projekty=Zelená" --tag "Projekty\Finder pre Windows\Poznámky.md=Žltá"'
+Shot '11-tabs-tags-blue-sidebar' 'light' $logo "--tabs 3 --sidebar-accent $tags"
+Shot '12-search'           'light' $logo '--search "a"'
+Shot '13-search-dark-tags' 'dark'  $logo "--search `"poznamky`" $tags"
+
+# Ukážky vzhľadu na schválenie (ľavý panel a karty)
+Shot '14-sidebar-blue'        'light' $logo '--sidebar blue --tabs 2 --tab-style accent'
+Shot '15-sidebar-blue-dark'   'dark'  $logo '--sidebar blue --tabs 2 --tab-style accent'
+Shot '16-tabs-dark-bar'       'light' $logo '--tabs 8 --tab-style dark'
+Shot '17-tabs-both'           'light' $logo '--tabs 3 --tab-style both --sidebar gray-blue'
+
+# Zoradenie podľa dátumu: ukážkovým položkám sa nastavia rôzne dátumy (oddeľovače Dnes, Včera, …)
+$dates = @{ 'Fotky' = -1; 'Hudba' = -3; 'Školenia' = -12; 'Účtovníctvo' = -75; 'Zoznam úloh.txt' = -420 }
+foreach ($name in $dates.Keys) {
+    $item = Get-Item -LiteralPath (Join-Path $folder $name)
+    $item.LastWriteTime = (Get-Date).AddDays($dates[$name])
+}
+Shot '18-sort-date-columns'   'light' 'Projekty' '--sort-date'
+Shot '19-sort-date-list'      'dark'  '' '--sort-date --view list'
+
+# Disky v paneli: Tento počítač / Sieť / Vysúvateľné médiá (ukážkové jednotky)
+Shot '21-sidebar-drives'      'light' $logo '--demo-drives --favorite Projekty --favorite "Projekty\Finder pre Windows"'
+Shot '22-sidebar-drives-blue' 'dark'  $logo '--demo-drives --sidebar blue'
+
+# O aplikácii (dialóg v okne) a Kôš / Tento počítač vo Finderi
+Shot '23-about'             'light' $logo '--about'
+Shot '24-about-dark'        'dark'  $logo '--about'
+Shot '25-this-pc'           'light' '' '' 'shell:MyComputerFolder'
+# Do Koša dať pár ukážkových súborov (kópie mimo fixtures), aby nebol prázdny
+try {
+    Add-Type -AssemblyName Microsoft.VisualBasic
+    foreach ($n in 'Starý návrh.txt', 'Zmluva - koncept.txt') {
+        $tmp = Join-Path $env:TEMP $n
+        Set-Content -Path $tmp -Value 'ukážka' -Encoding UTF8
+        [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($tmp, 'OnlyErrorDialogs', 'SendToRecycleBin')
+    }
+} catch { Write-Warning "Kôš: $_" }
+Shot '26-recycle-bin'       'light' '' '--view list' 'shell:RecycleBinFolder'
+
+# Quick Look: text (čierne okno v Parallels) a PDF cez preview handler Windows (ak ho runner má, napr. z Edge)
+Shot '27-quicklook-text'      'light' 'Zoznam úloh.txt' '--quicklook'
+$pdfDir = Join-Path $env:TEMP 'finder-pdf'
+New-Item -ItemType Directory -Force -Path $pdfDir | Out-Null
+$stream = "BT /F1 28 Tf 72 700 Td (Finder pre Windows) Tj 0 -40 Td /F1 16 Tf (Quick Look - nahlad PDF cez preview handler) Tj ET"
+$objs = @(
+  "<< /Type /Catalog /Pages 2 0 R >>",
+  "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+  "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+  "<< /Length $($stream.Length) >>`nstream`n$stream`nendstream",
+  "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+)
+$sb = New-Object System.Text.StringBuilder
+[void]$sb.Append("%PDF-1.4`n")
+$offsets = @()
+for ($i = 0; $i -lt $objs.Count; $i++) {
+  $offsets += $sb.Length
+  [void]$sb.Append("$($i + 1) 0 obj`n$($objs[$i])`nendobj`n")
+}
+$xref = $sb.Length
+[void]$sb.Append("xref`n0 $($objs.Count + 1)`n0000000000 65535 f `n")
+foreach ($o in $offsets) { [void]$sb.Append(('{0:D10} 00000 n {1}' -f $o, "`n")) }
+[void]$sb.Append("trailer`n<< /Size $($objs.Count + 1) /Root 1 0 R >>`nstartxref`n$xref`n%%EOF`n")
+[System.IO.File]::WriteAllText((Join-Path $pdfDir 'Ukážka.pdf'), $sb.ToString(), [System.Text.Encoding]::ASCII)
+Shot '28-quicklook-pdf'       'light' 'Ukážka.pdf' '--quicklook' $pdfDir
+
+# Nastavenia (Finder namiesto Prieskumníka, história)
+Shot '29-settings'            'light' $logo '--settings'
+
+# ZIP ako priečinok (archív sa vytvorí mimo ukážkových súborov)
+$zip = Join-Path $out 'Ukážka.zip'
+Compress-Archive -Path (Join-Path $folder 'Projekty') -DestinationPath $zip -Force
+Shot '20-zip-folder'          'light' 'Projekty\Finder pre Windows\logo.png' '--view columns' $zip
+Remove-Item $zip
