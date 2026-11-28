@@ -31,8 +31,6 @@ public sealed class FileIcon : Image
 
     public FileIcon()
     {
-        Width = 16;
-        Height = 16;
         Stretch = Stretch.Uniform;
         RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
         DataContextChanged += (_, _) => _ = LoadAsync();
