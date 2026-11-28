@@ -179,15 +179,15 @@ public partial class MainWindow
         panel.Margin = new Thickness(12, 0, 6, 0);
         var content = new Grid();
         content.Children.Add(panel);
-        if (active && App.Settings.EffectiveTabStyle is "accent" or "both")
+        if (active && App.Settings.EffectiveTabStyle is "accent" or "both" or "both-bottom")
         {
             // Modrý pásik hore na aktívnej karte (voliteľné, pravý klik na pruh kariet).
             var stripe = new Border
             {
                 Height = 3,
                 CornerRadius = new CornerRadius(1.5),
-                Margin = new Thickness(10, 0, 10, 0),
-                VerticalAlignment = VerticalAlignment.Top,
+                Margin = App.Settings.EffectiveTabStyle == "both-bottom" ? new Thickness(10, 0, 10, 2) : new Thickness(10, 0, 10, 0),
+                VerticalAlignment = App.Settings.EffectiveTabStyle == "both-bottom" ? VerticalAlignment.Bottom : VerticalAlignment.Top,
             };
             stripe.SetResourceReference(Border.BackgroundProperty, "FinderAccentBrush");
             content.Children.Add(stripe);
