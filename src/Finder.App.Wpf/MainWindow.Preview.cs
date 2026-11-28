@@ -19,7 +19,7 @@ public partial class MainWindow
         _previewCts = new CancellationTokenSource();
         var token = _previewCts.Token;
 
-        var item = _nav.PreviewItem;
+        var item = CurrentItem;
         if (item is null)
         {
             PreviewContent.Visibility = Visibility.Collapsed;

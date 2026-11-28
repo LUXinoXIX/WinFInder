@@ -156,8 +156,97 @@
                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FinderHoverBrush}"/>
               </Trigger>
               <Trigger Property="Tag" Value="active">
-                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FinderSelectionInactiveBrush}"/>
+                <!-- Sivá alebo modrá podľa nastavenia (pravý klik na ľavý panel) -->
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FinderSidebarSelectionBrush}"/>
                 <Setter TargetName="Pill" Property="Visibility" Value="Visible"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Nadpis sekcie ľavého panela: klik zbalí / rozbalí sekciu (ako vo Finderi) -->
+    <Style x:Key="SidebarHeader" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource FinderTextSecondaryBrush}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border Background="Transparent" Padding="16,12,12,4">
+              <DockPanel>
+                <TextBlock x:Name="Chevron" DockPanel.Dock="Right" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="9"
+                           Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Opacity="0" VerticalAlignment="Center"/>
+                <ContentPresenter VerticalAlignment="Center"/>
+              </DockPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chevron" Property="Opacity" Value="1"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Úprava názvu priamo v riadku (pomalý klik na názov vybranej položky, F2) -->
+    <Style x:Key="InlineRenameBox" TargetType="TextBox">
+      <Setter Property="Visibility" Value="Collapsed"/>
+      <Setter Property="Margin" Value="-3,0,0,0"/>
+      <Setter Property="Padding" Value="2,1"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource FinderAccentBrush}"/>
+      <Setter Property="Background" Value="{DynamicResource FinderFieldBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource FinderTextBrush}"/>
+      <Setter Property="CaretBrush" Value="{DynamicResource FinderTextBrush}"/>
+    </Style>
+
+    <!-- Okraj stĺpca na zmenu šírky; úchyt dole ako vo Finderi -->
+    <Style x:Key="ColumnResizeThumb" TargetType="Thumb">
+      <Setter Property="HorizontalAlignment" Value="Right"/>
+      <Setter Property="Width" Value="8"/>
+      <Setter Property="Cursor" Value="SizeWE"/>
+      <Setter Property="ToolTip" Value="Ťahaním zmeníte šírku (Alt = všetky stĺpce), dvojklik = podľa obsahu"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Thumb">
+            <Grid Background="Transparent">
+              <Border x:Name="Grip" Width="7" Height="16" Margin="0,0,0,6" VerticalAlignment="Bottom" HorizontalAlignment="Right"
+                      CornerRadius="2" BorderThickness="1" BorderBrush="{DynamicResource FinderBorderBrush}"
+                      Background="{DynamicResource FinderToolbarBrush}" Opacity="0.9">
+                <Path Data="M2,4 V12 M4,4 V12" Stroke="{DynamicResource FinderTextSecondaryBrush}" StrokeThickness="0.8"
+                      Width="7" Height="16" Margin="-1,-1,0,0"/>
+              </Border>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Grip" Property="BorderBrush" Value="{DynamicResource FinderAccentBrush}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Rozsah hľadania (Tento priečinok / Môj priečinok) -->
+    <Style x:Key="ScopeButton" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{DynamicResource FinderTextBrush}"/>
+      <Setter Property="Margin" Value="0,0,4,0"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="Bd" Height="26" CornerRadius="13" Padding="12,0" Background="Transparent">
+              <ContentPresenter VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FinderHoverBrush}"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FinderSelectionActiveBrush}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>

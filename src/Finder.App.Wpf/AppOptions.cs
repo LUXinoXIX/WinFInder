@@ -6,6 +6,8 @@ namespace FinderApp;
 ///   --select &lt;cesta&gt;       vyberie položku; relatívna cesta vo vnútri otvoreného priečinka,
 ///                         napr. "Projekty\Finder pre Windows\logo.png" (otvorí stĺpce po ceste)
 ///   --theme light|dark   --no-address (vypne adresný riadok)   --view list|icons|gallery
+///   --search &lt;text&gt; (spustí hľadanie)   --tabs &lt;počet&gt; (otvorí ďalšie karty)   --sidebar-accent (modrý výber v paneli)
+///   --tag &lt;cesta&gt;=&lt;štítok&gt; (pridá štítok len v pamäti; dá sa opakovať)
 ///   --screenshot &lt;súbor.png&gt; (uloží okno do PNG a skončí)
 /// </summary>
 public sealed class AppOptions
@@ -16,6 +18,10 @@ public sealed class AppOptions
     public string? Theme { get; init; }
     public bool NoAddressBar { get; init; }
     public string? View { get; init; }
+    public string? Search { get; init; }
+    public int Tabs { get; init; } = 1;
+    public bool SidebarAccent { get; init; }
+    public IReadOnlyList<(string Path, string Tag)> Tags { get; init; } = Array.Empty<(string, string)>();
 
     public static AppOptions Parse(string[] args)
     {
@@ -34,6 +40,14 @@ public sealed class AppOptions
             Theme = Get("--theme")?.ToLowerInvariant(),
             View = Get("--view")?.ToLowerInvariant(),
             NoAddressBar = args.Any(a => a.Equals("--no-address", StringComparison.OrdinalIgnoreCase)),
+            SidebarAccent = args.Any(a => a.Equals("--sidebar-accent", StringComparison.OrdinalIgnoreCase)),
+            Search = Get("--search"),
+            Tabs = int.TryParse(Get("--tabs"), out var tabs) ? Math.Clamp(tabs, 1, 9) : 1,
+            Tags = args.Select((a, i) => (a, i))
+                .Where(p => p.a.Equals("--tag", StringComparison.OrdinalIgnoreCase) && p.i + 1 < args.Length && args[p.i + 1].Contains('='))
+                .Select(p => args[p.i + 1].Split('=', 2))
+                .Select(parts => (parts[0], parts[1]))
+                .ToList(),
         };
     }
 }

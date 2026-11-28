@@ -12,11 +12,25 @@ namespace FinderApp;
 public sealed class ColumnVM : INotifyPropertyChanged
 {
     private bool _isActive;
+    private double _width;
 
-    public ColumnVM(Column column, int index)
+    public ColumnVM(Column column, int index, double width)
     {
         Column = column;
         Index = index;
+        _width = width;
+    }
+
+    /// <summary>Šírka stĺpca (mení sa ťahaním okraja, ako vo Finderi).</summary>
+    public double Width
+    {
+        get => _width;
+        set
+        {
+            if (Math.Abs(_width - value) < 0.1) return;
+            _width = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Width)));
+        }
     }
 
     public Column Column { get; }

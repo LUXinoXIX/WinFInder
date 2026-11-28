@@ -56,6 +56,15 @@ public static class ShellOperations
         RunAsync(owner, FofAllowUndo | FofxAddUndoRecord | FofRenameOnCollision, op =>
             op.NewItem(Item(parentFolder), FileAttributeDirectory, name, null, IntPtr.Zero));
 
+    /// <summary>Nový prázdny súbor (alebo podľa šablóny <paramref name="template"/> zo ShellNew / Šablóny).</summary>
+    public static Task<bool> NewFileAsync(IntPtr owner, string parentFolder, string name, string? template) =>
+        RunAsync(owner, FofAllowUndo | FofxAddUndoRecord, op =>
+            op.NewItem(Item(parentFolder), 0x80 /* FILE_ATTRIBUTE_NORMAL */, name, template, IntPtr.Zero));
+
+    /// <summary>Kópia súboru pod novým názvom (šablóna pre „Nový ›").</summary>
+    public static Task<bool> CopyAsAsync(IntPtr owner, string source, string destinationFolder, string name) =>
+        RunAsync(owner, FofAllowUndo | FofxAddUndoRecord, op => op.CopyItem(Item(source), Item(destinationFolder), name, IntPtr.Zero));
+
     /// <summary>„Názov – kópia.ext", „Názov – kópia (2).ext"…</summary>
     public static string CopyName(string path)
     {

@@ -23,7 +23,10 @@ public sealed class FileSystemProvider : IFolderProvider
             IgnoreInaccessible = true,
             RecurseSubdirectories = false,
             ReturnSpecialDirectories = false,
-            AttributesToSkip = includeHidden ? (FileAttributes)0 : FileAttributes.Hidden | FileAttributes.System,
+            // Ako Prieskumník: skrývajú sa len položky s atribútom Hidden (chránené systémové súbory ho majú tiež).
+            // Samotný atribút System položku neskrýva (niektoré sieťové a zdieľané priečinky, napr. Parallels \\Mac,
+            // môžu ho nastaviť aj bežným súborom, ktoré by potom chýbali).
+            AttributesToSkip = includeHidden ? (FileAttributes)0 : FileAttributes.Hidden,
             BufferSize = 64 * 1024,
         };
 
