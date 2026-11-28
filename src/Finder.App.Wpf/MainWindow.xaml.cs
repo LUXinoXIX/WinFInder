@@ -729,12 +729,24 @@ public partial class MainWindow : Window
         try
         {
             await Task.Delay(3000);   // počkať na rozloženie, náhľad a miniatúry
-            UpdateLayout();
             if (Content is not FrameworkElement root) return;
 
+            // CI beží na malej obrazovke (1024 × 768), okno by sa zmenšilo. Obsah sa preto rozloží
+            // presne na rozmer dizajnu (1200 × 760) bez ohľadu na veľkosť obrazovky.
+            var size = new Size(1200, 760);
+            root.Measure(size);
+            root.Arrange(new Rect(size));
+            root.UpdateLayout();
+            ColumnsScroll.ScrollToRightEnd();
+            PathBarScroll.ScrollToRightEnd();
+            await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded);
+            root.Measure(size);
+            root.Arrange(new Rect(size));
+            root.UpdateLayout();
+
             const double scale = 2.0;
-            var width = Math.Max(1, (int)Math.Ceiling(root.ActualWidth * scale));
-            var height = Math.Max(1, (int)Math.Ceiling(root.ActualHeight * scale));
+            var width = (int)Math.Ceiling(size.Width * scale);
+            var height = (int)Math.Ceiling(size.Height * scale);
             var bitmap = new RenderTargetBitmap(width, height, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
             bitmap.Render(root);
 
