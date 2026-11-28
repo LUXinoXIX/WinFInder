@@ -268,7 +268,7 @@
               <TextBox x:Name="AddressBox" BorderThickness="0" Background="Transparent" Padding="2,0"
                        VerticalContentAlignment="Center" Foreground="{DynamicResource FinderTextBrush}"
                        CaretBrush="{DynamicResource FinderTextBrush}" Visibility="Collapsed"
-                       KeyDown="OnAddressKeyDown" LostKeyboardFocus="OnAddressLostFocus"/>
+                       PreviewKeyDown="OnAddressKeyDown" LostKeyboardFocus="OnAddressLostFocus"/>
             </Grid>
           </DockPanel>
         </Border>
@@ -383,7 +383,7 @@
           <ListBox.ItemsPanel>
             <ItemsPanelTemplate>
               <!-- Virtualizácia: len viditeľné položky (veľké priečinky ako Stiahnuté) -->
-              <local:VirtualizingWrapPanel ItemWidth="112" ItemHeight="120"/>
+              <local:VirtualizingWrapPanel ItemWidth="{DynamicResource IconCellWidth}" ItemHeight="{DynamicResource IconCellHeight}"/>
             </ItemsPanelTemplate>
           </ListBox.ItemsPanel>
           <ListBox.ItemContainerStyle>
@@ -392,7 +392,7 @@
               <Setter Property="Template">
                 <Setter.Value>
                   <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="Bd" Width="104" Height="112" Margin="4" CornerRadius="6" Background="Transparent" Padding="6">
+                    <Border x:Name="Bd" Width="{DynamicResource IconTileWidth}" Height="{DynamicResource IconTileHeight}" Margin="4" CornerRadius="6" Background="Transparent" Padding="6">
                       <ContentPresenter/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -414,13 +414,13 @@
                 <local:TagDots DockPanel.Dock="Bottom" HorizontalAlignment="Center"/>
                 <Grid DockPanel.Dock="Bottom" Margin="0,4,0,0">
                   <TextBlock x:Name="NameText" Text="{Binding Name}" TextAlignment="Center" TextWrapping="Wrap"
-                             TextTrimming="CharacterEllipsis" MaxHeight="36" FontSize="12"/>
-                  <TextBox x:Name="NameEdit" Style="{StaticResource InlineRenameBox}" FontSize="12" TextAlignment="Center"
+                             TextTrimming="CharacterEllipsis" MaxHeight="{DynamicResource IconLabelMaxHeight}" FontSize="{DynamicResource IconLabelSize}"/>
+                  <TextBox x:Name="NameEdit" Style="{StaticResource InlineRenameBox}" FontSize="{DynamicResource IconLabelSize}" TextAlignment="Center"
                            TextWrapping="Wrap"/>
                 </Grid>
-                <Grid Width="64" Height="64" HorizontalAlignment="Center">
-                  <local:FileIcon x:Name="Icon" Width="64" Height="64" Thumbnail="True"/>
-                  <Path x:Name="FolderIcon" Width="60" Height="52" Stretch="Uniform" Visibility="Collapsed"
+                <Grid Width="{DynamicResource IconSize}" Height="{DynamicResource IconSize}" HorizontalAlignment="Center">
+                  <local:FileIcon x:Name="Icon" Width="{DynamicResource IconSize}" Height="{DynamicResource IconSize}" Thumbnail="True"/>
+                  <Path x:Name="FolderIcon" Width="{DynamicResource IconFolderWidth}" Height="{DynamicResource IconFolderHeight}" Stretch="Uniform" Visibility="Collapsed"
                         Data="{StaticResource FolderGeometry}" Fill="{DynamicResource FinderFolderBrush}"/>
                 </Grid>
               </DockPanel>

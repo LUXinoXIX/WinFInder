@@ -113,6 +113,9 @@ Shot '32-multi-select-list'   'dark'  'Fotky|Hudba|Zoznam úloh.txt' '--view lis
 Shot '34-group-kind'          'light' 'Projekty\Finder pre Windows\logo.png' '--group Kind'
 Shot '35-list-folder-sizes'   'light' '' '--view list --group Kind --folder-sizes'
 
+# Možnosti zobrazenia (Ctrl+J): veľké ikony
+Shot '36-icons-large'         'light' 'Projekty\Finder pre Windows' '--view icons --icon-size 128'
+
 # Nastavenia (Finder namiesto Prieskumníka, história)
 Shot '29-settings'            'light' $logo '--settings'
 
