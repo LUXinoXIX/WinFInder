@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:m="clr-namespace:Finder.Core.Models;assembly=Finder.Core"
         xmlns:local="clr-namespace:FinderApp"
-        Title="Finder pre Windows" Width="1200" Height="760" MinWidth="820" MinHeight="480"
+        Title="Finder pre Windows" Icon="/Assets/AppIcon.ico" Width="1200" Height="760" MinWidth="820" MinHeight="480"
         Background="{DynamicResource FinderToolbarBrush}"
         Foreground="{DynamicResource FinderTextBrush}"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" UseLayoutRounding="True"
@@ -30,7 +30,11 @@
           <Path x:Name="FolderIcon" Width="18" Height="16" Stretch="Uniform" Visibility="Collapsed"
                 Data="{StaticResource FolderGeometry}" Fill="{DynamicResource FinderFolderBrush}"/>
         </Grid>
-        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+        <local:TagDots DockPanel.Dock="Right" Margin="6,0,0,0"/>
+        <Grid>
+          <TextBlock x:Name="NameText" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+          <TextBox x:Name="NameEdit" Style="{StaticResource InlineRenameBox}"/>
+        </Grid>
       </DockPanel>
       <DataTemplate.Triggers>
         <DataTrigger Binding="{Binding IsDirectory}" Value="True">
@@ -69,6 +73,49 @@
         <!-- Pri súboroch v cloude ikonka nahrádza šípku; pri priečinkoch môžu byť obe -->
       </DataTemplate.Triggers>
     </DataTemplate>
+    <DataTemplate x:Key="NameCellTemplate">
+                    <StackPanel Orientation="Horizontal">
+                      <Grid Width="18" Height="18" Margin="0,0,8,0">
+                        <local:FileIcon x:Name="Icon" Width="16" Height="16"/>
+                        <Path x:Name="FolderIcon" Width="18" Height="16" Stretch="Uniform" Visibility="Collapsed"
+                              Data="{StaticResource FolderGeometry}" Fill="{DynamicResource FinderFolderBrush}"/>
+                      </Grid>
+                      <Grid>
+                        <TextBlock x:Name="NameText" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                        <TextBox x:Name="NameEdit" Style="{StaticResource InlineRenameBox}" MinWidth="160"/>
+                      </Grid>
+                      <local:TagDots Margin="6,0,0,0"/>
+                    </StackPanel>
+                    <DataTemplate.Triggers>
+                      <DataTrigger Binding="{Binding IsDirectory}" Value="True">
+                        <Setter TargetName="Icon" Property="Visibility" Value="Collapsed"/>
+                        <Setter TargetName="FolderIcon" Property="Visibility" Value="Visible"/>
+                      </DataTrigger>
+                    </DataTemplate.Triggers>
+                  </DataTemplate>
+
+    <Style x:Key="RowStyle" TargetType="ListViewItem">
+              <Setter Property="Height" Value="28"/>
+              <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+              <Setter Property="Foreground" Value="{DynamicResource FinderTextBrush}"/>
+              <Setter Property="Template">
+                <Setter.Value>
+                  <ControlTemplate TargetType="ListViewItem">
+                    <Border x:Name="Bd" CornerRadius="4" Margin="6,0" Background="Transparent">
+                      <GridViewRowPresenter VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FinderHoverBrush}"/>
+                      </Trigger>
+                      <Trigger Property="IsSelected" Value="True">
+                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FinderSelectionActiveBrush}"/>
+                      </Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
+            </Style>
   </Window.Resources>
 
   <Border x:Name="RootBorder" Background="{DynamicResource FinderToolbarBrush}">
@@ -92,22 +139,13 @@
                   WindowChrome.IsHitTestVisibleInChrome="True" Click="OnCloseClick"/>
         </StackPanel>
 
-        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="10,0,0,0">
-          <!-- Aktívna karta (zatiaľ jediná; ďalšie karty sú úloha P1) -->
-          <Border Height="34" MinWidth="160" MaxWidth="240" CornerRadius="8,8,0,0" Padding="12,0,6,0"
-                  Background="{DynamicResource FinderToolbarBrush}">
-            <DockPanel VerticalAlignment="Center">
-              <Button DockPanel.Dock="Right" Style="{StaticResource FlatButton}" MinWidth="24" Width="24" Height="24" Padding="0"
-                      Margin="12,0,0,0" ToolTip="Zavrieť kartu" WindowChrome.IsHitTestVisibleInChrome="True" Click="OnCloseClick">
-                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE711;" FontSize="10"/>
-              </Button>
-              <Path DockPanel.Dock="Left" Width="16" Height="14" Margin="0,0,9,0" Stretch="Uniform"
-                    Data="{StaticResource FolderGeometry}" Fill="{DynamicResource FinderFolderBrush}"/>
-              <TextBlock x:Name="TabTitle" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-            </DockPanel>
-          </Border>
+        <Image DockPanel.Dock="Left" Source="/Assets/AppIcon.png" Width="18" Height="18" Margin="12,0,4,0"
+               VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" ToolTip="Finder pre Windows"/>
+        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="6,0,0,0">
+          <!-- Karty (Ctrl+T nová, Ctrl+W zavrieť, Ctrl+Tab ďalšia); tlačidlá kariet vytvára MainWindow.Tabs.cs -->
+          <StackPanel x:Name="TabStrip" Orientation="Horizontal"/>
           <Button Style="{StaticResource FlatButton}" Height="30" MinWidth="30" Padding="0" Margin="6,0,0,2"
-                  ToolTip="Nová karta (pripravuje sa)" WindowChrome.IsHitTestVisibleInChrome="True">
+                  ToolTip="Nová karta (Ctrl+T)" WindowChrome.IsHitTestVisibleInChrome="True" Click="OnNewTabClick">
             <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE710;" FontSize="11"/>
           </Button>
         </StackPanel>
@@ -165,15 +203,25 @@
         <Button Style="{StaticResource FlatButton}" ToolTip="Svetlá / tmavá téma" Click="OnThemeClick">
           <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE706;" FontSize="14"/>
         </Button>
-        <!-- Vyhľadávanie: zatiaľ len vzhľad (fáza 3) -->
-        <Border Width="160" Height="32" CornerRadius="6" Margin="6,0,0,0" BorderThickness="1,1,1,2"
-                BorderBrush="{DynamicResource FinderBorderBrush}" Background="{DynamicResource FinderFieldBrush}"
-                ToolTip="Hľadanie (pripravuje sa)">
-          <StackPanel Orientation="Horizontal" Margin="10,0" VerticalAlignment="Center">
-            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE721;" FontSize="12"
+        <!-- Vyhľadávanie (Ctrl+F): ako vo Finderi, v aktuálnom priečinku a podpriečinkoch podľa názvu -->
+        <Border x:Name="SearchField" Width="190" Height="32" CornerRadius="6" Margin="6,0,0,0" BorderThickness="1,1,1,2"
+                BorderBrush="{DynamicResource FinderBorderBrush}" Background="{DynamicResource FinderFieldBrush}">
+          <DockPanel Margin="10,0,2,0">
+            <TextBlock DockPanel.Dock="Left" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE721;" FontSize="12"
                        Foreground="{DynamicResource FinderTextSecondaryBrush}" VerticalAlignment="Center"/>
-            <TextBlock Text="Hľadať" Margin="8,0,0,0" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
-          </StackPanel>
+            <Button x:Name="SearchClear" DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Width="24" Height="24" MinWidth="0"
+                    Padding="0" Visibility="Collapsed" ToolTip="Zrušiť hľadanie (Esc)" Click="OnSearchClearClick">
+              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE711;" FontSize="10"
+                         Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+            </Button>
+            <Grid Margin="6,0,0,0">
+              <TextBlock x:Name="SearchPlaceholder" Text="Hľadať" Margin="3,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                         Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+              <TextBox x:Name="SearchBox" BorderThickness="0" Background="Transparent" VerticalContentAlignment="Center"
+                       Foreground="{DynamicResource FinderTextBrush}" CaretBrush="{DynamicResource FinderTextBrush}"
+                       TextChanged="OnSearchTextChanged" PreviewKeyDown="OnSearchKeyDown"/>
+            </Grid>
+          </DockPanel>
         </Border>
       </StackPanel>
 
@@ -188,8 +236,16 @@
               <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE72C;" FontSize="12"
                          Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
             </Button>
-            <Path DockPanel.Dock="Left" Width="11" Height="14" Margin="10,0,4,0" Stretch="Uniform" VerticalAlignment="Center"
-                  Data="{StaticResource FileGeometry}" Stroke="{DynamicResource FinderAccentBrush}" StrokeThickness="1.2"/>
+            <!-- Ikona miesta: klik otvorí zoznam nadradených priečinkov a miest systému (ako v titulku Findera) -->
+            <Button x:Name="PlacesButton" DockPanel.Dock="Left" Style="{StaticResource FlatButton}" Height="26" MinWidth="0"
+                    Padding="6,0,4,0" Margin="3,0,2,0" Cursor="Arrow" ToolTip="Nadradené priečinky a miesta" Click="OnPlacesClick">
+              <StackPanel Orientation="Horizontal">
+                <Path Width="16" Height="14" Stretch="Uniform" VerticalAlignment="Center"
+                      Data="{StaticResource FolderGeometry}" Fill="{DynamicResource FinderFolderBrush}"/>
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE70D;" FontSize="8" Margin="4,1,0,0"
+                           VerticalAlignment="Center" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+              </StackPanel>
+            </Button>
             <Grid>
               <StackPanel x:Name="AddressCrumbs" Orientation="Horizontal" VerticalAlignment="Center" Cursor="Arrow"
                           HorizontalAlignment="Left" ClipToBounds="True"/>
@@ -208,14 +264,15 @@
     <!-- ============ Telo ============ -->
     <Grid Grid.Row="2">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="200"/>
-        <ColumnDefinition Width="*"/>
-        <ColumnDefinition Width="280"/>
+        <ColumnDefinition x:Name="SidebarColumn" Width="200" MinWidth="140" MaxWidth="420"/>
+        <ColumnDefinition Width="*" MinWidth="300"/>
+        <ColumnDefinition x:Name="PreviewColumn" Width="280" MinWidth="200" MaxWidth="640"/>
       </Grid.ColumnDefinitions>
 
       <Border Grid.Column="0" Background="{DynamicResource FinderSidebarBrush}" BorderThickness="0,1,0,0"
               BorderBrush="{DynamicResource FinderBorderBrush}">
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" ContextMenuOpening="OnSidebarContextMenuOpening">
+          <ScrollViewer.ContextMenu><ContextMenu/></ScrollViewer.ContextMenu>
           <StackPanel x:Name="SidebarPanel" Margin="0,4,0,8"/>
         </ScrollViewer>
       </Border>
@@ -232,7 +289,7 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Border Width="230" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource FinderBorderBrush}">
+                <Border Width="{Binding Width}" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource FinderBorderBrush}">
                   <Grid>
                   <!-- Výber NIE je viazaný (žiadne TwoWay): riadi ho MainWindow podľa ColumnNavigatora -->
                   <ListBox Tag="{Binding}" ItemsSource="{Binding Items}"
@@ -247,6 +304,8 @@
                            GotKeyboardFocus="OnColumnGotFocus"
                            PreviewKeyDown="OnColumnKeyDown"
                            MouseDoubleClick="OnItemDoubleClick"
+                           PreviewMouseLeftButtonDown="OnListPreviewMouseDown"
+                           PreviewMouseDown="OnListMiddleClick"
                            PreviewMouseRightButtonDown="OnColumnRightButtonDown"
                            ContextMenuOpening="OnColumnContextMenuOpening">
                     <ListBox.ContextMenu>
@@ -257,6 +316,9 @@
                   <TextBlock x:Name="EmptyText" Text="Prázdny priečinok" Margin="16,18" TextWrapping="Wrap"
                              HorizontalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False"
                              Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+                  <!-- Zmena šírky ako vo Finderi: ťahať okraj stĺpca (úchyt dole), Alt = všetky stĺpce, dvojklik = podľa obsahu -->
+                  <Thumb Style="{StaticResource ColumnResizeThumb}" DragDelta="OnColumnResizeDelta"
+                         MouseDoubleClick="OnColumnResizeDoubleClick"/>
                   </Grid>
                 </Border>
                 <DataTemplate.Triggers>
@@ -273,58 +335,16 @@
         </ScrollViewer>
 
         <!-- ============ Zoznam ============ -->
-        <ListView x:Name="DetailsList" Visibility="Collapsed" BorderThickness="0" Background="Transparent"
+        <ListView x:Name="DetailsList" Visibility="Collapsed" ItemContainerStyle="{StaticResource RowStyle}" BorderThickness="0" Background="Transparent"
                   Foreground="{DynamicResource FinderTextBrush}" SelectionMode="Single"
                   VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                   SelectionChanged="OnAltViewSelectionChanged" MouseDoubleClick="OnAltViewDoubleClick"
-                  PreviewKeyDown="OnAltViewKeyDown" ContextMenuOpening="OnAltViewContextMenuOpening">
+                  PreviewKeyDown="OnAltViewKeyDown" ContextMenuOpening="OnAltViewContextMenuOpening"
+                  PreviewMouseLeftButtonDown="OnListPreviewMouseDown" PreviewMouseDown="OnListMiddleClick">
           <ListView.ContextMenu><ContextMenu/></ListView.ContextMenu>
-          <ListView.ItemContainerStyle>
-            <Style TargetType="ListViewItem">
-              <Setter Property="Height" Value="28"/>
-              <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-              <Setter Property="Foreground" Value="{DynamicResource FinderTextBrush}"/>
-              <Setter Property="Template">
-                <Setter.Value>
-                  <ControlTemplate TargetType="ListViewItem">
-                    <Border x:Name="Bd" CornerRadius="4" Margin="6,0" Background="Transparent">
-                      <GridViewRowPresenter VerticalAlignment="Center"/>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                      <Trigger Property="IsMouseOver" Value="True">
-                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FinderHoverBrush}"/>
-                      </Trigger>
-                      <Trigger Property="IsSelected" Value="True">
-                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FinderSelectionActiveBrush}"/>
-                      </Trigger>
-                    </ControlTemplate.Triggers>
-                  </ControlTemplate>
-                </Setter.Value>
-              </Setter>
-            </Style>
-          </ListView.ItemContainerStyle>
           <ListView.View>
             <GridView AllowsColumnReorder="False">
-              <GridViewColumn Header="Názov" Width="300">
-                <GridViewColumn.CellTemplate>
-                  <DataTemplate>
-                    <StackPanel Orientation="Horizontal">
-                      <Grid Width="18" Height="18" Margin="0,0,8,0">
-                        <local:FileIcon x:Name="Icon" Width="16" Height="16"/>
-                        <Path x:Name="FolderIcon" Width="18" Height="16" Stretch="Uniform" Visibility="Collapsed"
-                              Data="{StaticResource FolderGeometry}" Fill="{DynamicResource FinderFolderBrush}"/>
-                      </Grid>
-                      <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                    </StackPanel>
-                    <DataTemplate.Triggers>
-                      <DataTrigger Binding="{Binding IsDirectory}" Value="True">
-                        <Setter TargetName="Icon" Property="Visibility" Value="Collapsed"/>
-                        <Setter TargetName="FolderIcon" Property="Visibility" Value="Visible"/>
-                      </DataTrigger>
-                    </DataTemplate.Triggers>
-                  </DataTemplate>
-                </GridViewColumn.CellTemplate>
-              </GridViewColumn>
+              <GridViewColumn Header="Názov" Width="300" CellTemplate="{StaticResource NameCellTemplate}"/>
               <GridViewColumn Header="Dátum zmeny" Width="150" DisplayMemberBinding="{Binding Modified, Converter={x:Static local:Formats.Date}}"/>
               <GridViewColumn Header="Veľkosť" Width="90" DisplayMemberBinding="{Binding Converter={x:Static local:Formats.Size}}"/>
               <GridViewColumn Header="Druh" Width="160" DisplayMemberBinding="{Binding Converter={x:Static local:Formats.Kind}}"/>
@@ -336,7 +356,8 @@
         <ListBox x:Name="IconsList" Visibility="Collapsed" BorderThickness="0" Background="Transparent" Padding="8"
                  Foreground="{DynamicResource FinderTextBrush}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  SelectionChanged="OnAltViewSelectionChanged" MouseDoubleClick="OnAltViewDoubleClick"
-                 PreviewKeyDown="OnAltViewKeyDown" ContextMenuOpening="OnAltViewContextMenuOpening">
+                 PreviewKeyDown="OnAltViewKeyDown" ContextMenuOpening="OnAltViewContextMenuOpening"
+                 PreviewMouseLeftButtonDown="OnListPreviewMouseDown" PreviewMouseDown="OnListMiddleClick">
           <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
           <ListBox.ItemsPanel>
             <ItemsPanelTemplate>
@@ -368,8 +389,13 @@
           <ListBox.ItemTemplate>
             <DataTemplate>
               <DockPanel>
-                <TextBlock DockPanel.Dock="Bottom" Text="{Binding Name}" TextAlignment="Center" TextWrapping="Wrap"
-                           TextTrimming="CharacterEllipsis" MaxHeight="36" FontSize="12" Margin="0,4,0,0"/>
+                <local:TagDots DockPanel.Dock="Bottom" HorizontalAlignment="Center"/>
+                <Grid DockPanel.Dock="Bottom" Margin="0,4,0,0">
+                  <TextBlock x:Name="NameText" Text="{Binding Name}" TextAlignment="Center" TextWrapping="Wrap"
+                             TextTrimming="CharacterEllipsis" MaxHeight="36" FontSize="12"/>
+                  <TextBox x:Name="NameEdit" Style="{StaticResource InlineRenameBox}" FontSize="12" TextAlignment="Center"
+                           TextWrapping="Wrap"/>
+                </Grid>
                 <Grid Width="64" Height="64" HorizontalAlignment="Center">
                   <local:FileIcon x:Name="Icon" Width="64" Height="64" Thumbnail="True"/>
                   <Path x:Name="FolderIcon" Width="60" Height="52" Stretch="Uniform" Visibility="Collapsed"
@@ -434,8 +460,49 @@
             </ListBox.ItemTemplate>
           </ListBox>
         </Grid>
+
+        <!-- ============ Výsledky hľadania ============ -->
+        <DockPanel x:Name="SearchHost" Visibility="Collapsed">
+          <Border DockPanel.Dock="Top" Height="40" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource FinderBorderBrush}"
+                  Background="{DynamicResource FinderToolbarBrush}">
+            <DockPanel Margin="12,0">
+              <TextBlock x:Name="SearchStatus" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="12"
+                         Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Hľadať v:" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,8,0"/>
+                <RadioButton x:Name="ScopeFolder" Style="{StaticResource ScopeButton}" GroupName="Scope" IsChecked="True"
+                             Checked="OnSearchScopeChanged"/>
+                <RadioButton x:Name="ScopeHome" Style="{StaticResource ScopeButton}" GroupName="Scope" Content="Môj priečinok"
+                             Checked="OnSearchScopeChanged"/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <ListView x:Name="SearchList" BorderThickness="0" Background="Transparent" SelectionMode="Single"
+                    Foreground="{DynamicResource FinderTextBrush}"
+                    ItemContainerStyle="{StaticResource RowStyle}"
+                    VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                    SelectionChanged="OnSearchSelectionChanged" MouseDoubleClick="OnSearchDoubleClick"
+                    PreviewMouseLeftButtonDown="OnListPreviewMouseDown"
+                    PreviewKeyDown="OnSearchListKeyDown" ContextMenuOpening="OnSearchContextMenuOpening">
+            <ListView.ContextMenu><ContextMenu/></ListView.ContextMenu>
+            <ListView.View>
+              <GridView AllowsColumnReorder="False">
+                <GridViewColumn Header="Názov" Width="280" CellTemplate="{StaticResource NameCellTemplate}"/>
+                <GridViewColumn Header="Umiestnenie" Width="160" DisplayMemberBinding="{Binding Converter={x:Static local:Formats.Folder}}"/>
+                <GridViewColumn Header="Dátum zmeny" Width="140" DisplayMemberBinding="{Binding Modified, Converter={x:Static local:Formats.Date}}"/>
+                <GridViewColumn Header="Druh" Width="140" DisplayMemberBinding="{Binding Converter={x:Static local:Formats.Kind}}"/>
+              </GridView>
+            </ListView.View>
+          </ListView>
+        </DockPanel>
         </Grid>
       </Border>
+
+      <!-- Zmena šírky ľavého panela a náhľadu -->
+      <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Left" Background="Transparent" Margin="-2,0,0,0"
+                    ResizeBehavior="PreviousAndCurrent" ResizeDirection="Columns" Focusable="False"/>
+      <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Right" Background="Transparent" Margin="0,0,-2,0"
+                    ResizeBehavior="CurrentAndNext" ResizeDirection="Columns" Focusable="False"/>
 
       <!-- ============ Náhľadový panel ============ -->
       <Border Grid.Column="2" Background="{DynamicResource FinderContentBrush}" BorderThickness="1,1,0,0"

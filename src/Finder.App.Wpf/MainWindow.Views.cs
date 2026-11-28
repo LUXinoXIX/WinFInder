@@ -44,6 +44,7 @@ public partial class MainWindow
     {
         if (ColumnsScroll is null) return;   // počas InitializeComponent
         _view = mode;
+        if (_searchActive) EndSearch(restoreFocus: false);
         ColumnsScroll.Visibility = mode == ViewMode.Columns ? Visibility.Visible : Visibility.Collapsed;
         DetailsList.Visibility = mode == ViewMode.List ? Visibility.Visible : Visibility.Collapsed;
         IconsList.Visibility = mode == ViewMode.Icons ? Visibility.Visible : Visibility.Collapsed;
@@ -117,7 +118,7 @@ public partial class MainWindow
 
     private void OnAltViewKeyDown(object sender, KeyEventArgs e)
     {
-        if (sender is not Selector selector) return;
+        if (sender is not Selector selector || e.OriginalSource is TextBox) return;
         if (e.Key == Key.Enter && selector.SelectedItem is FileSystemItem item)
         {
             e.Handled = true;

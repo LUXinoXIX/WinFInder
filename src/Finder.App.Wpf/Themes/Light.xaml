@@ -21,4 +21,11 @@
   <SolidColorBrush x:Key="FinderTagRedBrush" Color="#D13438"/>
   <SolidColorBrush x:Key="FinderTagGreenBrush" Color="#107C10"/>
   <SolidColorBrush x:Key="FinderMenuBrush" Color="#F9F9F9"/>
+  <SolidColorBrush x:Key="FinderTagColorRedBrush" Color="#E5484D"/>
+  <SolidColorBrush x:Key="FinderTagColorOrangeBrush" Color="#F7930F"/>
+  <SolidColorBrush x:Key="FinderTagColorYellowBrush" Color="#F2C200"/>
+  <SolidColorBrush x:Key="FinderTagColorGreenBrush" Color="#30A46C"/>
+  <SolidColorBrush x:Key="FinderTagColorBlueBrush" Color="#2F7FEB"/>
+  <SolidColorBrush x:Key="FinderTagColorPurpleBrush" Color="#9B59D0"/>
+  <SolidColorBrush x:Key="FinderTagColorGrayBrush" Color="#8E8E93"/>
 </ResourceDictionary>

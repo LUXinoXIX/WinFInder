@@ -7,10 +7,17 @@ public partial class App : Application
 {
     public static bool IsDark { get; private set; }
     public static AppOptions Options { get; private set; } = new();
+    public static AppSettings Settings { get; private set; } = new();
+    public static Finder.Core.Tags.TagStore Tags { get; private set; } = new();
 
     protected override void OnStartup(StartupEventArgs e)
     {
         Options = AppOptions.Parse(e.Args);
+        Settings = AppSettings.Load();
+        if (Options.SidebarAccent) Settings.SidebarAccent = true;
+        Tags = AppSettings.LoadTags();
+        foreach (var (path, tag) in Options.Tags) Tags.Toggle(System.IO.Path.GetFullPath(path, System.IO.Path.GetFullPath(Options.StartPath ?? ".")), tag);
+        Tags.Changed += (_, _) => AppSettings.SaveTags(Tags);
         SetTheme(Options.Theme switch
         {
             "dark" => true,
@@ -31,6 +38,14 @@ public partial class App : Application
         var merged = Current.Resources.MergedDictionaries;
         merged.Clear();
         merged.Add(dictionary);
+        ApplySidebarAccent();
+    }
+
+    /// <summary>Farba výberu v ľavom paneli: sivá (predvolená) alebo modrá ako výber v stĺpcoch.</summary>
+    public static void ApplySidebarAccent()
+    {
+        var key = Settings.SidebarAccent ? "FinderSelectionActiveBrush" : "FinderSelectionInactiveBrush";
+        Current.Resources["FinderSidebarSelectionBrush"] = Current.Resources.MergedDictionaries[0][key];
     }
 
     private static bool IsSystemDark()

@@ -63,6 +63,39 @@ public sealed class ShellContextMenu
         }
     }
 
+    /// <summary>
+    /// Spustí príkaz menu podľa názvu slovesa (napr. „Windows.ModernShare" = Zdieľať, rovnako ako v Prieskumníkovi).
+    /// Hádže výnimku, ak sloveso pre položky neexistuje.
+    /// </summary>
+    public static void InvokeVerb(IntPtr owner, IReadOnlyList<string> paths, string verb)
+    {
+        var menu = ShellOperations.GetUiObject<IContextMenu>(owner, paths, typeof(IContextMenu).GUID);
+        var hmenu = NativeMethods.CreatePopupMenu();
+        var ansi = Marshal.StringToHGlobalAnsi(verb);
+        var unicode = Marshal.StringToHGlobalUni(verb);
+        try
+        {
+            menu.QueryContextMenu(hmenu, 0, FirstCommand, LastCommand, CmfNormal | CmfExplore);
+            var info = new CMINVOKECOMMANDINFOEX
+            {
+                cbSize = Marshal.SizeOf<CMINVOKECOMMANDINFOEX>(),
+                fMask = CmicMaskUnicode,
+                hwnd = owner,
+                lpVerb = ansi,
+                lpVerbW = unicode,
+                nShow = 1,
+            };
+            menu.InvokeCommand(ref info);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(ansi);
+            Marshal.FreeHGlobal(unicode);
+            NativeMethods.DestroyMenu(hmenu);
+            Marshal.ReleaseComObject(menu);
+        }
+    }
+
     /// <summary>Hook okna: kým je menu otvorené, posiela správy podmenu rozšíreniam (IContextMenu2/3).</summary>
     public IntPtr HandleWindowMessage(int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {

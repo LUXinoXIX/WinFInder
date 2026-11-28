@@ -42,13 +42,13 @@ public partial class MainWindow
     // ---------------------------------------------------------------- výber, ku ktorému sa akcia vzťahuje
 
     /// <summary>Položka vybraná v aktívnom stĺpci (alebo posledná vybraná).</summary>
-    private FileSystemItem? ActiveItem =>
+    private FileSystemItem? ActiveItem => _searchActive ? SearchSelection :
         _activeIndex >= 0 && _activeIndex < _vms.Count && _vms[_activeIndex].Column.Selected is { } selected
             ? selected
             : _nav.PreviewItem;
 
     /// <summary>Priečinok aktívneho stĺpca (cieľ pre Vložiť a Nový priečinok).</summary>
-    private string? ActiveFolder =>
+    private string? ActiveFolder => _searchActive && SearchSelection is { } found ? Path.GetDirectoryName(found.FullPath) :
         _activeIndex >= 0 && _activeIndex < _vms.Count ? _vms[_activeIndex].Column.Path : _nav.CurrentPath;
 
     // ---------------------------------------------------------------- klávesnica
@@ -61,9 +61,19 @@ public partial class MainWindow
         var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
         var alt = Keyboard.Modifiers.HasFlag(ModifierKeys.Alt);
         var item = ActiveItem;
+        if (HandleTabShortcut(key, ctrl, shift)) return true;
 
         switch (key)
         {
+            case Key.F when ctrl:
+                FocusSearchBox();
+                return true;
+            case Key.R when ctrl && _searchActive:
+                if (item is not null) RevealInFolder(item);
+                return true;
+            case Key.Escape when _searchActive && _quickLook is null:
+                EndSearch(restoreFocus: true);
+                return true;
             case Key.Space when !ctrl && !alt:
                 ToggleQuickLook();
                 return true;
@@ -102,7 +112,7 @@ public partial class MainWindow
                 if (item is not null) _ = RunShellAsync(() => ShellOperations.DuplicateAsync(Hwnd, item.FullPath));
                 return true;
             case Key.N when ctrl && shift:
-                if (ActiveFolder is { } parent) _ = RunShellAsync(() => ShellOperations.NewFolderAsync(Hwnd, parent, "Nový priečinok"));
+                if (ActiveFolder is { } parent) _ = NewFolderAsync(parent);
                 return true;
         }
         return false;
@@ -207,6 +217,8 @@ public partial class MainWindow
         menu.Items.Add(new Separator());
 
         menu.Items.Add(Item("Otvoriť", "Enter", () => OpenItem(item), ""));
+        if (item.IsDirectory) menu.Items.Add(Item("Otvoriť na novej karte", null, () => NewTab(item.FullPath), "\uE8A7"));
+        if (_searchActive) menu.Items.Add(Item("Zobraziť v priečinku", "Ctrl+R", () => RevealInFolder(item), "\uE838"));
         if (!item.IsDirectory)
         {
             var openWith = Item("Otvoriť v aplikácii", null, null, "");
@@ -240,6 +252,9 @@ public partial class MainWindow
         menu.Items.Add(new Separator());
 
         menu.Items.Add(Item("Kopírovať ako cestu", "Ctrl+Shift+C", () => CopyAsPath(item), ""));
+        menu.Items.Add(new Separator());
+        menu.Items.Add(TagRow(menu, item));
+        menu.Items.Add(new Separator());
         menu.Items.Add(Item("Zobraziť ďalšie možnosti", "Shift+F10", () => ShowNativeMenu(item, atMouse: true), ""));
         return menu;
     }
@@ -248,7 +263,8 @@ public partial class MainWindow
     private ContextMenu BuildBackgroundMenu(string folder)
     {
         var menu = new ContextMenu();
-        menu.Items.Add(Item("Nový priečinok", "Ctrl+Shift+N", () => _ = RunShellAsync(() => ShellOperations.NewFolderAsync(Hwnd, folder, "Nový priečinok")), ""));
+        menu.Items.Add(Item("Nový priečinok", "Ctrl+Shift+N", () => _ = NewFolderAsync(folder), ""));
+        menu.Items.Add(NewSubmenu(folder));
         var paste = Item("Vložiť", "Ctrl+V", () => _ = PasteAsync(folder), "");
         paste.IsEnabled = ClipboardHasFiles();
         menu.Items.Add(paste);
@@ -356,14 +372,103 @@ public partial class MainWindow
         if (move) Clipboard.Clear();
     }
 
-    private Task DeleteAsync(FileSystemItem item) => RunShellAsync(() => ShellOperations.DeleteAsync(Hwnd, new[] { item.FullPath }));
-
-    private void Rename(FileSystemItem item)
+    private async Task DeleteAsync(FileSystemItem item)
     {
-        var name = RenameDialog.Ask(this, item.Name, item.IsDirectory);
-        if (name is null || name == item.Name) return;
-        _ = RunShellAsync(() => ShellOperations.RenameAsync(Hwnd, item.FullPath, name));
+        await RunShellAsync(() => ShellOperations.DeleteAsync(Hwnd, new[] { item.FullPath }));
+        if (!Path.Exists(item.FullPath))
+        {
+            App.Tags.Remove(item.FullPath);
+            if (_searchActive) _searchResults.Remove(item);
+        }
     }
+
+    // ---------------------------------------------------------------- Nový ›
+
+    /// <summary>Nový priečinok a hneď premenovanie v riadku (ako vo Finderi).</summary>
+    private async Task NewFolderAsync(string folder)
+    {
+        var name = ShellNew.UniqueName(folder, "Nový priečinok", "");
+        await RunShellAsync(() => ShellOperations.NewFolderAsync(Hwnd, folder, name));
+        await SelectByNameAsync(folder, name, rename: true);
+    }
+
+    /// <summary>„Nový ›": Priečinok + typy súborov zo systému (Textový dokument, Word, Excel…), ako v Prieskumníkovi.</summary>
+    private MenuItem NewSubmenu(string folder)
+    {
+        var menu = Item("Nový", null, null, "");
+        menu.Items.Add(Item("Priečinok", "Ctrl+Shift+N", () => _ = NewFolderAsync(folder), ""));
+        IReadOnlyList<ShellNewItem> types;
+        try
+        {
+            types = ShellNew.GetItems();
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            types = Array.Empty<ShellNewItem>();
+        }
+        if (types.Count > 0) menu.Items.Add(new Separator());
+        foreach (var type in types)
+        {
+            var entry = Item(type.TypeName, null, () => _ = NewFileAsync(folder, type));
+            entry.Icon = new FileIcon
+            {
+                Width = 16,
+                Height = 16,
+                DataContext = new FileSystemItem("x" + type.Extension, Path.Combine(folder, "x" + type.Extension), false, 0, DateTimeOffset.Now),
+            };
+            menu.Items.Add(entry);
+        }
+        return menu;
+    }
+
+    private async Task NewFileAsync(string folder, ShellNewItem type)
+    {
+        string? name = null;
+        try
+        {
+            name = await ShellNew.CreateAsync(Hwnd, folder, type);
+        }
+        catch (Exception ex) when (ex is COMException or IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ShowError(ex.Message);
+        }
+        if (name is not null) await SelectByNameAsync(folder, name, rename: true);
+    }
+
+    // ---------------------------------------------------------------- štítky
+
+    /// <summary>Rad farebných krúžkov v kontextovom menu (ako vo Finderi): klik pridá / odoberie štítok.</summary>
+    private FrameworkElement TagRow(ContextMenu menu, FileSystemItem item)
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 2, 8, 2) };
+        row.Children.Add(new TextBlock { Text = "Štítky", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) });
+        foreach (var tag in App.Tags.Tags)
+        {
+            var has = App.Tags.Has(item.FullPath, tag.Name);
+            var dot = TagDots.Dot(tag, size: 16);
+            dot.StrokeThickness = has ? 2 : 0;
+            dot.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "FinderTextBrush");
+            var button = new Button
+            {
+                Style = (Style)FindResource("FlatButton"),
+                MinWidth = 26,
+                Width = 26,
+                Height = 26,
+                Padding = new Thickness(0),
+                Content = dot,
+                ToolTip = has ? $"Odstrániť štítok {tag.Name}" : $"Štítok {tag.Name}",
+            };
+            button.Click += (_, _) =>
+            {
+                menu.IsOpen = false;
+                App.Tags.Toggle(item.FullPath, tag.Name);
+            };
+            row.Children.Add(button);
+        }
+        return row;
+    }
+
+
 
     /// <summary>Komprimovať do ZIP: rovnako ako Prieskumník cez cieľ „Komprimovaný priečinok" v SendTo.</summary>
     private Task CompressAsync(FileSystemItem item)
@@ -426,16 +531,41 @@ public partial class MainWindow
     {
         _sortField = field;
         _sortDescending = descending;
-        _nav.Comparer = new ItemComparer(field, descending);
+        foreach (var tab in _tabs.Tabs)
+        {
+            tab.Nav.Comparer = new ItemComparer(field, descending);
+            if (!ReferenceEquals(tab, _tab)) _ = RunAsync(() => tab.Nav.RefreshAsync());
+        }
         _ = RunAsync(() => _nav.RefreshAsync());
     }
 
+    /// <summary>Štítky ▾: štítky vybranej položky (✓), klik pridá / odoberie. Bez výberu ukáže položky so štítkom.</summary>
     private void OnTagsClick(object sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
-        var info = Item("Štítky pripravujem (treba rozhodnúť, kam ich ukladať)", null, null);
-        info.IsEnabled = false;
-        menu.Items.Add(info);
+        var item = ActiveItem;
+        var header = Item(item is null ? "Zobraziť položky so štítkom" : $"Štítky: {item.Name}", null, null);
+        header.IsEnabled = false;
+        menu.Items.Add(header);
+        foreach (var tag in App.Tags.Tags)
+        {
+            var name = tag.Name;
+            var entry = Item(name, null, item is null ? () => ShowTagged(name) : () => App.Tags.Toggle(item.FullPath, name));
+            entry.Icon = TagDots.Dot(tag, size: 12);
+            if (item is not null && App.Tags.Has(item.FullPath, name)) entry.InputGestureText = "✓";
+            menu.Items.Add(entry);
+        }
+        if (item is not null)
+        {
+            menu.Items.Add(new Separator());
+            foreach (var tag in App.Tags.Tags)
+            {
+                var name = tag.Name;
+                var show = Item($"Zobraziť všetko so štítkom {name}", null, () => ShowTagged(name));
+                show.Visibility = App.Tags.Has(item.FullPath, name) ? Visibility.Visible : Visibility.Collapsed;
+                menu.Items.Add(show);
+            }
+        }
         menu.IsOpen = true;
     }
 
@@ -451,6 +581,16 @@ public partial class MainWindow
         {
             ShowError("Zdieľať sa dajú len súbory.");
             return;
+        }
+        try
+        {
+            // Rovnaké okno Zdieľať ako v Prieskumníkovi (sloveso Shellu). Rozhranie DataTransferManager pre
+            // nebalené aplikácie hlásilo „Access is denied" (UNABLE_TO_MASK_PATH), preto je len záložné.
+            ShellContextMenu.InvokeVerb(Hwnd, new[] { item.FullPath }, "Windows.ModernShare");
+            return;
+        }
+        catch (Exception ex) when (ex is COMException or ArgumentException or InvalidCastException or NotImplementedException)
+        {
         }
         try
         {

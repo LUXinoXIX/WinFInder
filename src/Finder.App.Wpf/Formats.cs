@@ -15,6 +15,11 @@ public static class Formats
         ? i.IsDirectory ? "Priečinok" : ShellInfo.GetTypeName(i.FullPath, false) ?? MainWindow.FallbackTypeName(i.Name)
         : "");
 
+    /// <summary>Priečinok, v ktorom položka je (stĺpec Umiestnenie vo výsledkoch hľadania).</summary>
+    public static IValueConverter Folder { get; } = new Converter(v => v is FileSystemItem i
+        ? Path.GetFileName(Path.GetDirectoryName(i.FullPath)?.TrimEnd('\\') ?? "") is { Length: > 0 } name ? name : Path.GetDirectoryName(i.FullPath) ?? ""
+        : "");
+
     private sealed class Converter : IValueConverter
     {
         private readonly Func<object?, string> _format;

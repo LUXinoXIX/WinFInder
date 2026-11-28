@@ -1,0 +1,75 @@
+using System.IO;
+using System.Text.Json;
+using Finder.Core.Tags;
+
+namespace FinderApp;
+
+/// <summary>Nastavenia a štítky v %LOCALAPPDATA%\FinderForWindows (JSON). V režime screenshotu sa nič neukladá.</summary>
+public sealed class AppSettings
+{
+    /// <summary>Výber v ľavom paneli modrou (ako výber v stĺpcoch) namiesto sivej.</summary>
+    public bool SidebarAccent { get; set; }
+
+    /// <summary>Zbalené sekcie ľavého panela (Obľúbené, Cloud, Miesta, Štítky).</summary>
+    public List<string> CollapsedSections { get; set; } = new();
+
+    private static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FinderForWindows");
+    private static string SettingsFile => Path.Combine(Folder, "settings.json");
+    private static string TagsFile => Path.Combine(Folder, "tags.json");
+
+    private static bool ReadOnly => App.Options.ScreenshotPath is not null;
+
+    public static AppSettings Load()
+    {
+        if (ReadOnly) return new AppSettings();
+        try
+        {
+            return File.Exists(SettingsFile) ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(SettingsFile)) ?? new() : new();
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+        {
+            return new AppSettings();
+        }
+    }
+
+    public void Save()
+    {
+        if (ReadOnly) return;
+        try
+        {
+            Directory.CreateDirectory(Folder);
+            File.WriteAllText(SettingsFile, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
+    public static TagStore LoadTags()
+    {
+        if (ReadOnly) return new TagStore();
+        try
+        {
+            return File.Exists(TagsFile) ? TagStore.Deserialize(File.ReadAllText(TagsFile)) : new TagStore();
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+        {
+            return new TagStore();
+        }
+    }
+
+    public static void SaveTags(TagStore store)
+    {
+        if (ReadOnly) return;
+        try
+        {
+            Directory.CreateDirectory(Folder);
+            var temp = TagsFile + ".tmp";
+            File.WriteAllText(temp, store.Serialize());
+            File.Move(temp, TagsFile, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+}
