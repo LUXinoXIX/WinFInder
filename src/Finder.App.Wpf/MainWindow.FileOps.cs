@@ -23,6 +23,8 @@ public partial class MainWindow
     private DropHighlightAdorner? _dropAdorner;
     private DispatcherTimer? _springTimer;
     private ListBoxItem? _springRow;
+    private string? _dropCheckedFolder;
+    private bool _dropFolderReadOnly;
 
     // ---------------------------------------------------------------- operácie so záznamom pre Späť
 
@@ -166,7 +168,13 @@ public partial class MainWindow
 
     private DropAction DropActionFor(DragEventArgs e, string folder, IReadOnlyList<string> files)
     {
-        if (ReadOnlyPlace(folder, isFolder: true) is not null || InArchive(folder, isFolder: true, quiet: true)) return DropAction.None;
+        // DragOver chodí často: kontrolu disku (ZIP, Kôš) robiť len raz pre cieľ.
+        if (!string.Equals(_dropCheckedFolder, folder, StringComparison.OrdinalIgnoreCase))
+        {
+            _dropCheckedFolder = folder;
+            _dropFolderReadOnly = ReadOnlyPlace(folder, isFolder: true) is not null || InArchive(folder, isFolder: true, quiet: true);
+        }
+        if (_dropFolderReadOnly) return DropAction.None;
         var keys = e.KeyStates;
         var action = DropRules.Decide(files, folder, (keys & DragDropKeyStates.ControlKey) != 0,
             (keys & DragDropKeyStates.ShiftKey) != 0, (keys & DragDropKeyStates.AltKey) != 0);
@@ -248,6 +256,7 @@ public partial class MainWindow
 
     private void ClearDropState()
     {
+        _dropCheckedFolder = null;
         SetDropHighlight(null);
         SpringLoad(null);
     }
