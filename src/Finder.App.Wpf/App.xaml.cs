@@ -20,6 +20,8 @@ public partial class App : Application
         if (Options.SidebarStyle is { } sidebar) Settings.SidebarStyle = sidebar;
         if (Options.TabStyle is { } tabs) Settings.TabStyle = tabs;
         Tags = AppSettings.LoadTags();
+        // Sieť doplní počítače aj zo zdieľaných priečinkov v Obľúbených (\\Mac\Home → \\Mac).
+        Finder.Shell.VirtualFolderProvider.KnownUncPaths = () => Settings.Favorites?.ToArray() ?? Array.Empty<string>();
         foreach (var (path, tag) in Options.Tags) Tags.Toggle(System.IO.Path.GetFullPath(path, System.IO.Path.GetFullPath(Options.StartPath ?? ".")), tag);
         Tags.Changed += (_, _) => AppSettings.SaveTags(Tags);
         SetTheme(Options.Theme switch

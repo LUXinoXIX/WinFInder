@@ -97,7 +97,7 @@ public partial class MainWindow
                 if (item is not null) Rename(item);
                 return true;
             case Key.F5:
-                _ = RunAsync(() => _nav.RefreshAsync());
+                RefreshAll();
                 return true;
             case Key.C when ctrl && shift:
                 if (item is not null) CopyAsPath(item);

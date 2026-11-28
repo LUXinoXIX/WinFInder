@@ -25,8 +25,12 @@ public sealed class VirtualFolderProvider : IFolderProvider
     {
         IReadOnlyList<FileSystemItem>? items = null;
         if (VirtualPlaces.Is(path, VirtualPlaces.ThisPc)) items = await Task.Run(ThisPcItems, cancellationToken).ConfigureAwait(false);
-        else if (VirtualPlaces.Is(path, VirtualPlaces.Network) || VirtualPlaces.Is(path, VirtualPlaces.RecycleBin) || VirtualPlaces.IsUncServer(path))
+        else if (VirtualPlaces.Is(path, VirtualPlaces.RecycleBin))
             items = await ShellThread.Default.RunAsync(() => ShellChildren(path.TrimEnd('\\'), cancellationToken), cancellationToken).ConfigureAwait(false);
+        else if (VirtualPlaces.Is(path, VirtualPlaces.Network))
+            items = await NetworkItemsAsync(cancellationToken).ConfigureAwait(false);
+        else if (VirtualPlaces.IsUncServer(path))
+            items = await ShellChildrenWithTimeoutAsync(path.TrimEnd('\\'), NetworkTimeout, cancellationToken).ConfigureAwait(false);
 
         if (items is null)
         {
@@ -34,6 +38,90 @@ public sealed class VirtualFolderProvider : IFolderProvider
             yield break;
         }
         foreach (var item in items) yield return item;
+    }
+
+    /// <summary>Zisťovanie počítačov v sieti môže trvať desiatky sekúnd: po tomto čase sa ukáže, čo sa našlo dovtedy.</summary>
+    private static readonly TimeSpan NetworkTimeout = TimeSpan.FromSeconds(6);
+
+    /// <summary>Ďalšie známe sieťové cesty (Obľúbené na \\server\share…), z ktorých sa doplnia počítače do Siete.</summary>
+    public static Func<IEnumerable<string>>? KnownUncPaths { get; set; }
+
+    private const string NoComputersMessage =
+        "V sieti sa nenašli žiadne počítače. Skontrolujte, či je v Nastaveniach Windows zapnuté Zisťovanie siete "
+        + "(Sieť a internet → Rozšírené nastavenia siete → Rozšírené nastavenia zdieľania), alebo zadajte do adresného riadka \\\\počítač.";
+
+    /// <summary>Sieť: počítače zo Shellu (s časovým limitom) + počítače zo sieťových jednotiek a známych zdieľaných priečinkov.</summary>
+    private static async Task<IReadOnlyList<FileSystemItem>> NetworkItemsAsync(CancellationToken cancellationToken)
+    {
+        IReadOnlyList<FileSystemItem> found;
+        try
+        {
+            found = await ShellChildrenWithTimeoutAsync(VirtualPlaces.Network, NetworkTimeout, cancellationToken).ConfigureAwait(false);
+        }
+        catch (IOException)
+        {
+            found = Array.Empty<FileSystemItem>();   // Shell Sieť nevie otvoriť (zisťovanie vypnuté) – stačia známe počítače
+        }
+        var known = await Task.Run(() =>
+        {
+            var paths = new List<string>();
+            foreach (var drive in DriveInfo.GetDrives())
+            {
+                try
+                {
+                    if (drive.DriveType == DriveType.Network && Drives.RemotePath(drive.Name) is { } remote) paths.Add(remote);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                }
+            }
+            try
+            {
+                if (KnownUncPaths?.Invoke() is { } extra) paths.AddRange(extra);
+            }
+            catch (InvalidOperationException)
+            {
+            }
+            return paths;
+        }, cancellationToken).ConfigureAwait(false);
+        var items = VirtualPlaces.MergeServers(found.Where(i => i.IsDirectory), known);
+        if (items.Count == 0) throw new IOException(NoComputersMessage);
+        return items;
+    }
+
+    /// <summary>
+    /// Deti virtuálneho priečinka na vlastnom STA vlákne s časovým limitom: pomalé zisťovanie siete neblokuje Kôš ani ďalšie otvorenia
+    /// a po limite vráti to, čo sa dovtedy našlo.
+    /// </summary>
+    private static async Task<IReadOnlyList<FileSystemItem>> ShellChildrenWithTimeoutAsync(string folder, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        var list = new List<FileSystemItem>();
+        var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                ShellChildren(folder, stop.Token, list);
+                done.TrySetResult();
+            }
+            catch (Exception ex)
+            {
+                done.TrySetException(ex);
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "Shell network STA",
+        };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+
+        var finished = await Task.WhenAny(done.Task, Task.Delay(timeout, cancellationToken)).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        stop.Cancel();   // vlákno skončí pri ďalšej položke; zatiaľ sa ukáže, čo sa našlo
+        if (finished == done.Task) await done.Task.ConfigureAwait(false);   // chyba Shellu → IOException
+        lock (list) return list.ToList();
     }
 
     private static IReadOnlyList<FileSystemItem> ThisPcItems()
@@ -137,9 +225,16 @@ public sealed class VirtualFolderProvider : IFolderProvider
         }
     }
 
-    private static IReadOnlyList<FileSystemItem> ShellChildren(string folder, CancellationToken token)
+    /// <summary>Posledná časť UNC cesty: <c>\\Mac\Home</c> → „Home", <c>\\Mac</c> → „Mac".</summary>
+    private static string? SharedName(string path)
     {
-        var list = new List<FileSystemItem>();
+        var parts = path.Split('\\', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length > 0 ? parts[^1] : null;
+    }
+
+    private static IReadOnlyList<FileSystemItem> ShellChildren(string folder, CancellationToken token, List<FileSystemItem>? into = null)
+    {
+        var list = into ?? new List<FileSystemItem>();
         try
         {
             ForEachChild(folder, child =>
@@ -150,7 +245,9 @@ public sealed class VirtualFolderProvider : IFolderProvider
                 // Položky bez cesty (zariadenia médií „::{…}") sa zatiaľ nedajú otvoriť – vynechať.
                 if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(path) || path.StartsWith("::", StringComparison.Ordinal)) return false;
                 // Kôš niekedy vráti ako názov celú pôvodnú cestu („C:\Users\…\návrh.txt") – ukázať len názov.
-                if (name.Contains('\\') && name.Length > 3) name = Path.GetFileName(name.TrimEnd('\\'));
+                // Zdieľaný priečinok („Home (\\Mac)") → názov z cesty („Home"), ako vo Finderi.
+                if (path.StartsWith(@"\\", StringComparison.Ordinal)) name = SharedName(path) ?? name;
+                else if (name.Contains('\\') && name.Length > 3) name = Path.GetFileName(name.TrimEnd('\\'));
                 var isFolder = (attributes & SfgaoFolder) != 0 && (attributes & SfgaoStream) == 0;
                 long size = 0;
                 var modified = DateTimeOffset.MinValue;
@@ -169,7 +266,7 @@ public sealed class VirtualFolderProvider : IFolderProvider
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
                 {
                 }
-                list.Add(new FileSystemItem(name, path, isFolder, size, modified, IsHidden: (attributes & SfgaoHidden) != 0));
+                lock (list) list.Add(new FileSystemItem(name, path, isFolder, size, modified, IsHidden: (attributes & SfgaoHidden) != 0));
                 return false;
             }, token);
         }

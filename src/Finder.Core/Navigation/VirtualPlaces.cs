@@ -24,4 +24,27 @@ public static class VirtualPlaces
             || path.StartsWith(@"\\.\", StringComparison.Ordinal)) return false;
         return path[2..].Split('\\', StringSplitOptions.RemoveEmptyEntries).Length == 1;
     }
+
+    /// <summary>Počítač z UNC cesty: <c>\\Mac\Home\a</c> → <c>\\Mac</c>. Inak null.</summary>
+    public static string? UncServer(string? path)
+    {
+        if (DriveGroups.UncShareRoot(path) is not { } share) return IsUncServer(path) ? path!.TrimEnd('\\') : null;
+        return share[..share.IndexOf('\\', 2)];
+    }
+
+    /// <summary>
+    /// Obsah Siete: počítače, ktoré našiel Windows, doplnené o počítače zo sieťových jednotiek a zdieľaných priečinkov
+    /// (napr. \\Mac v Parallels, keď je zisťovanie siete vypnuté alebo ešte nič nenašlo). Bez duplicít.
+    /// </summary>
+    public static IReadOnlyList<Models.FileSystemItem> MergeServers(IEnumerable<Models.FileSystemItem> found, IEnumerable<string> uncPaths)
+    {
+        var result = found.ToList();
+        var known = new HashSet<string>(result.Select(i => i.FullPath.TrimEnd('\\')), StringComparer.OrdinalIgnoreCase);
+        foreach (var path in uncPaths)
+        {
+            if (UncServer(path) is not { } server || !known.Add(server)) continue;
+            result.Add(new Models.FileSystemItem(server[2..], server, true, 0, DateTimeOffset.MinValue));
+        }
+        return result;
+    }
 }
