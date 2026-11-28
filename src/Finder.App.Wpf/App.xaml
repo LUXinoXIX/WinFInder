@@ -4,6 +4,69 @@
              StartupUri="MainWindow.xaml">
   <Application.Resources>
 
+    <!-- Tenké posuvníky ako vo Windows 11 (bez šípok, priehľadná dráha); pri prejdení myšou sa zvýraznia -->
+    <Style x:Key="FinderScrollPageButton" TargetType="RepeatButton">
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="IsTabStop" Value="False"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="FinderScrollThumb" TargetType="Thumb">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Thumb">
+            <Border x:Name="Bar" CornerRadius="3" Background="{DynamicResource FinderTextSecondaryBrush}" Opacity="0.45"/>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bar" Property="Opacity" Value="0.75"/></Trigger>
+              <Trigger Property="IsDragging" Value="True"><Setter TargetName="Bar" Property="Opacity" Value="0.9"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="ScrollBar">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Width" Value="8"/>
+      <Setter Property="MinWidth" Value="8"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ScrollBar">
+            <Grid Background="Transparent">
+              <Track x:Name="PART_Track" IsDirectionReversed="True" Margin="2,2,2,2">
+                <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource FinderScrollPageButton}" Command="ScrollBar.PageUpCommand"/></Track.DecreaseRepeatButton>
+                <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource FinderScrollPageButton}" Command="ScrollBar.PageDownCommand"/></Track.IncreaseRepeatButton>
+                <Track.Thumb><Thumb Style="{StaticResource FinderScrollThumb}" MinHeight="24"/></Track.Thumb>
+              </Track>
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="Orientation" Value="Horizontal">
+          <Setter Property="Width" Value="Auto"/>
+          <Setter Property="MinWidth" Value="0"/>
+          <Setter Property="Height" Value="8"/>
+          <Setter Property="MinHeight" Value="8"/>
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="ScrollBar">
+                <Grid Background="Transparent">
+                  <Track x:Name="PART_Track" IsDirectionReversed="False" Margin="2,2,2,2">
+                    <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource FinderScrollPageButton}" Command="ScrollBar.PageLeftCommand"/></Track.DecreaseRepeatButton>
+                    <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource FinderScrollPageButton}" Command="ScrollBar.PageRightCommand"/></Track.IncreaseRepeatButton>
+                    <Track.Thumb><Thumb Style="{StaticResource FinderScrollThumb}" MinWidth="24"/></Track.Thumb>
+                  </Track>
+                </Grid>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
     <!-- Ikony kreslené vektorovo (nezávisia od písma, v CI vyzerajú rovnako ako na Windows 11) -->
     <Geometry x:Key="FolderGeometry">M1.5,1 L6,1 L7.5,2.5 L14.5,2.5 A1.5,1.5 0 0 1 16,4 L16,12.5 A1.5,1.5 0 0 1 14.5,14 L1.5,14 A1.5,1.5 0 0 1 0,12.5 L0,2.5 A1.5,1.5 0 0 1 1.5,1 Z</Geometry>
     <Geometry x:Key="FileGeometry">M1.5,0.5 L8.5,0.5 L12.5,4.5 L12.5,15 A0.5,0.5 0 0 1 12,15.5 L1.5,15.5 A1,1 0 0 1 0.5,14.5 L0.5,1.5 A1,1 0 0 1 1.5,0.5 Z</Geometry>
