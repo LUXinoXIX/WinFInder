@@ -93,6 +93,8 @@ public partial class QuickLookWindow : Window
     {
         if (item.Cloud == CloudState.OnlineOnly) return false;
         var ext = System.IO.Path.GetExtension(item.Name);
+        // Webové stránky: vykreslená stránka (HTML preview handler Windows), nie zdrojový kód. Ak handler nie je, ukáže sa text.
+        if (PreviewLoader.WebExtensions.Contains(ext)) return true;
         return !PreviewLoader.ImageExtensions.Contains(ext) && !PreviewLoader.TextExtensions.Contains(ext);
     }
 

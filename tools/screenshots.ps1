@@ -100,6 +100,9 @@ foreach ($o in $offsets) { [void]$sb.Append(('{0:D10} 00000 n {1}' -f $o, "`n"))
 [void]$sb.Append("trailer`n<< /Size $($objs.Count + 1) /Root 1 0 R >>`nstartxref`n$xref`n%%EOF`n")
 [System.IO.File]::WriteAllText((Join-Path $pdfDir 'Ukážka.pdf'), $sb.ToString(), [System.Text.Encoding]::ASCII)
 Shot '28-quicklook-pdf'       'light' 'Ukážka.pdf' '--quicklook' $pdfDir
+$html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ukážka</title></head><body style="font-family:Segoe UI;margin:40px"><h1 style="color:#0067c0">Finder pre Windows</h1><p>Quick Look ukazuje <b>vykreslenú stránku</b>, nie zdrojový kód.</p></body></html>'
+[System.IO.File]::WriteAllText((Join-Path $pdfDir 'Stránka.html'), $html, (New-Object System.Text.UTF8Encoding $false))
+Shot '30-quicklook-html'      'light' 'Stránka.html' '--quicklook' $pdfDir
 
 # Nastavenia (Finder namiesto Prieskumníka, história)
 Shot '29-settings'            'light' $logo '--settings'
