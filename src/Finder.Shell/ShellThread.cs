@@ -10,12 +10,14 @@ public sealed class ShellThread
 {
     public static ShellThread Default { get; } = new("Shell STA");
     public static ShellThread Icons { get; } = new("Shell icons STA");
-    public static ShellThread Thumbnails { get; } = new("Shell thumbnails STA");
+    /// <summary>Miniatúry: najnovšia požiadavka prvá (LIFO), takže pri posúvaní sa najprv načíta to, čo je na obrazovke.</summary>
+    public static ShellThread Thumbnails { get; } = new("Shell thumbnails STA", lifo: true);
 
-    private readonly BlockingCollection<Action> _queue = new();
+    private readonly BlockingCollection<Action> _queue;
 
-    private ShellThread(string name)
+    private ShellThread(string name, bool lifo = false)
     {
+        _queue = lifo ? new BlockingCollection<Action>(new ConcurrentStack<Action>()) : new BlockingCollection<Action>();
         var thread = new Thread(() =>
         {
             foreach (var work in _queue.GetConsumingEnumerable()) work();

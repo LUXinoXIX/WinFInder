@@ -169,6 +169,28 @@ public partial class MainWindow
             Navigate(() => _nav.OpenAsync(item.FullPath));
             return;
         }
+        // ZIP ako priečinok v tomto okne (ako Prieskumník), ak k nemu nie je priradený iný program (7-Zip, WinRAR…).
+        if (Path.GetExtension(item.Name).Equals(".zip", StringComparison.OrdinalIgnoreCase) && File.Exists(item.FullPath)
+            && ShellInfo.ZipOpensInExplorer())
+        {
+            Navigate(() => _nav.OpenAsync(item.FullPath));
+            return;
+        }
+        // Súbor vnútri ZIP: rozbaliť do dočasného priečinka a otvoriť (len na čítanie).
+        if (!File.Exists(item.FullPath) && Finder.Core.Archives.ZipFolderProvider.Split(item.FullPath, File.Exists) is not null)
+        {
+            try
+            {
+                var temp = await Finder.Core.Archives.ZipFolderProvider.ExtractAsync(item.FullPath,
+                    Path.Combine(Path.GetTempPath(), "FinderForWindows", "zip"));
+                OpenFile(item with { FullPath = temp });
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                ShowError(ex.Message);
+            }
+            return;
+        }
         if (Path.GetExtension(item.Name).Equals(".lnk", StringComparison.OrdinalIgnoreCase)
             && await ShellOperations.ResolveShortcutAsync(item.FullPath) is { } target && Directory.Exists(target))
         {
@@ -383,6 +405,8 @@ public partial class MainWindow
     }
 
     // ---------------------------------------------------------------- Nový ›
+
+    private void OnAboutClick(object sender, RoutedEventArgs e) => AboutDialog.Show(this);
 
     private void OnNewFolderClick(object sender, RoutedEventArgs e)
     {

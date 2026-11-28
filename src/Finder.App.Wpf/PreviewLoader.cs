@@ -90,6 +90,20 @@ public static class PreviewLoader
         return new PreviewResult(image, null, width, height);
     }
 
+    /// <summary>Malá miniatúra obrázka (dekóduje sa rovno do malej veľkosti, súbor sa nenačíta celý do pamäte).</summary>
+    public static ImageSource? DecodeThumbnail(string path, int maxPixels)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        var image = new BitmapImage();
+        image.BeginInit();
+        image.StreamSource = stream;
+        image.CacheOption = BitmapCacheOption.OnLoad;
+        image.DecodePixelWidth = maxPixels;
+        image.EndInit();
+        image.Freeze();
+        return image;
+    }
+
     private static string? ReadTextStart(string path, int maxChars)
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
