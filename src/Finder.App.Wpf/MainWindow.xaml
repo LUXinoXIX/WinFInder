@@ -308,7 +308,7 @@
                 <Border Width="{Binding Width}" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource FinderBorderBrush}">
                   <Grid>
                   <!-- Výber NIE je viazaný (žiadne TwoWay): riadi ho MainWindow podľa ColumnNavigatora -->
-                  <ListBox Tag="{Binding}" ItemsSource="{Binding Items}"
+                  <ListBox Tag="{Binding}" ItemsSource="{Binding Items}" SelectionMode="Extended"
                            BorderThickness="0" Background="Transparent" Padding="0,6"
                            Foreground="{DynamicResource FinderTextBrush}"
                            ItemContainerStyle="{StaticResource ColumnItemStyle}"
@@ -352,7 +352,7 @@
 
         <!-- ============ Zoznam ============ -->
         <ListView x:Name="DetailsList" GridViewColumnHeader.Click="OnListHeaderClick" Visibility="Collapsed" ItemContainerStyle="{StaticResource RowStyle}" BorderThickness="0" Background="Transparent"
-                  Foreground="{DynamicResource FinderTextBrush}" SelectionMode="Single"
+                  Foreground="{DynamicResource FinderTextBrush}" SelectionMode="Extended"
                   VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                   SelectionChanged="OnAltViewSelectionChanged" MouseDoubleClick="OnAltViewDoubleClick"
                   PreviewKeyDown="OnAltViewKeyDown" ContextMenuOpening="OnAltViewContextMenuOpening"
@@ -369,7 +369,7 @@
         </ListView>
 
         <!-- ============ Ikony ============ -->
-        <ListBox x:Name="IconsList" Visibility="Collapsed" ScrollViewer.CanContentScroll="True"
+        <ListBox x:Name="IconsList" SelectionMode="Extended" Visibility="Collapsed" ScrollViewer.CanContentScroll="True"
                  VirtualizingPanel.IsVirtualizing="True" BorderThickness="0" Background="Transparent" Padding="8"
                  Foreground="{DynamicResource FinderTextBrush}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  SelectionChanged="OnAltViewSelectionChanged" MouseDoubleClick="OnAltViewDoubleClick"
@@ -495,7 +495,7 @@
               </StackPanel>
             </DockPanel>
           </Border>
-          <ListView x:Name="SearchList" BorderThickness="0" Background="Transparent" SelectionMode="Single"
+          <ListView x:Name="SearchList" BorderThickness="0" Background="Transparent" SelectionMode="Extended"
                     Foreground="{DynamicResource FinderTextBrush}"
                     ItemContainerStyle="{StaticResource RowStyle}"
                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"

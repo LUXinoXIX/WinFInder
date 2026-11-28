@@ -19,6 +19,7 @@ public partial class MainWindow
         _previewCts = new CancellationTokenSource();
         var token = _previewCts.Token;
 
+        if (ShowMultiPreview()) return;
         var item = CurrentItem;
         if (item is null)
         {

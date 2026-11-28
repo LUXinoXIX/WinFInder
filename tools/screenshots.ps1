@@ -104,6 +104,10 @@ $html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ukážka</title
 [System.IO.File]::WriteAllText((Join-Path $pdfDir 'Stránka.html'), $html, (New-Object System.Text.UTF8Encoding $false))
 Shot '30-quicklook-html'      'light' 'Stránka.html' '--quicklook' $pdfDir
 
+# Výber viacerých položiek (Ctrl/Shift + klik): stĺpce vpravo zmiznú, náhľad ukáže počet
+Shot '31-multi-select'        'light' 'Fotky|Hudba|Zoznam úloh.txt' ''
+Shot '32-multi-select-list'   'dark'  'Fotky|Hudba|Zoznam úloh.txt' '--view list'
+
 # Nastavenia (Finder namiesto Prieskumníka, história)
 Shot '29-settings'            'light' $logo '--settings'
 

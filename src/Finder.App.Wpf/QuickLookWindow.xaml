@@ -21,15 +21,42 @@
       <DockPanel Margin="8,0,4,0">
         <Button DockPanel.Dock="Right" Style="{StaticResource CaptionCloseButton}" Height="44" Content="&#xE8BB;"
                 ToolTip="Zavrieť (medzerník)" WindowChrome.IsHitTestVisibleInChrome="True" Click="OnCloseClick"/>
+        <Button x:Name="FullScreenButton" DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Width="34" Height="30" MinWidth="0"
+                Padding="0" Margin="0,0,4,0" ToolTip="Celá obrazovka (F)" WindowChrome.IsHitTestVisibleInChrome="True"
+                Click="OnFullScreenClick" Focusable="False">
+          <TextBlock x:Name="FullScreenGlyph" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE740;" FontSize="14"/>
+        </Button>
+        <Button x:Name="RotateButton" DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Width="34" Height="30" MinWidth="0"
+                Padding="0" Margin="0,0,4,0" ToolTip="Otočiť doľava (R)" WindowChrome.IsHitTestVisibleInChrome="True"
+                Click="OnRotateClick" Focusable="False" Visibility="Collapsed">
+          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE7AD;" FontSize="14"/>
+        </Button>
         <Button x:Name="OpenButton" DockPanel.Dock="Right" Style="{StaticResource OutlineButton}" Margin="0,0,8,0"
                 WindowChrome.IsHitTestVisibleInChrome="True" Click="OnOpenClick" Content="Otvoriť"/>
+        <StackPanel x:Name="SetNavigation" DockPanel.Dock="Left" Orientation="Horizontal" Visibility="Collapsed"
+                    WindowChrome.IsHitTestVisibleInChrome="True">
+          <Button Style="{StaticResource FlatButton}" Width="30" Height="30" MinWidth="0" Padding="0" ToolTip="Predchádzajúca (←)"
+                  Click="OnPreviousClick" Focusable="False">
+            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE76B;" FontSize="12"/>
+          </Button>
+          <Button Style="{StaticResource FlatButton}" Width="30" Height="30" MinWidth="0" Padding="0" ToolTip="Ďalšia (→)"
+                  Click="OnNextClick" Focusable="False">
+            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE76C;" FontSize="12"/>
+          </Button>
+          <TextBlock x:Name="SetCounter" VerticalAlignment="Center" Margin="6,0,0,0" FontSize="12"
+                     Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+        </StackPanel>
         <TextBlock x:Name="TitleText" VerticalAlignment="Center" FontWeight="SemiBold" Margin="8,0"
                    TextTrimming="CharacterEllipsis"/>
       </DockPanel>
     </Border>
     <Grid Grid.Row="1" Background="{DynamicResource FinderPreviewBackgroundBrush}">
       <Image x:Name="PreviewImage" Margin="20" Stretch="Uniform" StretchDirection="DownOnly"
-             RenderOptions.BitmapScalingMode="HighQuality"/>
+             RenderOptions.BitmapScalingMode="HighQuality">
+        <Image.LayoutTransform>
+          <RotateTransform x:Name="ImageRotation" Angle="0"/>
+        </Image.LayoutTransform>
+      </Image>
       <ScrollViewer x:Name="TextHost" Visibility="Collapsed" Padding="24,18" VerticalScrollBarVisibility="Auto">
         <TextBlock x:Name="PreviewText" FontFamily="Cascadia Mono, Consolas" FontSize="13" TextWrapping="Wrap"/>
       </ScrollViewer>

@@ -400,3 +400,11 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - Video a zvuk (`PreviewLoader.MediaExtensions`) sa v Quick Look prehrávajú cez `MediaElement` a spustia sa samy; klik do obrazu alebo tlačidlo pozastaví, posuvník a čas dole. Pri zvuku je namiesto obrazu ikona.
 - Používajú sa kodeky Windows (Media Foundation); chýbajúci kodek (HEVC, niektoré MKV) ukáže správu. Súbory len v cloude (OneDrive) sa neprehrávajú, aby sa nesťahovali.
 - Neoverené na Windows.
+
+### 8.14 Výber viacerých, hromadné premenovanie, Quick Look pre výber (28. 11. 2026)
+- **Výber viacerých** (Ctrl/Shift + klik, Shift + šípky, Ctrl+A) v stĺpcoch, Zozname, Ikonách, Galérii a vo výsledkoch hľadania. Model: `Column.MultiSelection` / `SelectedItems`, `ColumnNavigator.SelectManyAsync` (+ testy): stĺpce vpravo zmiznú, náhľad ukáže „N položiek", veľkosť a rozsah dátumov, stavový riadok „3 z 12 vybraté".
+- Pre celý výber: Kopírovať / Vystrihnúť / Kopírovať ako cesty, Delete (jedno Späť), ťahanie (klik na vybranú položku výber nezruší, zúži sa až po pustení bez ťahania), štítky (ako Finder: ak ho majú všetky, odstráni sa), Odoslať na, **Komprimovať N položiek** (Komprimovaný priečinok Windowsu, názov ZIP určí Windows), vlastné kontextové menu `BuildMultiMenu`.
+- **Premenovať N položiek…** (F2 alebo menu): `Finder.Core/Operations/BatchRename.cs` (+ testy) – Nahradiť text / Pridať text / Formát (názov + číslo alebo počítadlo 00001), mení sa len názov bez prípony, kontrola zdvojených a neplatných názvov, ukážka. Premenovanie jedným `IFileOperation` (pri výmene názvov cez dočasné názvy), Späť vráti všetko.
+- **Quick Look**: pri výbere viacerých ← → listuje (a „2 z 5" v hlavičke), F alebo tlačidlo = celá obrazovka (Esc späť), R alebo tlačidlo = otočiť fotku (len v náhľade, súbor sa nemení).
+- `--select "a|b|c"` vyberie viac položiek (screenshoty 31, 32).
+- Neoverené na Windows: všetko z tohto bodu (najmä ťahanie viacerých a Shift + šípky v stĺpcoch).

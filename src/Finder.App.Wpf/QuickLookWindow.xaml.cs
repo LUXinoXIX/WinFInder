@@ -25,12 +25,116 @@ public partial class QuickLookWindow : Window
             if (e.Key is Key.Space or Key.Escape)
             {
                 e.Handled = true;
-                Close();
+                if (e.Key == Key.Escape && _fullScreen) ToggleFullScreen();
+                else Close();
             }
+            else if (HandleKey(e.Key)) e.Handled = true;
         };
     }
 
     public FileSystemItem? Item { get; private set; }
+
+    // ---------------------------------------------------------------- viac položiek (← → ako vo Finderi)
+
+    private IReadOnlyList<FileSystemItem> _set = Array.Empty<FileSystemItem>();
+    private int _setIndex;
+    private Func<FileSystemItem, string>? _details;
+
+    /// <summary>Quick Look má viac vybraných položiek: šípky ← → medzi nimi listujú.</summary>
+    public bool HasSet => _set.Count > 1;
+
+    /// <summary>Zobrazí výber viacerých položiek, začne položkou <paramref name="index"/>.</summary>
+    public void ShowSet(IReadOnlyList<FileSystemItem> items, int index, Func<FileSystemItem, string> details)
+    {
+        _set = items;
+        _details = details;
+        _setIndex = Math.Clamp(index, 0, Math.Max(0, items.Count - 1));
+        SetNavigation.Visibility = HasSet ? Visibility.Visible : Visibility.Collapsed;
+        if (items.Count > 0) ShowCurrent();
+    }
+
+    /// <summary>Jedna položka (výber v hlavnom okne).</summary>
+    public void ShowSingle(FileSystemItem item, string details)
+    {
+        _set = Array.Empty<FileSystemItem>();
+        SetNavigation.Visibility = Visibility.Collapsed;
+        Show(item, details);
+    }
+
+    public bool ContainsInSet(FileSystemItem item) => _set.Contains(item);
+
+    public void Step(int delta)
+    {
+        if (!HasSet) return;
+        _setIndex = (_setIndex + delta + _set.Count) % _set.Count;
+        ShowCurrent();
+    }
+
+    private void ShowCurrent()
+    {
+        var item = _set[_setIndex];
+        SetCounter.Text = $"{_setIndex + 1} z {_set.Count}";
+        Show(item, _details?.Invoke(item) ?? "");
+    }
+
+    /// <summary>Klávesy, ktoré Quick Look spracuje sám (aj keď ich pošle hlavné okno).</summary>
+    public bool HandleKey(Key key)
+    {
+        switch (key)
+        {
+            case Key.Left when HasSet:
+                Step(-1);
+                return true;
+            case Key.Right when HasSet:
+                Step(1);
+                return true;
+            case Key.F:
+                ToggleFullScreen();
+                return true;
+            case Key.R when RotateButton.Visibility == Visibility.Visible:
+                Rotate();
+                return true;
+        }
+        return false;
+    }
+
+    private void OnPreviousClick(object sender, RoutedEventArgs e) => Step(-1);
+    private void OnNextClick(object sender, RoutedEventArgs e) => Step(1);
+
+    // ---------------------------------------------------------------- celá obrazovka, otočenie
+
+    private bool _fullScreen;
+    private Rect _normalBounds;
+
+    private void OnFullScreenClick(object sender, RoutedEventArgs e) => ToggleFullScreen();
+
+    /// <summary>Celá obrazovka monitora, na ktorom okno je (ako Quick Look na Macu). Esc / F späť.</summary>
+    private void ToggleFullScreen()
+    {
+        _fullScreen = !_fullScreen;
+        if (_fullScreen)
+        {
+            _normalBounds = new Rect(Left, Top, Width, Height);
+            WindowState = WindowState.Maximized;
+            Topmost = true;
+        }
+        else
+        {
+            Topmost = false;
+            WindowState = WindowState.Normal;
+            Left = _normalBounds.Left;
+            Top = _normalBounds.Top;
+            Width = _normalBounds.Width;
+            Height = _normalBounds.Height;
+        }
+        FullScreenGlyph.Text = _fullScreen ? "\uE73F" : "\uE740";   // BackToWindow / FullScreen
+        FullScreenButton.ToolTip = _fullScreen ? "Zmenšiť (Esc)" : "Celá obrazovka (F)";
+    }
+
+    private void OnRotateClick(object sender, RoutedEventArgs e) => Rotate();
+
+    /// <summary>Otočí obrázok v náhľade o 90° doľava. Súbor sa nemení.</summary>
+    private void Rotate() => ImageRotation.Angle = (ImageRotation.Angle + 270) % 360;
 
     /// <summary>Otvorí položku v hlavnom okne (tlačidlo Otvoriť).</summary>
     public event EventHandler<FileSystemItem>? OpenRequested;
@@ -46,6 +150,8 @@ public partial class QuickLookWindow : Window
         Title = $"{item.Name} – Quick Look";
         OpenButton.Content = item.IsDirectory ? "Otvoriť priečinok" : "Otvoriť";
         PreviewImage.Source = null;
+        ImageRotation.Angle = 0;
+        RotateButton.Visibility = Visibility.Collapsed;
         TextHost.Visibility = Visibility.Collapsed;
         InfoPanel.Visibility = Visibility.Collapsed;
         LoadingText.Visibility = item.IsDirectory ? Visibility.Collapsed : Visibility.Visible;
@@ -98,6 +204,7 @@ public partial class QuickLookWindow : Window
         else if (result?.Image is { } image && (result.IsPhoto || !item.IsDirectory))
         {
             PreviewImage.Source = image;
+            if (result.IsPhoto) RotateButton.Visibility = Visibility.Visible;
             // Miniatúra zo Shellu (PDF, video…) nie je fotka: zobraziť aj údaje.
             if (!result.IsPhoto) ShowInfo(item, details, folder: false, keepImage: true);
         }

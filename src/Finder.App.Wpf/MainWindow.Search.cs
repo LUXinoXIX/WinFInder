@@ -324,6 +324,7 @@ public partial class MainWindow
             e.Handled = true;
             return;
         }
-        SearchList.ContextMenu = BuildItemMenu(item, Path.GetDirectoryName(item.FullPath) ?? item.FullPath);
+        SearchList.ContextMenu = SelectedItems is { Count: > 1 } many ? BuildMultiMenu(many)
+            : BuildItemMenu(item, Path.GetDirectoryName(item.FullPath) ?? item.FullPath);
     }
 }

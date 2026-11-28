@@ -1,0 +1,285 @@
+using System.Collections.Specialized;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using Finder.Core.Models;
+using Finder.Core.Operations;
+using Finder.Shell;
+using Path = System.IO.Path;
+
+namespace FinderApp;
+
+/// <summary>
+/// Výber viacerých položiek (Ctrl/Shift + klik, Shift + šípky, Ctrl+A) ako vo Finderi: v stĺpcoch zmiznú stĺpce vpravo,
+/// náhľad ukáže počet a akcie (Kopírovať, Zmazať, Komprimovať, Premenovať N položiek, štítky, ťahanie) platia pre všetky.
+/// </summary>
+public partial class MainWindow
+{
+    /// <summary>Všetky vybrané položky v aktívnom zobrazení (žiadna, jedna alebo viac).</summary>
+    private IReadOnlyList<FileSystemItem> SelectedItems
+    {
+        get
+        {
+            if (_searchActive) return SearchList.SelectedItems.OfType<FileSystemItem>().ToList();
+            if (_activeIndex >= 0 && _activeIndex < _nav.Columns.Count && _nav.Columns[_activeIndex].MultiSelection is { } many)
+                return many;
+            return ActiveItem is { } one ? new[] { one } : Array.Empty<FileSystemItem>();
+        }
+    }
+
+    /// <summary>Výber v zozname má viac položiek: pošle ho do modelu (stĺpce vpravo sa zrušia).</summary>
+    private bool TrySelectMany(Selector selector, int columnIndex, SelectionChangedEventArgs e)
+    {
+        if (selector is not ListBox list || list.SelectedItems.Count < 2) return false;
+        var items = list.SelectedItems.OfType<FileSystemItem>().ToList();
+        if (items.Count < 2) return false;
+        var primary = e.AddedItems.OfType<FileSystemItem>().LastOrDefault() ?? _nav.Columns[columnIndex].Selected;
+        SetActiveColumn(columnIndex);
+        _ = RunAsync(() => _nav.SelectManyAsync(columnIndex, items, primary));
+        return true;
+    }
+
+    private static bool SameSelection(Selector selector, IReadOnlyList<FileSystemItem> wanted)
+    {
+        if (selector is ListBox { SelectionMode: not SelectionMode.Single } list)
+        {
+            var current = list.SelectedItems.OfType<FileSystemItem>().ToList();
+            return current.Count == wanted.Count && wanted.All(current.Contains);
+        }
+        return Equals(selector.SelectedItem, wanted.Count == 0 ? null : wanted[^1]);
+    }
+
+    private static void SetSelection(Selector selector, IReadOnlyList<FileSystemItem> wanted)
+    {
+        if (wanted.Count > 1 && selector is ListBox { SelectionMode: not SelectionMode.Single } list)
+        {
+            list.SelectedItems.Clear();
+            foreach (var item in wanted) list.SelectedItems.Add(item);
+            return;
+        }
+        selector.SelectedItem = wanted.Count == 0 ? null : wanted[^1];
+    }
+
+    // ---------------------------------------------------------------- akcie pre viac položiek
+
+    private static void SetClipboard(IReadOnlyList<FileSystemItem> items, bool cut)
+    {
+        if (items.Count == 0) return;
+        var data = new DataObject();
+        var list = new StringCollection();
+        foreach (var item in items) list.Add(item.FullPath);
+        data.SetFileDropList(list);
+        data.SetData("Preferred DropEffect", new MemoryStream(BitConverter.GetBytes(cut ? 2 : 5)));
+        Clipboard.SetDataObject(data, copy: true);
+    }
+
+    private static void CopyAsPath(IReadOnlyList<FileSystemItem> items)
+    {
+        if (items.Count > 0) Clipboard.SetText(string.Join(Environment.NewLine, items.Select(i => $"\"{i.FullPath}\"")));
+    }
+
+    private async Task DeleteAsync(IReadOnlyList<FileSystemItem> items)
+    {
+        if (items.Count == 1)
+        {
+            await DeleteAsync(items[0]);
+            return;
+        }
+        if (items.Count == 0) return;
+        if (items.Any(i => VirtualFolderProvider.IsInRecycleBin(i.FullPath)))
+        {
+            foreach (var item in items) await RecycleBinVerbAsync(item, "delete");
+            return;
+        }
+        if (items.Any(i => InArchive(i.FullPath, isFolder: false))) return;
+        var paths = items.Select(i => i.FullPath).ToList();
+        await RunShellAsync(() => ShellOperations.DeleteAsync(Hwnd, paths));
+        var gone = await Task.Run(() => paths.Where(p => !Path.Exists(p)).ToList());
+        if (gone.Count == 0) return;
+        if (!gone[0].StartsWith(@"\\", StringComparison.Ordinal)) _undo.Push(new Recycled(gone));
+        foreach (var path in gone) App.Tags.Remove(path);
+        if (_searchActive)
+            foreach (var item in items.Where(i => gone.Contains(i.FullPath)).ToList()) _searchResults.Remove(item);
+    }
+
+    /// <summary>Komprimovať výber do jedného ZIP (cez „Komprimovaný priečinok" Windowsu, ako Prieskumník).</summary>
+    private Task CompressAsync(IReadOnlyList<FileSystemItem> items)
+    {
+        if (items.Count == 1) return CompressAsync(items[0]);
+        var zipTarget = ShellOperations.GetSendToTargets()
+            .FirstOrDefault(t => t.Path.EndsWith(".ZFSendToTarget", StringComparison.OrdinalIgnoreCase));
+        if (zipTarget is null)
+        {
+            ShowError("Komprimovaný priečinok (ZIP) sa v systéme nenašiel.");
+            return Task.CompletedTask;
+        }
+        var paths = items.Select(i => i.FullPath).ToList();
+        return RunShellAsync(async () =>
+        {
+            await ShellOperations.SendToAsync(Hwnd, zipTarget.Path, paths);
+            return true;
+        });
+    }
+
+    /// <summary>Štítok pre všetky vybrané: ak ho majú všetky, odstráni sa; inak sa pridá tým, ktoré ho nemajú.</summary>
+    private static void ToggleTag(IReadOnlyList<FileSystemItem> items, string tag)
+    {
+        var all = items.All(i => App.Tags.Has(i.FullPath, tag));
+        foreach (var item in items)
+            if (App.Tags.Has(item.FullPath, tag) == all) App.Tags.Toggle(item.FullPath, tag);
+    }
+
+    /// <summary>F2 alebo menu pri viacerých položkách: Premenovať N položiek… (ako Finder).</summary>
+    private async Task RenameManyAsync(IReadOnlyList<FileSystemItem> items)
+    {
+        if (items.Count == 0) return;
+        if (items.Any(i => InArchive(i.FullPath, isFolder: false) || VirtualFolderProvider.IsInRecycleBin(i.FullPath))) return;
+        var folder = Path.GetDirectoryName(items[0].FullPath);
+        if (folder is null || items.Any(i => !SamePath(Path.GetDirectoryName(i.FullPath) ?? "", folder))) return;
+
+        var names = items.Select(i => i.Name).ToList();
+        var dirs = items.Select(i => i.IsDirectory).ToList();
+        var siblings = _nav.Columns.FirstOrDefault(c => SamePath(c.Path, folder))?.Items.Select(i => i.Name).ToList()
+                       ?? new List<string>();
+        if (BatchRenameDialog.Ask(this, names, dirs, siblings) is not { } newNames) return;
+
+        var changes = items.Zip(newNames)
+            .Where(p => p.First.Name != p.Second)
+            .Select(p => (From: p.First.FullPath, To: Path.Combine(folder, p.Second)))
+            .ToList();
+        if (changes.Count == 0) return;
+
+        // Výmena názvov medzi vybranými (A→B, B→A): najprv dočasné názvy, potom cieľové.
+        var targets = new HashSet<string>(changes.Select(c => c.To), StringComparer.OrdinalIgnoreCase);
+        var collide = changes.Any(c => targets.Contains(c.From));
+        if (collide)
+        {
+            var temp = changes.Select((c, i) => (c.From, folder, $"~finder-rename-{Environment.ProcessId}-{i}{Path.GetExtension(c.From)}")).ToList();
+            await RunShellAsync(() => ShellOperations.MoveAsAsync(Hwnd, temp));
+            var final = temp.Select((t, i) => (Path.Combine(folder, t.Item3), folder, Path.GetFileName(changes[i].To))).ToList();
+            await RunShellAsync(() => ShellOperations.MoveAsAsync(Hwnd, final));
+        }
+        else
+        {
+            await RunShellAsync(() => ShellOperations.MoveAsAsync(Hwnd,
+                changes.Select(c => (c.From, folder, Path.GetFileName(c.To))).ToList()));
+        }
+
+        var done = await Task.Run(() => changes.Where(c => Path.Exists(c.To) && (!Path.Exists(c.From) || targets.Contains(c.From))).ToList());
+        foreach (var (from, to) in done) App.Tags.Move(from, to);
+        _undo.Push(new Moved(done));
+    }
+
+    /// <summary>Kontextové menu pre viac vybraných položiek.</summary>
+    private ContextMenu BuildMultiMenu(IReadOnlyList<FileSystemItem> items)
+    {
+        var menu = new ContextMenu();
+        var count = ItemCount(items.Count);
+        var inBin = items.Any(i => VirtualFolderProvider.IsInRecycleBin(i.FullPath));
+
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2, 2, 2, 4) };
+        if (!inBin)
+        {
+            row.Children.Add(IconButton(menu, "", "Vystrihnúť (Ctrl+X)", () => SetClipboard(items, cut: true)));
+            row.Children.Add(IconButton(menu, "", "Kopírovať (Ctrl+C)", () => SetClipboard(items, cut: false)));
+            row.Children.Add(IconButton(menu, "", $"Premenovať {count}… (F2)", () => _ = RenameManyAsync(items)));
+        }
+        row.Children.Add(IconButton(menu, "", inBin ? "Zmazať natrvalo" : "Zmazať (Delete)", () => _ = DeleteAsync(items)));
+        menu.Items.Add(row);
+        menu.Items.Add(new Separator());
+
+        var files = items.Where(i => !i.IsDirectory).ToList();
+        if (!inBin && files.Count > 0 && files.Count <= 20)
+            menu.Items.Add(Item(files.Count == items.Count ? $"Otvoriť {count}" : $"Otvoriť súbory ({files.Count})", "Enter",
+                () => { foreach (var file in files) OpenItem(file); }, ""));
+        menu.Items.Add(Item($"Quick Look ({items.Count})", "Medzerník", () =>
+        {
+            if (_quickLook is null) ToggleQuickLook();
+        }, ""));
+        menu.Items.Add(new Separator());
+        if (!inBin)
+        {
+            menu.Items.Add(Item($"Premenovať {count}…", "F2", () => _ = RenameManyAsync(items), ""));
+            menu.Items.Add(Item($"Komprimovať {count}", null, () => _ = CompressAsync(items), ""));
+            var sendTo = Item("Odoslať na", null, null, "");
+            var paths = items.Select(i => i.FullPath).ToList();
+            foreach (var target in ShellOperations.GetSendToTargets())
+                sendTo.Items.Add(Item(target.Name, null, () => _ = RunShellAsync(async () =>
+                {
+                    await ShellOperations.SendToAsync(Hwnd, target.Path, paths);
+                    return true;
+                })));
+            if (sendTo.Items.Count == 0) sendTo.IsEnabled = false;
+            menu.Items.Add(sendTo);
+            menu.Items.Add(new Separator());
+        }
+        menu.Items.Add(Item("Kopírovať ako cesty", "Ctrl+Shift+C", () => CopyAsPath(items), ""));
+        if (!inBin)
+        {
+            menu.Items.Add(new Separator());
+            menu.Items.Add(MultiTagRow(menu, items));
+        }
+        return menu;
+    }
+
+    private FrameworkElement MultiTagRow(ContextMenu menu, IReadOnlyList<FileSystemItem> items)
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 2, 8, 2) };
+        row.Children.Add(new TextBlock { Text = "Štítky", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) });
+        foreach (var tag in App.Tags.Tags)
+        {
+            var all = items.All(i => App.Tags.Has(i.FullPath, tag.Name));
+            var dot = TagDots.Dot(tag, size: 16);
+            dot.StrokeThickness = all ? 2 : 0;
+            dot.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "FinderTextBrush");
+            var button = new Button
+            {
+                Style = (Style)FindResource("FlatButton"),
+                MinWidth = 26,
+                Width = 26,
+                Height = 26,
+                Padding = new Thickness(0),
+                Content = dot,
+                ToolTip = all ? $"Odstrániť štítok {tag.Name}" : $"Štítok {tag.Name}",
+            };
+            var name = tag.Name;
+            button.Click += (_, _) =>
+            {
+                menu.IsOpen = false;
+                ToggleTag(items, name);
+            };
+            row.Children.Add(button);
+        }
+        return row;
+    }
+
+    /// <summary>Náhľadový panel pri viacerých položkách: počet a spolu veľkosť (ako Finder).</summary>
+    private bool ShowMultiPreview()
+    {
+        var items = SelectedItems;
+        if (items.Count < 2) return false;
+        PreviewContent.Visibility = Visibility.Visible;
+        PreviewImage.Source = null;
+        PreviewImage.Visibility = Visibility.Collapsed;
+        PreviewText.Visibility = Visibility.Collapsed;
+        PreviewFileIcon.Visibility = Visibility.Collapsed;
+        PreviewFolderIcon.Visibility = Visibility.Visible;
+        PreviewRows.Children.Clear();
+        PreviewName.Text = ItemCount(items.Count);
+        var files = items.Where(i => !i.IsDirectory).ToList();
+        var folders = items.Count - files.Count;
+        var parts = new List<string>();
+        if (files.Count > 0) parts.Add($"{files.Count} {(files.Count == 1 ? "súbor" : files.Count < 5 ? "súbory" : "súborov")} · {FormatSize(files.Sum(f => f.Size))}");
+        if (folders > 0) parts.Add($"{folders} {(folders == 1 ? "priečinok" : folders < 5 ? "priečinky" : "priečinkov")}");
+        PreviewKind.Text = string.Join(", ", parts);
+        var modified = items.Where(i => i.Modified.Year >= 1980).Select(i => i.Modified).DefaultIfEmpty().ToList();
+        if (modified.Count > 0 && modified[0] != default)
+        {
+            var first = modified.Min();
+            var last = modified.Max();
+            AddPreviewRow("Zmenené", first.Date == last.Date ? FormatDate(last) : $"{first.LocalDateTime:d. M. yyyy} – {last.LocalDateTime:d. M. yyyy}");
+        }
+        return true;
+    }
+}
