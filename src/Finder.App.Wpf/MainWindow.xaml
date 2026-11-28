@@ -73,7 +73,7 @@
   </Window.Resources>
 
   <Border x:Name="RootBorder" Background="{DynamicResource FinderToolbarBrush}">
-  <Grid>
+  <Grid x:Name="RootGrid" Background="{DynamicResource FinderToolbarBrush}">
     <Grid.RowDefinitions>
       <RowDefinition Height="40"/>
       <RowDefinition Height="48"/>
