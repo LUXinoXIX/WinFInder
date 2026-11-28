@@ -1,6 +1,5 @@
 """
-Ikona aplikácie Finder pre Windows (pôvodný návrh): biely zaoblený štvorec, v ňom modré okno Windowsu
-s titulkovým pruhom a priateľskou tvárou. Vygeneruje Assets/AppIcon.png (256 px) a AppIcon.ico (16–256 px).
+Ikona aplikácie Finder pre Windows (variant B): modrý zaoblený štvorec s bledomodrým pásom a priateľskou tvárou. Vygeneruje Assets/AppIcon.png (256 px) a AppIcon.ico (16–256 px).
 Spustenie: python tools/make-icon.py   (potrebuje Pillow)
 """
 from pathlib import Path
@@ -29,52 +28,37 @@ def rounded_mask(size, box, radius):
     return mask
 
 
-def make():
-    icon = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-
-    # Tieň a biely podklad
-    shadow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    ImageDraw.Draw(shadow).rounded_rectangle((72, 92, 952, 972), radius=200, fill=(0, 40, 90, 70))
-    icon.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(28)))
-    base = vertical_gradient((S, S), (255, 255, 255, 255), (236, 242, 249, 255))
-    icon.paste(base, (0, 0), rounded_mask((S, S), (64, 64, 960, 960), 200))
-    ImageDraw.Draw(icon).rounded_rectangle((64, 64, 960, 960), radius=200, outline=(205, 216, 230, 255), width=6)
-
-    # Okno: modré telo s jemným prechodom
-    win = (168, 206, 856, 836)
-    body = vertical_gradient((S, S), (70, 160, 245, 255), (0, 95, 190, 255))
-    icon.paste(body, (0, 0), rounded_mask((S, S), win, 64))
-
-    # Titulkový pruh (svetlejší) s ovládacími prvkami okna vpravo
-    bar = vertical_gradient((S, S), (232, 242, 253, 255), (208, 226, 247, 255))
-    bar_mask = Image.new("L", (S, S), 0)
-    bm = ImageDraw.Draw(bar_mask)
-    bm.rounded_rectangle(win, radius=64, fill=255)
-    bm.rectangle((0, win[1] + 128, S, S), fill=0)
-    icon.paste(bar, (0, 0), bar_mask)
-    d = ImageDraw.Draw(icon)
-    d.line((win[0], win[1] + 128, win[2], win[1] + 128), fill=(0, 84, 170, 255), width=6)
-    blue = (0, 103, 192, 255)
-    y = win[1] + 64
-    d.line((600, y, 640, y), fill=blue, width=12)                       # minimalizovať
-    d.rectangle((680, y - 20, 720, y + 20), outline=blue, width=10)      # maximalizovať
-    d.line((762, y - 20, 802, y + 20), fill=blue, width=12)              # zavrieť
-    d.line((762, y + 20, 802, y - 20), fill=blue, width=12)
-    d.rounded_rectangle((216, y - 18, 420, y + 18), radius=18, fill=(150, 190, 235, 255))  # „karta" v titulku
-
-    # Tvár: dve oči a úsmev (bielou)
-    white = (255, 255, 255, 255)
-    d.rounded_rectangle((380, 450, 426, 580), radius=23, fill=white)
-    d.rounded_rectangle((598, 450, 644, 580), radius=23, fill=white)
-    d.arc((330, 470, 694, 760), start=28, end=152, fill=white, width=34)
-    # zaoblené konce úsmevu
+def face(d, cx=512, cy=560, k=1.0, color=(255, 255, 255, 255)):
     import math
-    cx, cy, rx, ry = 512, 615, 182 - 17, 145 - 17
-    for ang in (28, 152):
-        a = math.radians(ang)
-        px, py = cx + rx * math.cos(a), cy + ry * math.sin(a)
-        d.ellipse((px - 17, py - 17, px + 17, py + 17), fill=white)
+    ew, eh, dx = 46 * k, 130 * k, 109 * k
+    for x in (cx - dx, cx + dx):
+        d.rounded_rectangle((x - ew / 2, cy - 110 * k, x + ew / 2, cy - 110 * k + eh), radius=ew / 2, fill=color)
+    rx, ry, top, w = 182 * k, 145 * k, cy - 90 * k, int(34 * k)
+    d.arc((cx - rx, top, cx + rx, top + 2 * ry), start=28, end=152, fill=color, width=w)
+    ccx, ccy, rx2, ry2 = cx, top + ry, rx - w / 2, ry - w / 2
+    for a in (28, 152):                                   # zaoblené konce úsmevu
+        a = math.radians(a)
+        px, py = ccx + rx2 * math.cos(a), ccy + ry2 * math.sin(a)
+        d.ellipse((px - w / 2, py - w / 2, px + w / 2, py + w / 2), fill=color)
 
+
+def make():
+    """Variant B (schválený 28. 11.): modrý zaoblený štvorec bez rámu, bledomodrý oblúkový pás hore, biela tvár."""
+    icon = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    box, r = (80, 80, 944, 944), 200
+    shadow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).rounded_rectangle((box[0], box[1] + 20, box[2], box[3] + 20), radius=r, fill=(0, 30, 70, 80))
+    icon.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(26)))
+    shape = rounded_mask((S, S), box, r)
+    icon.paste(vertical_gradient((S, S), (60, 150, 240, 255), (0, 84, 178, 255)), (0, 0), shape)
+
+    # Bledomodrý pás hore (oblúk), orezaný tvarom ikony
+    band = Image.new("L", (S, S), 0)
+    ImageDraw.Draw(band).ellipse((-200, -700, 1224, 420), fill=255)
+    band = Image.composite(band, Image.new("L", (S, S), 0), shape)
+    icon.paste(vertical_gradient((S, S), (178, 216, 252, 255), (128, 186, 246, 255)), (0, 0), band)
+
+    face(ImageDraw.Draw(icon), cy=580, k=1.1)
     return icon
 
 
