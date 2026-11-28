@@ -645,15 +645,36 @@ public partial class MainWindow
         menu.IsOpen = true;
     }
 
+    /// <summary>Ručná zmena radenia: platí pre aktuálnu kartu a zapamätá sa pre jej priečinok (ako vo Finderi).</summary>
     private void ApplySort(SortField field, bool descending)
     {
         _sortField = field;
         _sortDescending = descending;
-        foreach (var tab in _tabs.Tabs)
+        if (SortFolder is { } folder)
         {
-            tab.Nav.Comparer = new ItemComparer(field, descending);
-            if (!ReferenceEquals(tab, _tab)) _ = RunAsync(() => tab.Nav.RefreshAsync());
+            Finder.Core.Navigation.FolderSort.Remember(App.Settings.FolderSort, folder, new SortChoice(field, descending), DownloadsFolder);
+            App.Settings.Save();
         }
+        _nav.Comparer = new ItemComparer(field, descending);
+        _ = RunAsync(() => _nav.RefreshAsync());
+    }
+
+    /// <summary>Priečinok, podľa ktorého sa riadi radenie: koreň zobrazenia (prvý stĺpec).</summary>
+    private string? SortFolder => _nav.RootPath ?? _nav.CurrentPath;
+
+    private static string? DownloadsFolder => KnownFolders.GetPath(KnownFolders.Downloads);
+
+    /// <summary>
+    /// Po zmene priečinka nastaví radenie podľa neho: Stiahnuté od najnovších, ostatné podľa abecedy, alebo zapamätané.
+    /// Ak sa radenie zmenilo, stĺpce sa znova zoradia (obnovenie).
+    /// </summary>
+    private void SyncFolderSort()
+    {
+        var wanted = Finder.Core.Navigation.FolderSort.For(SortFolder, App.Settings.FolderSort, DownloadsFolder);
+        _sortField = wanted.Field;
+        _sortDescending = wanted.Descending;
+        if (_nav.Comparer is ItemComparer current && current.Field == wanted.Field && current.Descending == wanted.Descending) return;
+        _nav.Comparer = new ItemComparer(wanted.Field, wanted.Descending);
         _ = RunAsync(() => _nav.RefreshAsync());
     }
 

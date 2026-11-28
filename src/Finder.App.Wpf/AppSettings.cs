@@ -25,6 +25,9 @@ public sealed class AppSettings
     /// <summary>Poradie položiek ostatných skupín panela (pc, net, rem, tags), ako ich používateľ potiahol.</summary>
     public Dictionary<string, List<string>> SidebarOrder { get; set; } = new();
 
+    /// <summary>Radenie zapamätané pre priečinok (cesta malými písmenami → „Modified|desc"). Predvolené: Stiahnuté od najnovších, inak abeceda.</summary>
+    public Dictionary<string, string> FolderSort { get; set; } = new();
+
     /// <summary>Zbalené sekcie ľavého panela (Obľúbené, Cloud, Miesta, Štítky).</summary>
     public List<string> CollapsedSections { get; set; } = new();
 
