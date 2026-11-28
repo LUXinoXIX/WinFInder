@@ -16,8 +16,8 @@ public sealed class AppSettings
     /// <summary>Vzhľad kariet: "plain", "dark" (tmavší pruh kariet), "accent" (modrý pásik na aktívnej karte), "both".</summary>
     public string? TabStyle { get; set; }
 
-    public string EffectiveSidebarStyle => SidebarStyle ?? (SidebarAccent ? "gray-blue" : "gray");
-    public string EffectiveTabStyle => TabStyle ?? "plain";
+    public string EffectiveSidebarStyle => SidebarStyle ?? (SidebarAccent ? "gray-blue" : "blue");   // schválené: modrý panel
+    public string EffectiveTabStyle => TabStyle ?? "both";   // schválené: tmavší pás + prúžok
 
     /// <summary>Zbalené sekcie ľavého panela (Obľúbené, Cloud, Miesta, Štítky).</summary>
     public List<string> CollapsedSections { get; set; } = new();
