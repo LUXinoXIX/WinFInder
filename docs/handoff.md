@@ -334,3 +334,4 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - Tenké posuvníky v štýle Windows 11 (globálny štýl `ScrollBar` v `App.xaml`).
 - Screenshoty 21/22 s `--demo-drives` (CI nemá sieť ani USB). Na skutočnom Windows neoverené.
 - **Schválený vzhľad (28. 11.):** modrý bočný panel („blue") a karty „both" (tmavší pás + prúžok) sú predvolené; ostatné varianty ostávajú v kontextovom menu panela a pásu kariet.
+- **Kontrola pred EXE (28. 11.):** ZIP je len na čítanie (Nový, Vložiť, Zmazať, Premenovať vnútri archívu ukážu hlásenie namiesto chyby Shellu); globálny `DispatcherUnhandledException` zapisuje do `%LOCALAPPDATA%\FinderForWindows\error.log` a aplikácia nepadne; názvy vymeniteľných médií sa necachujú.

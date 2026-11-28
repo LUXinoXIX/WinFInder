@@ -13,6 +13,8 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         Options = AppOptions.Parse(e.Args);
+        DispatcherUnhandledException += OnUnhandledException;
+        AppDomain.CurrentDomain.UnhandledException += (_, args) => LogError(args.ExceptionObject as Exception);
         Settings = AppSettings.Load();
         if (Options.SidebarAccent) Settings.SidebarStyle = "gray-blue";
         if (Options.SidebarStyle is { } sidebar) Settings.SidebarStyle = sidebar;
@@ -27,6 +29,36 @@ public partial class App : Application
             _ => IsSystemDark(),
         });
         base.OnStartup(e);
+    }
+
+    private static string ErrorLog => System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FinderForWindows", "error.log");
+
+    /// <summary>
+    /// Neočakávaná chyba na UI vlákne: zapíše sa do error.log, používateľ dostane hlásenie a aplikácia beží ďalej
+    /// (namiesto tichého pádu). V režime screenshotu sa chyba len vypíše.
+    /// </summary>
+    private void OnUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
+    {
+        LogError(e.Exception);
+        e.Handled = true;
+        if (Options.ScreenshotPath is not null) return;
+        MessageBox.Show($"Nastala neočakávaná chyba:\n{e.Exception.Message}\n\nPodrobnosti sú v súbore {ErrorLog}",
+            "Finder", MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+
+    private static void LogError(Exception? ex)
+    {
+        if (ex is null) return;
+        Console.Error.WriteLine(ex);
+        try
+        {
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(ErrorLog)!);
+            System.IO.File.AppendAllText(ErrorLog, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {ex}{Environment.NewLine}{Environment.NewLine}");
+        }
+        catch (Exception logEx) when (logEx is System.IO.IOException or UnauthorizedAccessException)
+        {
+        }
     }
 
     /// <summary>Prepne farebnú tému výmenou slovníka so štetcami (DynamicResource ich okamžite prekreslí).</summary>

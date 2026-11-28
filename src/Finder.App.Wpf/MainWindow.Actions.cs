@@ -389,6 +389,7 @@ public partial class MainWindow
 
     private async Task PasteAsync(string folder)
     {
+        if (InArchive(folder, isFolder: true)) return;
         if (!ClipboardHasFiles()) return;
         var files = Clipboard.GetFileDropList().Cast<string>().ToList();
         var move = Clipboard.GetData("Preferred DropEffect") is MemoryStream effect && effect.Length >= 4
@@ -399,6 +400,7 @@ public partial class MainWindow
 
     private async Task DeleteAsync(FileSystemItem item)
     {
+        if (InArchive(item.FullPath, isFolder: false)) return;
         await RunShellAsync(() => ShellOperations.DeleteAsync(Hwnd, new[] { item.FullPath }));
         if (!Path.Exists(item.FullPath))
         {
@@ -441,6 +443,7 @@ public partial class MainWindow
     /// <summary>Nový priečinok a hneď premenovanie v riadku (ako vo Finderi).</summary>
     private async Task NewFolderAsync(string folder)
     {
+        if (InArchive(folder, isFolder: true)) return;
         var name = ShellNew.UniqueName(folder, "Nový priečinok", "");
         await RunShellAsync(() => ShellOperations.NewFolderAsync(Hwnd, folder, name));
         await SelectByNameAsync(folder, name, rename: true);
@@ -477,6 +480,7 @@ public partial class MainWindow
 
     private async Task NewFileAsync(string folder, ShellNewItem type)
     {
+        if (InArchive(folder, isFolder: true)) return;
         string? name = null;
         try
         {
@@ -553,6 +557,19 @@ public partial class MainWindow
             ShowError(ex.Message);
         }
         await RunAsync(() => _nav.RefreshAsync());
+    }
+
+    /// <summary>
+    /// Je cesta vnútri ZIP archívu (len na čítanie)? Vtedy ukáže hlásenie, aby zmena neskončila nezrozumiteľnou chybou Shellu.
+    /// <paramref name="isFolder"/>: cieľový priečinok (aj samotný .zip otvorený ako priečinok); inak položka (samotný .zip sa meniť dá).
+    /// </summary>
+    private bool InArchive(string path, bool isFolder, bool quiet = false)
+    {
+        if (Directory.Exists(path)) return false;
+        if (!isFolder && File.Exists(path)) return false;
+        if (Finder.Core.Archives.ZipFolderProvider.Split(path, File.Exists) is null) return false;
+        if (!quiet) ShowError("ZIP archív sa dá zatiaľ len prezerať. Ak v ňom chcete niečo meniť, rozbaľte ho.");
+        return true;
     }
 
     private void ShowError(string message)
