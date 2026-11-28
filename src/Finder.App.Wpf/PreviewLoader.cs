@@ -32,6 +32,18 @@ public static class PreviewLoader
         ".reg", ".inf", ".toml", ".gitignore", ".props", ".targets", ".sln",
     };
 
+    /// <summary>Video a zvuk: Quick Look ich prehrá (Media Foundation cez MediaElement, kodeky zo systému).</summary>
+    public static readonly HashSet<string> MediaExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".mp4", ".m4v", ".mov", ".wmv", ".avi", ".mkv", ".webm", ".3gp", ".mpg", ".mpeg", ".ts", ".m2ts",
+        ".mp3", ".m4a", ".aac", ".wav", ".wma", ".flac", ".ogg", ".opus",
+    };
+
+    public static readonly HashSet<string> AudioExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".mp3", ".m4a", ".aac", ".wav", ".wma", ".flac", ".ogg", ".opus",
+    };
+
     /// <summary>Webové stránky: Quick Look ich vykreslí (preview handler), panel náhľadu ukáže začiatok kódu.</summary>
     public static readonly HashSet<string> WebExtensions = new(StringComparer.OrdinalIgnoreCase) { ".html", ".htm", ".mht", ".mhtml", ".xhtml", ".svg" };
 
