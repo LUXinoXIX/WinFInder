@@ -609,7 +609,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            return string.Join("|", DriveInfo.GetDrives().Where(d => d.IsReady).Select(d => d.Name + d.VolumeLabel));
+            return string.Join("|", DriveInfo.GetDrives().Where(d => d.IsReady).Select(d => d.Name + d.VolumeLabel + d.DriveType));
         }
         catch (IOException)
         {
@@ -640,18 +640,7 @@ public partial class MainWindow : Window
 
         AddHeader("Miesta");
         AddEntry("", Environment.UserName.ToUpper(Sk), home);
-        AddEntry("", "Tento počítač", null);   // virtuálne miesto (Shell API), zatiaľ len nadpis diskov
-        foreach (var drive in DriveInfo.GetDrives())
-        {
-            try
-            {
-                if (!drive.IsReady || drive.DriveType is not (DriveType.Fixed or DriveType.Removable or DriveType.Network)) continue;
-                AddEntry("", DriveLabel(drive), drive.RootDirectory.FullName, indent: true);
-            }
-            catch (IOException)
-            {
-            }
-        }
+        AddDriveGroups();
 
         AddHeader("Štítky");
         foreach (var tag in App.Tags.Tags) AddTag(tag);
@@ -695,7 +684,7 @@ public partial class MainWindow : Window
     private IEnumerable<Button> SidebarButtons() =>
         SidebarPanel.Children.OfType<StackPanel>().SelectMany(p => p.Children.OfType<Button>());
 
-    private void AddEntry(string glyph, string title, string? path, bool indent = false)
+    private void AddEntry(string glyph, string title, string? path, bool indent = false, Action? onClick = null, string? toolTip = null)
     {
         if (path is not null && !Directory.Exists(path)) return;
 
@@ -718,10 +707,11 @@ public partial class MainWindow : Window
         {
             Content = content,
             Style = (Style)FindResource("SidebarButton"),
-            ToolTip = path,
+            ToolTip = toolTip ?? path,
             DataContext = path,   // Tag sa používa na zvýraznenie aktívnej položky
         };
-        if (path is null) button.IsHitTestVisible = false;
+        if (path is null && onClick is not null) button.Click += (_, _) => onClick();
+        else if (path is null) button.IsHitTestVisible = false;
         else
         {
             button.Click += (_, _) =>

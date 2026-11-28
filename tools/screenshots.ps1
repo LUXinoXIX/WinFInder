@@ -56,6 +56,10 @@ foreach ($name in $dates.Keys) {
 Shot '18-sort-date-columns'   'light' 'Projekty' '--sort-date'
 Shot '19-sort-date-list'      'dark'  '' '--sort-date --view list'
 
+# Disky v paneli: Tento počítač / Sieť / Vysúvateľné médiá (ukážkové jednotky)
+Shot '21-sidebar-drives'      'light' $logo '--demo-drives'
+Shot '22-sidebar-drives-blue' 'dark'  $logo '--demo-drives --sidebar blue'
+
 # ZIP ako priečinok (archív sa vytvorí mimo ukážkových súborov)
 $zip = Join-Path $out 'Ukážka.zip'
 Compress-Archive -Path (Join-Path $folder 'Projekty') -DestinationPath $zip -Force
