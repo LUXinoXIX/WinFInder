@@ -441,3 +441,11 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - **Obmedzenie:** len lokálne NTFS disky mimo OneDrive. Na sieti (aj `\\Mac\Home` v Parallels), FAT/exFAT a v OneDrive ostávajú štítky len v `tags.json` (OneDrive prúdy nesynchronizuje a zápis by mohol súbor stiahnuť).
 - Neoverené na Windows.
 - **Oprava (28. 11. večer):** nové okno (Ctrl+N) sa v Parallels vykreslilo len po kúskoch (biele, viditeľná len zvýraznená položka panela). Ďalšie okná (`_windowRequest != null`) používajú softvérové vykresľovanie ako Quick Look. Neoverené v Parallels.
+
+### 8.21 Inštalátor (Inno Setup) (28. 11. 2026)
+- `installer/FinderForWindows.iss` + `installer.ps1` / `installer.cmd` (publikuje exe, uloží „Vrátiť Prieskumníka.cmd", spustí ISCC). CI pri `publish_exe` zostaví aj artifact **FinderForWindows-Setup** (Inno Setup cez choco, ak chýba). Verzia `0.9.<číslo behu>`.
+- Inštalácia pre aktuálneho používateľa bez práv správcu (`%LOCALAPPDATA%\Programs\FinderForWindows`). Voľba „Otvárať priečinky vo Finderi namiesto Prieskumníka" (predvolene vypnutá, pri aktualizácii si pamätá poslednú voľbu; nezaškrtnutá = vráti Prieskumníka).
+- Ponuka Štart: Finder pre Windows, **Vrátiť Prieskumníka** (cmd, funguje aj bez Findra), Finder namiesto Prieskumníka, Odinštalovať.
+- Odinštalovanie **vždy** vráti Prieskumníka (`--explorer-off` + záložné `reg delete` pre Win+E) a opýta sa, či ponechať nastavenia a štítky.
+- Nové prepínače aplikácie bez okna: `--explorer-on`, `--explorer-off`, `--write-restore-script <priečinok>` (`App.RunSetupCommand`).
+- Neoverené na Windows (inštalácia, odinštalovanie, Win+E po odinštalovaní).

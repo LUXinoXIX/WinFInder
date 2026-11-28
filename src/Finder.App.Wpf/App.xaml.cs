@@ -38,9 +38,58 @@ public partial class App : Application
         }
     }
 
+    /// <summary>
+    /// --explorer-on / --explorer-off / --write-restore-script &lt;priečinok&gt;: volá inštalátor (Inno Setup) a odkazy
+    /// v ponuke Štart. Nič sa nezobrazí. Vráti kód ukončenia, alebo null, ak to nie je príkaz inštalátora.
+    /// </summary>
+    private static int? RunSetupCommand(string[] args)
+    {
+        bool Has(string name) => args.Any(a => a.Equals(name, StringComparison.OrdinalIgnoreCase));
+        try
+        {
+            var appData = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FinderForWindows");
+            if (Has("--write-restore-script"))
+            {
+                var index = Array.FindIndex(args, a => a.Equals("--write-restore-script", StringComparison.OrdinalIgnoreCase));
+                var folder = index + 1 < args.Length ? args[index + 1] : appData;
+                Finder.Shell.ExplorerIntegration.WriteRestoreScript(folder);
+                return 0;
+            }
+            if (Has("--explorer-on") && Environment.ProcessPath is { } exe)
+            {
+                Finder.Shell.ExplorerIntegration.Enable(exe);
+                Finder.Shell.ExplorerIntegration.WriteRestoreScript(appData);
+                var settings = AppSettings.Load();
+                settings.ReplaceExplorer = true;
+                settings.Save();
+                return 0;
+            }
+            if (Has("--explorer-off"))
+            {
+                Finder.Shell.ExplorerIntegration.Disable();
+                var settings = AppSettings.Load();
+                settings.ReplaceExplorer = false;
+                settings.Save();
+                return 0;
+            }
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or System.IO.IOException)
+        {
+            LogError(ex);
+            return 1;
+        }
+        return null;
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         Options = AppOptions.Parse(e.Args);
+        // Príkazy pre inštalátor (bez okna): zapnúť / vypnúť Finder namiesto Prieskumníka, uložiť záchranný skript.
+        if (RunSetupCommand(e.Args) is { } exitCode)
+        {
+            Environment.Exit(exitCode);
+            return;
+        }
         Launch = Finder.Core.Integration.LaunchRequest.Parse(e.Args, System.IO.File.Exists);
         // Jedna inštancia: ďalšie spustenie (dvojklik na priečinok, Win+E) otvorí kartu v bežiacom Finderi.
         if (Options.ScreenshotPath is null && !SingleInstance.TryBecomePrimary(e.Args))
