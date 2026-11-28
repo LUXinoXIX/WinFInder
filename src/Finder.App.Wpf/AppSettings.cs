@@ -1,0 +1,99 @@
+using System.IO;
+using System.Text.Json;
+using Finder.Core.Tags;
+
+namespace FinderApp;
+
+/// <summary>Nastavenia a štítky v %LOCALAPPDATA%\FinderForWindows (JSON). V režime screenshotu sa nič neukladá.</summary>
+public sealed class AppSettings
+{
+    /// <summary>Starší prepínač (modrý výber v paneli); nahradený <see cref="SidebarStyle"/>.</summary>
+    public bool SidebarAccent { get; set; }
+
+    /// <summary>Vzhľad ľavého panela: "gray" (sivý panel, sivý výber), "gray-blue" (sivý panel, modrý výber), "blue" (modrý panel).</summary>
+    public string? SidebarStyle { get; set; }
+
+    /// <summary>Vzhľad kariet: "plain", "dark" (tmavší pruh kariet), "accent" (modrý pásik na aktívnej karte), "both".</summary>
+    public string? TabStyle { get; set; }
+
+    public string EffectiveSidebarStyle => SidebarStyle ?? (SidebarAccent ? "gray-blue" : "blue");   // schválené: modrý panel
+    public string EffectiveTabStyle => TabStyle ?? "both";   // schválené: tmavší pás + prúžok
+
+    /// <summary>Obľúbené v ľavom paneli (cesty v poradí). Null = predvolené (Nedávne, Plocha, Dokumenty, Stiahnuté).</summary>
+    public List<string>? Favorites { get; set; }
+
+    /// <summary>Poradie položiek ostatných skupín panela (pc, net, rem, tags), ako ich používateľ potiahol.</summary>
+    public Dictionary<string, List<string>> SidebarOrder { get; set; } = new();
+
+    /// <summary>Radenie zapamätané pre priečinok (cesta malými písmenami → „Modified|desc"). Predvolené: Stiahnuté od najnovších, inak abeceda.</summary>
+    public Dictionary<string, string> FolderSort { get; set; } = new();
+
+    /// <summary>Zapisovať históriu otvárania (history.jsonl + Nedávne položky Windows). Popis formátu: docs/history-format.md.</summary>
+    public bool RecordHistory { get; set; } = true;
+
+    /// <summary>Finder otvára priečinky namiesto Prieskumníka (registre HKCU, pozri ExplorerIntegration).</summary>
+    public bool ReplaceExplorer { get; set; }
+
+    /// <summary>Zbalené sekcie ľavého panela (Obľúbené, Cloud, Miesta, Štítky).</summary>
+    public List<string> CollapsedSections { get; set; } = new();
+
+    private static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FinderForWindows");
+    private static string SettingsFile => Path.Combine(Folder, "settings.json");
+    private static string TagsFile => Path.Combine(Folder, "tags.json");
+
+    private static bool ReadOnly => App.Options.ScreenshotPath is not null;
+
+    public static AppSettings Load()
+    {
+        if (ReadOnly) return new AppSettings();
+        try
+        {
+            return File.Exists(SettingsFile) ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(SettingsFile)) ?? new() : new();
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+        {
+            return new AppSettings();
+        }
+    }
+
+    public void Save()
+    {
+        if (ReadOnly) return;
+        try
+        {
+            Directory.CreateDirectory(Folder);
+            File.WriteAllText(SettingsFile, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
+    public static TagStore LoadTags()
+    {
+        if (ReadOnly) return new TagStore();
+        try
+        {
+            return File.Exists(TagsFile) ? TagStore.Deserialize(File.ReadAllText(TagsFile)) : new TagStore();
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+        {
+            return new TagStore();
+        }
+    }
+
+    public static void SaveTags(TagStore store)
+    {
+        if (ReadOnly) return;
+        try
+        {
+            Directory.CreateDirectory(Folder);
+            var temp = TagsFile + ".tmp";
+            File.WriteAllText(temp, store.Serialize());
+            File.Move(temp, TagsFile, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+}

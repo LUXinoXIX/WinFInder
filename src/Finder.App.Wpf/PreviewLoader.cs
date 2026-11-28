@@ -1,0 +1,124 @@
+using System.IO;
+using System.Text;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Finder.Core.Models;
+using Finder.Shell;
+using Path = System.IO.Path;
+
+namespace FinderApp;
+
+/// <summary>Výsledok načítania náhľadu: obrázok (s rozmermi), text, alebo nič (zobrazí sa ikona).</summary>
+public sealed record PreviewResult(BitmapSource? Image, string? Text, int PixelWidth = 0, int PixelHeight = 0)
+{
+    public bool IsPhoto => Image is not null && PixelWidth > 0;
+}
+
+/// <summary>
+/// Spoločné načítanie náhľadu pre náhľadový panel aj Quick Look. Nikdy na UI vlákne.
+/// Súbory „iba online" (OneDrive) sa nečítajú: len miniatúra z cache Shellu alebo ikona.
+/// </summary>
+public static class PreviewLoader
+{
+    public static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".ico", ".jfif",
+    };
+
+    public static readonly HashSet<string> TextExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".txt", ".md", ".log", ".csv", ".json", ".xml", ".xaml", ".yml", ".yaml", ".ini", ".config", ".cs", ".csproj",
+        ".js", ".ts", ".py", ".ps1", ".cmd", ".bat", ".sh", ".html", ".htm", ".css", ".sql", ".c", ".cpp", ".h", ".java",
+        ".reg", ".inf", ".toml", ".gitignore", ".props", ".targets", ".sln",
+    };
+
+    private const long MaxImageBytes = 64L * 1024 * 1024;
+
+    /// <param name="maxPixels">Najväčší rozmer dekódovaného obrázka (panel ~480, Quick Look ~1600).</param>
+    /// <param name="maxTextChars">Koľko znakov textu načítať.</param>
+    public static async Task<PreviewResult?> LoadAsync(FileSystemItem item, int maxPixels, int maxTextChars, CancellationToken token)
+    {
+        if (item.IsDirectory) return null;
+        var online = item.Cloud == CloudState.OnlineOnly;
+        var ext = Path.GetExtension(item.Name);
+
+        try
+        {
+            if (!online && ImageExtensions.Contains(ext) && item.Size <= MaxImageBytes)
+            {
+                var image = await Task.Run(() => DecodeImage(item.FullPath, maxPixels), token);
+                if (image is not null) return image;
+            }
+
+            if (!online && TextExtensions.Contains(ext))
+            {
+                var text = await Task.Run(() => ReadTextStart(item.FullPath, maxTextChars), token);
+                if (text is not null) return new PreviewResult(null, text);
+            }
+
+            var thumbnail = await ShellThumbnails.GetThumbnailAsync(item.FullPath, Math.Min(maxPixels, 1024), cacheOnly: online, token);
+            if (thumbnail is not null) return new PreviewResult(ToBitmapSource(thumbnail), null);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException
+                                       or FileFormatException or ArgumentException or System.Runtime.InteropServices.COMException)
+        {
+        }
+        return null;
+    }
+
+    private static PreviewResult? DecodeImage(string path, int maxPixels)
+    {
+        var bytes = File.ReadAllBytes(path);
+
+        int width, height;
+        using (var header = new MemoryStream(bytes, writable: false))
+        {
+            var decoder = BitmapDecoder.Create(header, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None);
+            if (decoder.Frames.Count == 0) return null;
+            width = decoder.Frames[0].PixelWidth;
+            height = decoder.Frames[0].PixelHeight;
+        }
+
+        var image = new BitmapImage();
+        image.BeginInit();
+        image.StreamSource = new MemoryStream(bytes, writable: false);
+        image.CacheOption = BitmapCacheOption.OnLoad;
+        if (width >= height) image.DecodePixelWidth = Math.Min(width, maxPixels);
+        else image.DecodePixelHeight = Math.Min(height, maxPixels);
+        image.EndInit();
+        image.Freeze();
+        return new PreviewResult(image, null, width, height);
+    }
+
+    /// <summary>Malá miniatúra obrázka (dekóduje sa rovno do malej veľkosti, súbor sa nenačíta celý do pamäte).</summary>
+    public static ImageSource? DecodeThumbnail(string path, int maxPixels)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        var image = new BitmapImage();
+        image.BeginInit();
+        image.StreamSource = stream;
+        image.CacheOption = BitmapCacheOption.OnLoad;
+        image.DecodePixelWidth = maxPixels;
+        image.EndInit();
+        image.Freeze();
+        return image;
+    }
+
+    private static string? ReadTextStart(string path, int maxChars)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        var buffer = new char[maxChars];
+        var read = reader.ReadBlock(buffer, 0, buffer.Length);
+        var text = new string(buffer, 0, read);
+        return text.Contains('\0') ? null : text;   // binárny obsah nezobrazovať
+    }
+
+    public static BitmapSource ToBitmapSource(ShellBitmap bitmap)
+    {
+        var format = bitmap.Premultiplied ? PixelFormats.Pbgra32 : PixelFormats.Bgra32;
+        var source = BitmapSource.Create(bitmap.Width, bitmap.Height, 96, 96, format, null, bitmap.Pixels, bitmap.Stride);
+        source.Freeze();
+        return source;
+    }
+}

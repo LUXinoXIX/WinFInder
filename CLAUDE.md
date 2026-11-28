@@ -10,6 +10,8 @@ Natívny správca súborov pre Windows 11, ktorý má nahradiť Prieskumníka. *
 5. Vygeneruj screenshoty aplikácie: `tools\screenshots.cmd` (lokálne) alebo stiahni artifact `screenshots` z CI. Porovnaj s `design/png/`.
 
 ## Stav (28. 11. 2026)
+**Aktualizácia:** stĺpce a náhľad sú opravené, pozri `docs/handoff.md` časť 8. Hypotézy nižšie sú historické. Screenshoty z CI sú vo vetve `screenshots/<vetva>`.
+
 Kód vznikol **bez možnosti ho zostaviť** (prostredie bez .NET SDK a Windows). Jediné overené: po jednej oprave (`using System.IO`) sa WPF prototyp zostavil a okno sa spustilo. Testy jadra neboli spustené v tomto prostredí.
 
 **Hlásené používateľom (po spustení prototypu): „nefunguje korektne stĺpcovanie a náhľady nič".** Presný príznak nie je známy. Prvá úloha je problém reproducovať a opraviť, nie hádať.
@@ -42,6 +44,8 @@ Moje hypotézy (nepotvrdené):
 - Ku každej dodávke patrí skript na zostavenie; ak je v PowerShelli, aj `.cmd` verzia (funguje bez ExecutionPolicy). Pri novom projekte aktualizovať `setup.*`, `build.*`, `run.*`, CI.
 
 ## Overovanie
+**.exe na vyskúšanie zostavovať len na výslovný súhlas používateľa** (CI ho bežne nezostavuje; ručne: workflow `build` → Run workflow, `publish_exe`). Pri pushi beží len zostavenie, testy a screenshoty.
+
 Nikdy netvrď, že niečo funguje, kým to neprebehlo: zostavenie + testy + screenshot (CI alebo lokálne) porovnaný s `design/png/`. Aplikácia vie spustenie z príkazového riadka na deterministické screenshoty:
 `FinderForWindows.exe --open <priečinok> --select <názov> --theme light|dark --screenshot <súbor.png>`
 (ukážkové súbory v `tests/fixtures/`, rovnaká štruktúra ako v dizajne; stav OneDrive sa v CI neukáže, lebo chýbajú cloud atribúty).

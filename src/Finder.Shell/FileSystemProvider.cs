@@ -23,17 +23,24 @@ public sealed class FileSystemProvider : IFolderProvider
             IgnoreInaccessible = true,
             RecurseSubdirectories = false,
             ReturnSpecialDirectories = false,
-            AttributesToSkip = includeHidden ? (FileAttributes)0 : FileAttributes.Hidden | FileAttributes.System,
+            // Ako Prieskumník: skrývajú sa len položky s atribútom Hidden (chránené systémové súbory ho majú tiež).
+            // Samotný atribút System položku neskrýva (niektoré sieťové a zdieľané priečinky, napr. Parallels \\Mac,
+            // môžu ho nastaviť aj bežným súborom, ktoré by potom chýbali).
+            AttributesToSkip = includeHidden ? (FileAttributes)0 : FileAttributes.Hidden,
             BufferSize = 64 * 1024,
         };
 
+        var cloud = CloudFiles.IsInSyncRoot(path);
         var items = await Task.Run(() =>
         {
             var list = new List<FileSystemItem>();
             foreach (var item in new FileSystemEnumerable<FileSystemItem>(path, ToItem, options))
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                list.Add(item);
+                // Ako Finder: súbory začínajúce bodkou (.git, .gitkeep…) sú skryté, aj keď nemajú atribút Hidden.
+                if (!includeHidden && item.Name.StartsWith('.')) continue;
+                // OneDrive: stav synchronizácie z Cloud Files API (len otvorenie atribútov, nič sa nesťahuje).
+                list.Add(cloud ? CloudFiles.Enrich(item, item.Attributes) : item);
             }
             return list;
         }, cancellationToken).ConfigureAwait(false);
@@ -52,6 +59,8 @@ public sealed class FileSystemProvider : IFolderProvider
             Size: isDirectory ? 0 : entry.Length,
             Modified: entry.LastWriteTimeUtc,
             IsHidden: (attributes & FileAttributes.Hidden) != 0,
-            Cloud: CloudStateMapper.FromAttributes((int)attributes));
+            Cloud: CloudStateMapper.FromAttributes((int)attributes),
+            Created: entry.CreationTimeUtc,
+            Attributes: (int)attributes);
     }
 }

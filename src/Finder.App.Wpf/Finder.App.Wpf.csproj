@@ -6,7 +6,13 @@
     <UseWPF>true</UseWPF>
     <RootNamespace>FinderApp</RootNamespace>
     <AssemblyName>FinderForWindows</AssemblyName>
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\AppIcon.png" />
+    <Resource Include="Assets\AppIcon.ico" />
+    <Resource Include="Assets\BuyMeACoffee.png" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Finder.Core\Finder.Core.csproj" />
     <ProjectReference Include="..\Finder.Shell\Finder.Shell.csproj" />

@@ -7,10 +7,66 @@ public partial class App : Application
 {
     public static bool IsDark { get; private set; }
     public static AppOptions Options { get; private set; } = new();
+    public static AppSettings Settings { get; private set; } = new();
+    public static Finder.Core.Tags.TagStore Tags { get; private set; } = new();
+
+    /// <summary>Priečinok alebo súbor z príkazového riadka (spustenie namiesto Prieskumníka). Null = nič.</summary>
+    public static Finder.Core.Integration.LaunchRequest? Launch { get; private set; }
+
+    /// <summary>
+    /// Finder namiesto Prieskumníka: po presune programu opraví cestu v registroch. Ak ich používateľ zmazal
+    /// (skript „Vrátiť Prieskumníka.cmd"), nastavenie sa vypne – nikdy sa samo nezapne znova.
+    /// </summary>
+    private static void KeepExplorerIntegration()
+    {
+        if (!Settings.ReplaceExplorer || Environment.ProcessPath is not { } exe) return;
+        try
+        {
+            if (!Finder.Shell.ExplorerIntegration.IsAnyPresent())
+            {
+                Settings.ReplaceExplorer = false;
+                Settings.Save();
+            }
+            else if (!Finder.Shell.ExplorerIntegration.IsEnabled(exe))
+            {
+                Finder.Shell.ExplorerIntegration.Enable(exe);
+            }
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or System.IO.IOException)
+        {
+            LogError(ex);
+        }
+    }
 
     protected override void OnStartup(StartupEventArgs e)
     {
         Options = AppOptions.Parse(e.Args);
+        Launch = Finder.Core.Integration.LaunchRequest.Parse(e.Args, System.IO.File.Exists);
+        // Jedna inštancia: ďalšie spustenie (dvojklik na priečinok, Win+E) otvorí kartu v bežiacom Finderi.
+        if (Options.ScreenshotPath is null && !SingleInstance.TryBecomePrimary(e.Args))
+        {
+            Environment.Exit(0);
+            return;
+        }
+        DispatcherUnhandledException += OnUnhandledException;
+        AppDomain.CurrentDomain.UnhandledException += (_, args) => LogError(args.ExceptionObject as Exception);
+        Settings = AppSettings.Load();
+        if (Options.SidebarAccent) Settings.SidebarStyle = "gray-blue";
+        if (Options.SidebarStyle is { } sidebar) Settings.SidebarStyle = sidebar;
+        if (Options.TabStyle is { } tabs) Settings.TabStyle = tabs;
+        Tags = AppSettings.LoadTags();
+        if (Options.ScreenshotPath is null)
+        {
+            SingleInstance.Listen(args => Dispatcher.BeginInvoke(() =>
+            {
+                if (MainWindow is MainWindow window) window.OpenFromOtherInstance(args);
+            }));
+            KeepExplorerIntegration();
+        }
+        // Sieť doplní počítače aj zo zdieľaných priečinkov v Obľúbených (\\Mac\Home → \\Mac).
+        Finder.Shell.VirtualFolderProvider.KnownUncPaths = () => Settings.Favorites?.ToArray() ?? Array.Empty<string>();
+        foreach (var (path, tag) in Options.Tags) Tags.Toggle(System.IO.Path.GetFullPath(path, System.IO.Path.GetFullPath(Options.StartPath ?? ".")), tag);
+        Tags.Changed += (_, _) => AppSettings.SaveTags(Tags);
         SetTheme(Options.Theme switch
         {
             "dark" => true,
@@ -18,6 +74,36 @@ public partial class App : Application
             _ => IsSystemDark(),
         });
         base.OnStartup(e);
+    }
+
+    private static string ErrorLog => System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FinderForWindows", "error.log");
+
+    /// <summary>
+    /// Neočakávaná chyba na UI vlákne: zapíše sa do error.log, používateľ dostane hlásenie a aplikácia beží ďalej
+    /// (namiesto tichého pádu). V režime screenshotu sa chyba len vypíše.
+    /// </summary>
+    private void OnUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
+    {
+        LogError(e.Exception);
+        e.Handled = true;
+        if (Options.ScreenshotPath is not null) return;
+        MessageBox.Show($"Nastala neočakávaná chyba:\n{e.Exception.Message}\n\nPodrobnosti sú v súbore {ErrorLog}",
+            "Finder", MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+
+    private static void LogError(Exception? ex)
+    {
+        if (ex is null) return;
+        Console.Error.WriteLine(ex);
+        try
+        {
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(ErrorLog)!);
+            System.IO.File.AppendAllText(ErrorLog, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {ex}{Environment.NewLine}{Environment.NewLine}");
+        }
+        catch (Exception logEx) when (logEx is System.IO.IOException or UnauthorizedAccessException)
+        {
+        }
     }
 
     /// <summary>Prepne farebnú tému výmenou slovníka so štetcami (DynamicResource ich okamžite prekreslí).</summary>
@@ -31,6 +117,27 @@ public partial class App : Application
         var merged = Current.Resources.MergedDictionaries;
         merged.Clear();
         merged.Add(dictionary);
+        ApplyAppearance();
+    }
+
+    /// <summary>
+    /// Voliteľný vzhľad: ľavý panel (sivý / sivý s modrým výberom / modrý s tmavšími modrými ikonami a výberom)
+    /// a pruh kariet (tmavší). Kľúče sa nastavia nad slovníkom témy, takže fungujú vo svetlej aj tmavej.
+    /// </summary>
+    public static void ApplyAppearance()
+    {
+        var theme = Current.Resources.MergedDictionaries[0];
+        var sidebar = Settings.EffectiveSidebarStyle;
+        Current.Resources["FinderSidebarPanelBrush"] = theme[sidebar == "blue" ? "FinderSidebarBlueBrush" : "FinderSidebarBrush"];
+        Current.Resources["FinderSidebarSelectionBrush"] = theme[sidebar switch
+        {
+            "blue" => "FinderSidebarBlueSelectionBrush",
+            "gray-blue" => "FinderSelectionActiveBrush",
+            _ => "FinderSelectionInactiveBrush",
+        }];
+        Current.Resources["FinderSidebarIconBrush"] = theme[sidebar == "blue" ? "FinderSidebarBlueIconBrush" : "FinderAccentBrush"];
+        var tabs = Settings.EffectiveTabStyle;
+        Current.Resources["FinderTabBarBrush"] = theme[tabs is "dark" or "both" ? "FinderTitleBarDarkBrush" : "FinderTitleBarBrush"];
     }
 
     private static bool IsSystemDark()

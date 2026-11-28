@@ -4,6 +4,14 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      publish_exe:
+        description: 'Zostaviť FinderForWindows.exe na vyskúšanie'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write   # zverejnenie screenshotov do vetvy screenshots/<vetva>
 
 jobs:
   build:
@@ -21,6 +29,18 @@ jobs:
       - name: Test
         run: dotnet test tests/Finder.Core.Tests/Finder.Core.Tests.csproj -c Release
 
+      # Hotová aplikácia na vyskúšanie: jeden FinderForWindows.exe, netreba inštalovať .NET.
+      # Len na výslovný súhlas používateľa: ručné spustenie (Actions → build → Run workflow, publish_exe).
+      - name: Publish app
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_exe
+        run: dotnet publish src/Finder.App.Wpf/Finder.App.Wpf.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/app
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_exe
+        with:
+          name: FinderForWindows-win-x64
+          path: artifacts/app/FinderForWindows.exe
+
       # Screenshoty aplikácie na ukážkových súboroch. Porovnať s design/png/*.png.
       # Nie je to kritický krok: ak zlyhá, build ostáva zelený.
       - name: UI screenshots
@@ -34,3 +54,20 @@ jobs:
           name: screenshots
           path: artifacts/screenshots/*.png
           if-no-files-found: ignore
+
+      # Screenshoty aj ako samostatná vetva screenshots/<vetva> (jeden commit, prepisuje sa).
+      # Dajú sa pozrieť priamo na GitHube bez sťahovania artifactu a Claude Code ich vie stiahnuť cez git.
+      - name: Publish screenshots to branch
+        if: always() && github.event_name == 'push' && hashFiles('artifacts/screenshots/*.png') != ''
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $branch = "screenshots/${{ github.ref_name }}"
+          Copy-Item design/png -Destination artifacts/screenshots/design -Recurse
+          Set-Location artifacts/screenshots
+          git init -q -b main
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Screenshots for ${{ github.sha }} (${{ github.ref_name }})"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "HEAD:refs/heads/$branch"
