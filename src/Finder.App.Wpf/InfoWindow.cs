@@ -1,0 +1,302 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using Finder.Core.Models;
+using Finder.Shell;
+using Path = System.IO.Path;
+
+namespace FinderApp;
+
+/// <summary>
+/// Okno Informácie (Ctrl+I, ako Cmd+I vo Finderi): ikona, názov, štítky, Všeobecné (druh, veľkosť aj priečinka,
+/// umiestnenie, dátumy, zamknuté), Viac informácií (údaje zo Shellu), Názov a prípona, Otvoriť v aplikácii, Náhľad
+/// a odkaz na pôvodné Vlastnosti Windowsu (zdieľanie, povolenia). Každá položka má vlastné okno.
+/// </summary>
+internal sealed class InfoWindow : Window
+{
+    private readonly FileSystemItem _item;
+    private readonly Action<FileSystemItem, string> _rename;
+    private readonly Action<FileSystemItem> _reveal;
+    private readonly CancellationTokenSource _cts = new();
+    private readonly StackPanel _general = new();
+    private readonly StackPanel _more = new();
+    private readonly Image _preview = new() { MaxHeight = 200, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly };
+
+    public InfoWindow(Window owner, FileSystemItem item, Action<FileSystemItem, string> rename, Action<FileSystemItem> reveal)
+    {
+        _item = item;
+        _rename = rename;
+        _reveal = reveal;
+        Owner = owner;
+        Title = $"Informácie: {item.Name}";
+        Width = 320;
+        SizeToContent = SizeToContent.Height;
+        MaxHeight = SystemParameters.WorkArea.Height - 40;
+        ResizeMode = ResizeMode.CanMinimize;
+        ShowInTaskbar = false;
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        FontFamily = owner.FontFamily;
+        FontSize = 12.5;
+        SetResourceReference(BackgroundProperty, "FinderContentBrush");
+        SetResourceReference(ForegroundProperty, "FinderTextBrush");
+        // Ako Quick Look: softvérové vykresľovanie, aby sa okno v Parallels nevykreslilo čierne.
+        SourceInitialized += (_, _) =>
+        {
+            if (PresentationSource.FromVisual(this) is System.Windows.Interop.HwndSource source)
+                source.CompositionTarget.RenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
+        };
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape || (e.Key == Key.W && Keyboard.Modifiers == ModifierKeys.Control))
+            {
+                e.Handled = true;
+                Close();
+            }
+        };
+        Closed += (_, _) => _cts.Cancel();
+
+        Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = Build() };
+        _ = LoadAsync();
+    }
+
+    private UIElement Build()
+    {
+        var root = new StackPanel { Margin = new Thickness(16, 14, 16, 16) };
+
+        // Hlavička: ikona, názov, veľkosť a dátum
+        var header = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+        FrameworkElement icon = _item.IsDirectory
+            ? new System.Windows.Shapes.Path { Data = (Geometry)Application.Current.FindResource("FolderGeometry"), Width = 44, Height = 38, Stretch = Stretch.Uniform }
+            : new FileIcon { Width = 48, Height = 48, DataContext = _item };
+        if (icon is System.Windows.Shapes.Path folder) folder.SetResourceReference(Shape.FillProperty, "FinderFolderBrush");
+        icon.Margin = new Thickness(0, 0, 12, 0);
+        DockPanel.SetDock(icon, Dock.Left);
+        header.Children.Add(icon);
+        var titles = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        titles.Children.Add(new TextBlock { Text = _item.Name, FontWeight = FontWeights.SemiBold, FontSize = 14, TextWrapping = TextWrapping.Wrap });
+        titles.Children.Add(Secondary(_item.IsDirectory ? "Priečinok" : MainWindow.FormatSize(_item.Size)));
+        titles.Children.Add(Secondary($"Zmenené: {MainWindow.FormatDate(_item.Modified)}"));
+        header.Children.Add(titles);
+        root.Children.Add(header);
+
+        root.Children.Add(TagRow());
+
+        root.Children.Add(Section("Všeobecné", _general, expanded: true));
+        var type = _item.IsDirectory ? "Priečinok" : ShellInfo.GetTypeName(_item.FullPath, false) ?? MainWindow.FallbackTypeName(_item.Name);
+        Row(_general, "Druh", type);
+        Row(_general, "Veľkosť", _item.IsDirectory ? "Počíta sa…" : $"{MainWindow.FormatSize(_item.Size)} ({_item.Size:N0} bajtov)", name: "size");
+        var where = new TextBlock { Text = Path.GetDirectoryName(_item.FullPath) ?? _item.FullPath, TextWrapping = TextWrapping.Wrap, Cursor = Cursors.Hand, ToolTip = "Zobraziť v priečinku" };
+        where.SetResourceReference(TextBlock.ForegroundProperty, "FinderAccentBrush");
+        where.MouseLeftButtonUp += (_, _) => _reveal(_item);
+        Row(_general, "Umiestnenie", where);
+        if (_item.Created is { } created) Row(_general, "Vytvorené", MainWindow.FormatDate(created));
+        Row(_general, "Zmenené", MainWindow.FormatDate(_item.Modified));
+        if (_item.Cloud != CloudState.None)
+            Row(_general, "OneDrive", _item.Cloud switch
+            {
+                CloudState.OnlineOnly => "Len online",
+                CloudState.AlwaysKeep => "Vždy v tomto zariadení",
+                CloudState.Syncing => "Synchronizuje sa",
+                _ => "Dostupné v zariadení",
+            });
+        if (!_item.IsDirectory && File.Exists(_item.FullPath))
+        {
+            var locked = new CheckBox
+            {
+                Content = "Zamknuté (len na čítanie)",
+                IsChecked = (_item.Attributes & (int)FileAttributes.ReadOnly) != 0,
+                Margin = new Thickness(0, 6, 0, 0),
+            };
+            locked.Click += async (_, _) =>
+            {
+                var on = locked.IsChecked == true;
+                try
+                {
+                    await Task.Run(() =>
+                    {
+                        var attributes = File.GetAttributes(_item.FullPath);
+                        File.SetAttributes(_item.FullPath, on ? attributes | FileAttributes.ReadOnly : attributes & ~FileAttributes.ReadOnly);
+                    });
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    locked.IsChecked = !on;
+                    MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            };
+            _general.Children.Add(locked);
+        }
+
+        root.Children.Add(Section("Viac informácií", _more, expanded: true));
+        _more.Children.Add(Secondary("Načítava sa…"));
+
+        // Názov a prípona
+        var names = new StackPanel();
+        var nameBox = new TextBox { Text = _item.Name, Padding = new Thickness(4, 3, 4, 3) };
+        nameBox.KeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Enter) return;
+            e.Handled = true;
+            var name = nameBox.Text.Trim();
+            if (name.Length > 0 && name != _item.Name && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0)
+            {
+                _rename(_item, name);
+                Close();
+            }
+        };
+        names.Children.Add(nameBox);
+        names.Children.Add(Secondary("Enter premenuje položku."));
+        root.Children.Add(Section("Názov a prípona", names, expanded: false));
+
+        if (!_item.IsDirectory)
+        {
+            var openWith = new StackPanel();
+            var app = ShellInfo.GetDefaultAppName(Path.GetExtension(_item.Name)) ?? "Žiadna priradená aplikácia";
+            openWith.Children.Add(new TextBlock { Text = app, Margin = new Thickness(0, 0, 0, 6) });
+            var change = new Button { Content = "Zmeniť…", HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(10, 2, 10, 2) };
+            change.SetResourceReference(StyleProperty, "OutlineButton");
+            change.Click += (_, _) => ShellOperations.ShowOpenWith(Owner is null ? IntPtr.Zero : new System.Windows.Interop.WindowInteropHelper(Owner).Handle, _item.FullPath);
+            openWith.Children.Add(change);
+            root.Children.Add(Section("Otvoriť v aplikácii", openWith, expanded: false));
+
+            var preview = new Border { Padding = new Thickness(0, 4, 0, 0), Child = _preview };
+            root.Children.Add(Section("Náhľad", preview, expanded: true));
+        }
+
+        var sharing = new StackPanel();
+        sharing.Children.Add(Secondary("Zdieľanie, povolenia, zabezpečenie a predchádzajúce verzie sú v pôvodných Vlastnostiach Windowsu."));
+        var properties = new Button { Content = "Vlastnosti Windowsu…", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0), Padding = new Thickness(10, 2, 10, 2) };
+        properties.SetResourceReference(StyleProperty, "OutlineButton");
+        properties.Click += (_, _) => ShellOperations.ShowProperties(new System.Windows.Interop.WindowInteropHelper(this).Handle, _item.FullPath);
+        sharing.Children.Add(properties);
+        root.Children.Add(Section("Zdieľanie a povolenia", sharing, expanded: false));
+        return root;
+    }
+
+    private async Task LoadAsync()
+    {
+        var token = _cts.Token;
+        try
+        {
+            if (_item.IsDirectory)
+            {
+                var (bytes, files, folders) = await Task.Run(() => Measure(_item.FullPath, token), token);
+                SetRow("size", $"{MainWindow.FormatSize(bytes)} na disku, {files:N0} súborov, {folders:N0} priečinkov");
+            }
+            IReadOnlyList<(string Label, string Value)> properties = Array.Empty<(string, string)>();
+            if (_item.Cloud != CloudState.OnlineOnly && !_item.IsDirectory)
+                properties = await ShellProperties.GetAsync(_item.FullPath, token);
+            _more.Children.Clear();
+            foreach (var (label, value) in MainWindow.PreviewRowsFrom(properties)) Row(_more, label, value);
+            if (_more.Children.Count == 0) _more.Children.Add(Secondary("Žiadne ďalšie údaje."));
+
+            if (!_item.IsDirectory)
+            {
+                var result = await PreviewLoader.LoadAsync(_item, maxPixels: 520, maxTextChars: 0, token);
+                if (result?.Image is { } image) _preview.Source = image;
+                else if (_preview.Parent is Border { Parent: StackPanel section } && section.Parent is Expander expander) expander.Visibility = Visibility.Collapsed;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private static (long Bytes, long Files, long Folders) Measure(string root, CancellationToken token)
+    {
+        long bytes = 0, files = 0, folders = 0;
+        var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint };
+        try
+        {
+            foreach (var entry in new DirectoryInfo(root).EnumerateFileSystemInfos("*", options))
+            {
+                token.ThrowIfCancellationRequested();
+                if (entry is FileInfo file)
+                {
+                    files++;
+                    bytes += file.Length;
+                }
+                else folders++;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+        return (bytes, files, folders);
+    }
+
+    private FrameworkElement TagRow()
+    {
+        var row = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+        void Rebuild()
+        {
+            row.Children.Clear();
+            foreach (var tag in App.Tags.Tags)
+            {
+                var has = App.Tags.Has(_item.FullPath, tag.Name);
+                var dot = TagDots.Dot(tag, size: 16);
+                dot.StrokeThickness = has ? 2 : 0;
+                dot.SetResourceReference(Shape.StrokeProperty, "FinderTextBrush");
+                var button = new Button { MinWidth = 24, Width = 24, Height = 24, Padding = new Thickness(0), Content = dot, ToolTip = has ? $"Odstrániť štítok {tag.Name}" : $"Štítok {tag.Name}" };
+                button.SetResourceReference(StyleProperty, "FlatButton");
+                var name = tag.Name;
+                button.Click += (_, _) =>
+                {
+                    App.Tags.Toggle(_item.FullPath, name);
+                    Rebuild();
+                };
+                row.Children.Add(button);
+            }
+        }
+        Rebuild();
+        return row;
+    }
+
+    private static Expander Section(string title, UIElement content, bool expanded)
+    {
+        var panel = new StackPanel { Margin = new Thickness(18, 4, 0, 8) };
+        panel.Children.Add(content);
+        var expander = new Expander
+        {
+            Header = new TextBlock { Text = title, FontWeight = FontWeights.SemiBold },
+            Content = panel,
+            IsExpanded = expanded,
+            Margin = new Thickness(0, 4, 0, 0),
+        };
+        expander.SetResourceReference(ForegroundProperty, "FinderTextBrush");
+        return expander;
+    }
+
+    private static TextBlock Secondary(string text)
+    {
+        var block = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 11.5 };
+        block.SetResourceReference(TextBlock.ForegroundProperty, "FinderTextSecondaryBrush");
+        return block;
+    }
+
+    private void Row(StackPanel host, string label, object value, string? name = null)
+    {
+        var grid = new Grid { Margin = new Thickness(0, 2, 0, 2) };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(96) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var key = new TextBlock { Text = label + ":", HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 8, 0) };
+        key.SetResourceReference(TextBlock.ForegroundProperty, "FinderTextSecondaryBrush");
+        grid.Children.Add(key);
+        var element = value as UIElement ?? new TextBlock { Text = value.ToString(), TextWrapping = TextWrapping.Wrap };
+        if (name is not null) _rows[name] = element as TextBlock;
+        Grid.SetColumn(element, 1);
+        grid.Children.Add(element);
+        host.Children.Add(grid);
+    }
+
+    private readonly Dictionary<string, TextBlock?> _rows = new();
+
+    private void SetRow(string name, string text)
+    {
+        if (_rows.TryGetValue(name, out var block) && block is not null) block.Text = text;
+    }
+}

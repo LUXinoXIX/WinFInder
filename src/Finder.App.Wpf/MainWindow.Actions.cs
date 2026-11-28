@@ -88,6 +88,9 @@ public partial class MainWindow
                 // Pri výbere viacerých šípky listujú v Quick Look; F = celá obrazovka, R = otočiť.
                 if (_quickLook.HandleKey(key)) return true;
                 break;
+            case Key.I when ctrl:
+                ShowInfoWindows(SelectedItems);
+                return true;
             case Key.Enter when alt:
                 if (item is not null) ShellOperations.ShowProperties(Hwnd, item.FullPath);
                 return true;
@@ -314,7 +317,7 @@ public partial class MainWindow
         }, ""));
         menu.Items.Add(new Separator());
 
-        menu.Items.Add(Item("Informácie", "Alt+Enter", () => ShellOperations.ShowProperties(Hwnd, item.FullPath), ""));
+        menu.Items.Add(Item("Informácie", "Ctrl+I", () => ShowInfoWindows(new[] { item }), ""));
         menu.Items.Add(Item("Duplikovať", "Ctrl+D", () => _ = DuplicateAsync(item), ""));
         if (CloudFiles.IsInSyncRoot(item.FullPath) && !VirtualFolderProvider.IsInRecycleBin(item.FullPath))
         {
