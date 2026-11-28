@@ -484,6 +484,9 @@
           <Border DockPanel.Dock="Top" Height="40" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource FinderBorderBrush}"
                   Background="{DynamicResource FinderToolbarBrush}">
             <DockPanel Margin="12,0">
+              <Button x:Name="SaveSearchButton" DockPanel.Dock="Right" Style="{StaticResource OutlineButton}" Margin="10,0,0,0"
+                      Padding="10,2" Content="Uložiť" ToolTip="Uložiť hľadanie do ľavého panela (inteligentný priečinok)"
+                      Click="OnSaveSearchClick"/>
               <TextBlock x:Name="SearchStatus" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="12"
                          Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -492,6 +495,15 @@
                              Checked="OnSearchScopeChanged"/>
                 <RadioButton x:Name="ScopeHome" Style="{StaticResource ScopeButton}" GroupName="Scope" Content="Môj priečinok"
                              Checked="OnSearchScopeChanged"/>
+                <Rectangle x:Name="SearchFilterSeparator" Width="1" Height="18" Margin="10,0" Fill="{DynamicResource FinderBorderBrush}"/>
+                <RadioButton x:Name="MatchName" Style="{StaticResource ScopeButton}" GroupName="Match" Content="Názov" IsChecked="True"
+                             Checked="OnSearchScopeChanged" ToolTip="Hľadať v názvoch"/>
+                <RadioButton x:Name="MatchContents" Style="{StaticResource ScopeButton}" GroupName="Match" Content="Obsah"
+                             Checked="OnSearchScopeChanged" ToolTip="Hľadať aj v obsahu súborov (index Windows: Word, Excel, PDF…)"/>
+                <Button x:Name="KindFilterButton" Style="{StaticResource FlatButton}" Margin="10,0,0,0" Padding="8,2"
+                        Content="Druh: všetko ▾" Click="OnKindFilterClick"/>
+                <Button x:Name="DateFilterButton" Style="{StaticResource FlatButton}" Margin="4,0,0,0" Padding="8,2"
+                        Content="Zmenené: kedykoľvek ▾" Click="OnDateFilterClick"/>
               </StackPanel>
             </DockPanel>
           </Border>

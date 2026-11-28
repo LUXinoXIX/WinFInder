@@ -34,6 +34,9 @@ public sealed class AppSettings
     /// <summary>Finder otvára priečinky namiesto Prieskumníka (registre HKCU, pozri ExplorerIntegration).</summary>
     public bool ReplaceExplorer { get; set; }
 
+    /// <summary>Uložené hľadania (inteligentné priečinky) v ľavom paneli pod Obľúbenými.</summary>
+    public List<SavedSearch> SavedSearches { get; set; } = new();
+
     /// <summary>Zbalené sekcie ľavého panela (Obľúbené, Cloud, Miesta, Štítky).</summary>
     public List<string> CollapsedSections { get; set; } = new();
 
@@ -96,4 +99,16 @@ public sealed class AppSettings
         {
         }
     }
+}
+
+/// <summary>Uložené hľadanie (ako inteligentný priečinok vo Finderi): text, rozsah, názov/obsah, druh, obdobie.</summary>
+public sealed class SavedSearch
+{
+    public string Name { get; set; } = "";
+    public string Text { get; set; } = "";
+    /// <summary>Priečinok, v ktorom sa hľadá. Null = celý používateľský priečinok.</summary>
+    public string? Root { get; set; }
+    public bool Contents { get; set; }
+    public string? Kind { get; set; }
+    public string? Modified { get; set; }
 }

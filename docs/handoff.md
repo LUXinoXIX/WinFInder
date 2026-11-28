@@ -408,3 +408,9 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - **Quick Look**: pri výbere viacerých ← → listuje (a „2 z 5" v hlavičke), F alebo tlačidlo = celá obrazovka (Esc späť), R alebo tlačidlo = otočiť fotku (len v náhľade, súbor sa nemení).
 - `--select "a|b|c"` vyberie viac položiek (screenshoty 31, 32).
 - Neoverené na Windows: všetko z tohto bodu (najmä ťahanie viacerých a Shift + šípky v stĺpcoch).
+
+### 8.15 Hľadanie v obsahu, filtre, uložené hľadania (28. 11. 2026)
+- Lišta hľadania: **Názov / Obsah**, **Druh ▾** (Priečinky, Obrázky, Videá, Hudba, PDF, Dokumenty, Tabuľky, Prezentácie, Text, Archívy, Aplikácie), **Zmenené ▾** (Dnes, 7 dní, mesiac, rok). Filtre sa dajú písať aj do poľa: `druh:pdf`, `kind:obrázok`, `zmenené:týždeň`. Model: `Finder.Core/Search/SearchQuery.cs`, `Finder.Core/Models/FileKinds.cs` (+ testy).
+- **Obsah**: v používateľskom priečinku cez index Windows (`Finder.Shell/WindowsSearchIndex.cs`, ADO + Search.CollatorDSO, nájde aj Word, Excel, PDF; súbory sa neotvárajú). Mimo indexu (sieť, `\\Mac\Home`, iné disky) sa čítajú len textové súbory do 4 MB (`TextContent`), nikdy nie súbory len v cloude.
+- **Uložiť** = uložené hľadanie (inteligentný priečinok) v ľavom paneli pod Obľúbenými (`settings.json` → `SavedSearches`), pravý klik → Odstrániť.
+- Screenshot 33 (`--search-contents`). Neoverené na Windows: index (dostupnosť služby Windows Search, diakritika v indexe), uložené hľadania.

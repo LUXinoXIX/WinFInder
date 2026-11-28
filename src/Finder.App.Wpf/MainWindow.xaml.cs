@@ -153,6 +153,7 @@ public partial class MainWindow : Window
         }
         if (options.Search is { } query)
         {
+            if (options.SearchContents) MatchContents.IsChecked = true;
             SearchBox.Text = query;
             _searchDelay.Stop();
             StartSearch();
@@ -758,6 +759,22 @@ public partial class MainWindow : Window
             var (glyph, title) = FavoriteLook(path);
             AddEntry(glyph, title, path, group: GroupFavorites);
         }
+        // Uložené hľadania (inteligentné priečinky), ako vo Finderi medzi Obľúbenými.
+        foreach (var saved in App.Settings.SavedSearches.ToList())
+        {
+            var button = AddEntry("\uE721", saved.Name, null, onClick: () => RunSavedSearch(saved),
+                toolTip: $"Uložené hľadanie: {(saved.Text.Length > 0 ? saved.Text : saved.Name)}");
+            if (button is null) continue;
+            button.DataContext = "search:" + saved.Name;
+            var menu = new ContextMenu();
+            menu.Items.Add(Item("Odstrániť z ľavého panela", null, () =>
+            {
+                App.Settings.SavedSearches.Remove(saved);
+                App.Settings.Save();
+                BuildSidebar();
+            }, "\uE74D"));
+            button.ContextMenu = menu;
+        }
 
         var oneDrive = Environment.GetEnvironmentVariable("OneDrive");
         if (!string.IsNullOrEmpty(oneDrive) && Directory.Exists(oneDrive))
@@ -897,6 +914,15 @@ public partial class MainWindow : Window
         {
             button.Tag = null;
             if (button.DataContext is not string path) continue;
+            if (path.StartsWith("search:", StringComparison.Ordinal))
+            {
+                if (_searchActive && _savedSearchActive is not null && path == "search:" + _savedSearchActive)
+                {
+                    best = button;
+                    bestLength = int.MaxValue;
+                }
+                continue;
+            }
             if (path.StartsWith("tag:", StringComparison.Ordinal))
             {
                 if (_searchActive && _searchTag is not null && path == "tag:" + _searchTag)
@@ -906,7 +932,7 @@ public partial class MainWindow : Window
                 }
                 continue;
             }
-            if (_searchActive && _searchTag is not null) continue;
+            if (_searchActive && (_searchTag is not null || _savedSearchActive is not null)) continue;
             var normalized = path.TrimEnd('\\');
             if (IsSameOrInside(root, path) && normalized.Length > bestLength)
             {
