@@ -26,7 +26,7 @@
                    FontSize="14" Margin="6,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
         <Grid DockPanel.Dock="Left" Width="18" Height="18" Margin="0,0,9,0" VerticalAlignment="Center">
           <!-- Súbor: systémová ikona; priečinok: žltý priečinok z dizajnu -->
-          <local:FileIcon x:Name="Icon"/>
+          <local:FileIcon x:Name="Icon" Width="16" Height="16"/>
           <Path x:Name="FolderIcon" Width="18" Height="16" Stretch="Uniform" Visibility="Collapsed"
                 Data="{StaticResource FolderGeometry}" Fill="{DynamicResource FinderFolderBrush}"/>
         </Grid>
@@ -310,7 +310,7 @@
                   <DataTemplate>
                     <StackPanel Orientation="Horizontal">
                       <Grid Width="18" Height="18" Margin="0,0,8,0">
-                        <local:FileIcon x:Name="Icon"/>
+                        <local:FileIcon x:Name="Icon" Width="16" Height="16"/>
                         <Path x:Name="FolderIcon" Width="18" Height="16" Stretch="Uniform" Visibility="Collapsed"
                               Data="{StaticResource FolderGeometry}" Fill="{DynamicResource FinderFolderBrush}"/>
                       </Grid>
