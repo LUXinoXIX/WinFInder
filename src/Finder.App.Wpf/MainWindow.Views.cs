@@ -79,7 +79,8 @@ public partial class MainWindow
         _syncingAltView = true;
         try
         {
-            if (!ReferenceEquals(list.ItemsSource, column.Items)) list.ItemsSource = column.Items;
+            // Zoznam má pri zoradení podľa dátumu oddeľovače (Dnes, Včera, …); Ikony a Galéria nie.
+            DateGrouping.SetItems(list, column.Items, GroupByDate && list == DetailsList, _sortDescending);
             list.SelectedItem = column.Selected;
         }
         finally
@@ -188,6 +189,9 @@ public partial class MainWindow
             GalleryText.Visibility = Visibility.Visible;
         }
     }
+
+    /// <summary>Oddeľovače podľa dátumu pri zoradení podľa dátumu zmeny (ako Finder).</summary>
+    private bool GroupByDate => _sortField == Finder.Core.Navigation.SortField.Modified;
 
     /// <summary>Klik na hlavičku stĺpca v zobrazení Zoznam zoradí (znova = opačné poradie), ako vo Finderi.</summary>
     private void OnListHeaderClick(object sender, RoutedEventArgs e)

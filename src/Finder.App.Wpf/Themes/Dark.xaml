@@ -28,4 +28,9 @@
   <SolidColorBrush x:Key="FinderTagColorBlueBrush" Color="#5EA0FF"/>
   <SolidColorBrush x:Key="FinderTagColorPurpleBrush" Color="#B98AF0"/>
   <SolidColorBrush x:Key="FinderTagColorGrayBrush" Color="#A0A0A6"/>
+  <!-- Voliteľný modrý ľavý panel (pravý klik na panel) a tmavší pruh kariet (pravý klik na pruh kariet) -->
+  <SolidColorBrush x:Key="FinderSidebarBlueBrush" Color="#1A2533"/>
+  <SolidColorBrush x:Key="FinderSidebarBlueSelectionBrush" Color="#264A70"/>
+  <SolidColorBrush x:Key="FinderSidebarBlueIconBrush" Color="#62AEFF"/>
+  <SolidColorBrush x:Key="FinderTitleBarDarkBrush" Color="#0F0F0F"/>
 </ResourceDictionary>

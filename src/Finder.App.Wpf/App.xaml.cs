@@ -14,7 +14,9 @@ public partial class App : Application
     {
         Options = AppOptions.Parse(e.Args);
         Settings = AppSettings.Load();
-        if (Options.SidebarAccent) Settings.SidebarAccent = true;
+        if (Options.SidebarAccent) Settings.SidebarStyle = "gray-blue";
+        if (Options.SidebarStyle is { } sidebar) Settings.SidebarStyle = sidebar;
+        if (Options.TabStyle is { } tabs) Settings.TabStyle = tabs;
         Tags = AppSettings.LoadTags();
         foreach (var (path, tag) in Options.Tags) Tags.Toggle(System.IO.Path.GetFullPath(path, System.IO.Path.GetFullPath(Options.StartPath ?? ".")), tag);
         Tags.Changed += (_, _) => AppSettings.SaveTags(Tags);
@@ -38,14 +40,27 @@ public partial class App : Application
         var merged = Current.Resources.MergedDictionaries;
         merged.Clear();
         merged.Add(dictionary);
-        ApplySidebarAccent();
+        ApplyAppearance();
     }
 
-    /// <summary>Farba výberu v ľavom paneli: sivá (predvolená) alebo modrá ako výber v stĺpcoch.</summary>
-    public static void ApplySidebarAccent()
+    /// <summary>
+    /// Voliteľný vzhľad: ľavý panel (sivý / sivý s modrým výberom / modrý s tmavšími modrými ikonami a výberom)
+    /// a pruh kariet (tmavší). Kľúče sa nastavia nad slovníkom témy, takže fungujú vo svetlej aj tmavej.
+    /// </summary>
+    public static void ApplyAppearance()
     {
-        var key = Settings.SidebarAccent ? "FinderSelectionActiveBrush" : "FinderSelectionInactiveBrush";
-        Current.Resources["FinderSidebarSelectionBrush"] = Current.Resources.MergedDictionaries[0][key];
+        var theme = Current.Resources.MergedDictionaries[0];
+        var sidebar = Settings.EffectiveSidebarStyle;
+        Current.Resources["FinderSidebarPanelBrush"] = theme[sidebar == "blue" ? "FinderSidebarBlueBrush" : "FinderSidebarBrush"];
+        Current.Resources["FinderSidebarSelectionBrush"] = theme[sidebar switch
+        {
+            "blue" => "FinderSidebarBlueSelectionBrush",
+            "gray-blue" => "FinderSelectionActiveBrush",
+            _ => "FinderSelectionInactiveBrush",
+        }];
+        Current.Resources["FinderSidebarIconBrush"] = theme[sidebar == "blue" ? "FinderSidebarBlueIconBrush" : "FinderAccentBrush"];
+        var tabs = Settings.EffectiveTabStyle;
+        Current.Resources["FinderTabBarBrush"] = theme[tabs is "dark" or "both" ? "FinderTitleBarDarkBrush" : "FinderTitleBarBrush"];
     }
 
     private static bool IsSystemDark()

@@ -7,8 +7,17 @@ namespace FinderApp;
 /// <summary>Nastavenia a štítky v %LOCALAPPDATA%\FinderForWindows (JSON). V režime screenshotu sa nič neukladá.</summary>
 public sealed class AppSettings
 {
-    /// <summary>Výber v ľavom paneli modrou (ako výber v stĺpcoch) namiesto sivej.</summary>
+    /// <summary>Starší prepínač (modrý výber v paneli); nahradený <see cref="SidebarStyle"/>.</summary>
     public bool SidebarAccent { get; set; }
+
+    /// <summary>Vzhľad ľavého panela: "gray" (sivý panel, sivý výber), "gray-blue" (sivý panel, modrý výber), "blue" (modrý panel).</summary>
+    public string? SidebarStyle { get; set; }
+
+    /// <summary>Vzhľad kariet: "plain", "dark" (tmavší pruh kariet), "accent" (modrý pásik na aktívnej karte), "both".</summary>
+    public string? TabStyle { get; set; }
+
+    public string EffectiveSidebarStyle => SidebarStyle ?? (SidebarAccent ? "gray-blue" : "gray");
+    public string EffectiveTabStyle => TabStyle ?? "plain";
 
     /// <summary>Zbalené sekcie ľavého panela (Obľúbené, Cloud, Miesta, Štítky).</summary>
     public List<string> CollapsedSections { get; set; } = new();

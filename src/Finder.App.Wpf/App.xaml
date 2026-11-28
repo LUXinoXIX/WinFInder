@@ -284,6 +284,13 @@
       </Setter>
     </Style>
 
+    <!-- Oddeľovač skupiny pri zoradení podľa dátumu (Dnes, Včera, …) -->
+    <DataTemplate x:Key="DateGroupHeader">
+      <Border Margin="12,10,10,3" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource FinderBorderBrush}" Padding="4,0,0,4">
+        <TextBlock Text="{Binding Name}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+      </Border>
+    </DataTemplate>
+
     <Style x:Key="PathButton" TargetType="Button" BasedOn="{StaticResource FlatButton}">
       <Setter Property="Height" Value="26"/>
       <Setter Property="MinWidth" Value="0"/>

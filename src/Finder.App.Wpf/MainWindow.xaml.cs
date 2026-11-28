@@ -80,6 +80,7 @@ public partial class MainWindow : Window
             OnAddressToggleClick(AddressToggle, new RoutedEventArgs());
         }
 
+        if (options.SortByDate) ApplySort(SortField.Modified, descending: true);
         BuildSidebar();
         // „Nový ›" číta registre; pripraviť vopred, aby sa kontextové menu otvorilo hneď.
         _ = ShellThread.Default.RunAsync(() => ShellNew.GetItems().Count);
@@ -192,7 +193,11 @@ public partial class MainWindow : Window
         while (same < _vms.Count && same < columns.Count && ReferenceEquals(_vms[same].Column, columns[same])) same++;
         while (_vms.Count > same) _vms.RemoveAt(_vms.Count - 1);
         for (var i = same; i < columns.Count; i++) _vms.Add(new ColumnVM(columns[i], i, WidthFor(i)));
-        foreach (var vm in _vms) ApplySelection(vm);
+        foreach (var vm in _vms)
+        {
+            if (vm.List is { } list) DateGrouping.SetItems(list, vm.Items, GroupByDate, _sortDescending);
+            ApplySelection(vm);
+        }
     }
 
     private void ApplySelection(ColumnVM vm)
@@ -354,6 +359,7 @@ public partial class MainWindow : Window
     {
         if (sender is not ListBox { Tag: ColumnVM vm } list) return;
         vm.List = list;
+        DateGrouping.SetItems(list, vm.Items, GroupByDate, _sortDescending);
         ApplySelection(vm);
         if (vm.Index == _activeIndex && _vms.Count > 0 && list.IsKeyboardFocusWithin == false && IsActive)
             FocusColumn(vm.Index);
@@ -702,7 +708,7 @@ public partial class MainWindow : Window
             Margin = new Thickness(indent ? 18 : 0, 0, 10, 0),
             VerticalAlignment = VerticalAlignment.Center,
         };
-        icon.SetResourceReference(TextBlock.ForegroundProperty, "FinderAccentBrush");
+        icon.SetResourceReference(TextBlock.ForegroundProperty, "FinderSidebarIconBrush");
 
         var content = new StackPanel { Orientation = Orientation.Horizontal };
         content.Children.Add(icon);
@@ -786,15 +792,19 @@ public partial class MainWindow : Window
         if (best is not null) best.Tag = "active";
     }
 
-    /// <summary>Pravý klik na ľavý panel: farba výberu (sivá / modrá) a zobrazenie zbalených sekcií.</summary>
+    /// <summary>Pravý klik na ľavý panel: vzhľad panela a zobrazenie zbalených sekcií.</summary>
     private void OnSidebarContextMenuOpening(object sender, ContextMenuEventArgs e)
     {
         var menu = new ContextMenu();
-        var header = Item("Farba výberu v paneli", null, null);
+        var header = Item("Vzhľad panela", null, null);
         header.IsEnabled = false;
         menu.Items.Add(header);
-        menu.Items.Add(Item("Sivá", null, () => SetSidebarAccent(false), App.Settings.SidebarAccent ? null : ""));
-        menu.Items.Add(Item("Modrá", null, () => SetSidebarAccent(true), App.Settings.SidebarAccent ? "" : null));
+        var current = App.Settings.EffectiveSidebarStyle;
+        void Add(string title, string style) =>
+            menu.Items.Add(Item(title, null, () => SetAppearance(sidebar: style), current == style ? "\uE73E" : null));
+        Add("Sivý panel, sivý výber", "gray");
+        Add("Sivý panel, modrý výber", "gray-blue");
+        Add("Modrý panel", "blue");
         if (App.Settings.CollapsedSections.Count > 0)
         {
             menu.Items.Add(new Separator());
@@ -803,16 +813,37 @@ public partial class MainWindow : Window
                 App.Settings.CollapsedSections.Clear();
                 App.Settings.Save();
                 BuildSidebar();
-            }, ""));
+            }, "\uE70D"));
         }
         ((FrameworkElement)sender).ContextMenu = menu;
     }
 
-    private static void SetSidebarAccent(bool accent)
+    /// <summary>Pravý klik na pruh kariet: vzhľad kariet.</summary>
+    private void OnTabBarContextMenuOpening(object sender, ContextMenuEventArgs e)
     {
-        App.Settings.SidebarAccent = accent;
+        var menu = new ContextMenu();
+        var header = Item("Vzhľad kariet", null, null);
+        header.IsEnabled = false;
+        menu.Items.Add(header);
+        var current = App.Settings.EffectiveTabStyle;
+        void Add(string title, string style) =>
+            menu.Items.Add(Item(title, null, () => SetAppearance(tabs: style), current == style ? "\uE73E" : null));
+        Add("Bez zvýraznenia", "plain");
+        Add("Tmavší pruh kariet", "dark");
+        Add("Modrý pásik na aktívnej karte", "accent");
+        Add("Oboje", "both");
+        menu.Items.Add(new Separator());
+        menu.Items.Add(Item("Nová karta", "Ctrl+T", () => NewTab(_nav.CurrentPath, _nav.RootPath), "\uE710"));
+        ((FrameworkElement)sender).ContextMenu = menu;
+    }
+
+    private void SetAppearance(string? sidebar = null, string? tabs = null)
+    {
+        if (sidebar is not null) App.Settings.SidebarStyle = sidebar;
+        if (tabs is not null) App.Settings.TabStyle = tabs;
         App.Settings.Save();
-        App.ApplySidebarAccent();
+        App.ApplyAppearance();
+        UpdateTabStrip();
     }
 
     // ---------------------------------------------------------------- miesta (ikona v adresnom riadku)
