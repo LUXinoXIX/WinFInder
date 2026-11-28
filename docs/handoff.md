@@ -375,3 +375,10 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - Jedna inštancia (`SingleInstance.cs`, mutex + pomenovaná rúra): ďalšie spustenie otvorí novú kartu v bežiacom okne. Argumenty ako explorer.exe (`<priečinok>`, `/select,<súbor>`, `::{CLSID}`) parsuje `LaunchRequest` (+ testy).
 - Obmedzenia: „Zobraziť v priečinku" z prehliadačov a iných programov (SHOpenFolderAndSelectItems) a priečinky otvorené explicitným slovesom „open" ide stále do Prieskumníka; zachytiť by sa dali len hookom, čo nerobíme. Dvojklik na priečinok vnútri okna Prieskumníka otvorí Finder.
 - Neoverené na Windows: Win+E, plocha, Spustiť (Win+R).
+
+### 8.10 Ťahanie a Späť (28. 11. 2026)
+- Pustenie súborov (z Findra aj z Prieskumníka / plochy) na priečinok v stĺpci, na stĺpec, do zoznamu a ikon (`MainWindow.FileOps.cs`). Pravidlá v `Finder.Core/Operations/DropRules.cs` (+ testy): rovnaký disk / share = presun, iný = kópia, Ctrl kópia, Shift presun, Alt alebo Ctrl+Shift odkaz; nie do seba ani do podpriečinka, nie do virtuálnych miest, Koša a ZIP. Cieľ sa zvýrazní rámikom; podržanie nad priečinkom 0,8 s ho otvorí (spring-loaded ako vo Finderi).
+- **Späť (Ctrl+Z, aj „Späť: …" v menu prázdneho miesta)**: presun, kópia, vloženie, duplikát, odkaz, nový priečinok / súbor, premenovanie, zmazanie do Koša. Zásobník 50 krokov len v relácii (`UndoStack`). Zmazanie sa vracia nájdením položky v `$Recycle.Bin\<SID>` podľa súboru `$I…` (`RecycleInfo`, + testy) a slovesom „undelete". Sieťové disky Kôš nemajú → zmazanie tam vrátiť nejde.
+- Kópia s novým názvom („X (2)") sa pre Späť zistí porovnaním obsahu cieľa pred a po.
+- Zatiaľ: výber jednej položky (viac položiek naraz = ďalší krok), Opakovať (Ctrl+Y) nie je.
+- Neoverené na Windows: všetko ťahanie (CI to nevie nasimulovať).

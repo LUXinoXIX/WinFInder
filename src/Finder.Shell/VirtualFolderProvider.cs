@@ -330,6 +330,40 @@ public sealed class VirtualFolderProvider : IFolderProvider
                 }, CancellationToken.None);
         });
 
+    /// <summary>
+    /// Fyzická položka Koša („…\$Recycle.Bin\SID\$R…") pre pôvodnú cestu, najnovšia zmazaná. Číta súbory „$I…"
+    /// v Koši aktuálneho používateľa na disku pôvodnej cesty. Null, ak tam nie je (sieť nemá Kôš).
+    /// </summary>
+    public static string? FindRecycled(string originalPath)
+    {
+        try
+        {
+            var root = Path.GetPathRoot(originalPath);
+            var sid = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value;
+            if (string.IsNullOrEmpty(root) || sid is null || root.StartsWith(@"\\", StringComparison.Ordinal)) return null;
+            var bin = Path.Combine(root, "$Recycle.Bin", sid);
+            if (!Directory.Exists(bin)) return null;
+            string? best = null;
+            var bestTime = DateTimeOffset.MinValue;
+            foreach (var info in Directory.EnumerateFiles(bin, "$I*"))
+            {
+                if (Finder.Core.Operations.RecycleInfo.Parse(File.ReadAllBytes(info)) is not { } parsed) continue;
+                if (!string.Equals(parsed.OriginalPath.TrimEnd('\\'), originalPath.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) continue;
+                var data = Path.Combine(bin, Finder.Core.Operations.RecycleInfo.DataFileName(Path.GetFileName(info)));
+                if (parsed.Deleted > bestTime && Path.Exists(data))
+                {
+                    best = data;
+                    bestTime = parsed.Deleted;
+                }
+            }
+            return best;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Je cesta položkou Koša (fyzický súbor v $Recycle.Bin)?</summary>
     public static bool IsInRecycleBin(string path) =>
         path.Length > 3 && path.AsSpan(2).StartsWith(@"\$Recycle.Bin\", StringComparison.OrdinalIgnoreCase);

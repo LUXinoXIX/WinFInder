@@ -63,6 +63,7 @@ public partial class MainWindow : Window
         if (App.Options.Favorites.Count > 0)
             App.Settings.Favorites = DefaultFavorites().Concat(App.Options.Favorites.Select(f => Path.GetFullPath(f, Path.GetFullPath(App.Options.StartPath ?? ".")))).ToList();
         InitItemDrag();
+        InitDropTargets();
         PreviewKeyDown += OnWindowPreviewKeyDown;
     }
 

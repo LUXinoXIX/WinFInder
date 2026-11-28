@@ -112,7 +112,10 @@ public partial class MainWindow
                 if (ActiveFolder is { } folder) _ = PasteAsync(folder);
                 return true;
             case Key.D when ctrl:
-                if (item is not null) _ = RunShellAsync(() => ShellOperations.DuplicateAsync(Hwnd, item.FullPath));
+                if (item is not null) _ = DuplicateAsync(item);
+                return true;
+            case Key.Z when ctrl:
+                _ = UndoAsync();
                 return true;
             case Key.N when ctrl && shift:
                 if (NewItemFolder is { } parent) _ = NewFolderAsync(parent);
@@ -269,9 +272,9 @@ public partial class MainWindow
         menu.Items.Add(new Separator());
 
         menu.Items.Add(Item("Informácie", "Alt+Enter", () => ShellOperations.ShowProperties(Hwnd, item.FullPath), ""));
-        menu.Items.Add(Item("Duplikovať", "Ctrl+D", () => _ = RunShellAsync(() => ShellOperations.DuplicateAsync(Hwnd, item.FullPath)), ""));
+        menu.Items.Add(Item("Duplikovať", "Ctrl+D", () => _ = DuplicateAsync(item), ""));
         menu.Items.Add(Item("Komprimovať do ZIP", null, () => _ = CompressAsync(item), ""));
-        menu.Items.Add(Item("Vytvoriť odkaz", null, () => _ = RunShellAsync(async () =>
+        menu.Items.Add(Item("Vytvoriť odkaz", null, () => _ = RecordCreatedAsync(Path.GetDirectoryName(item.FullPath)!, "Vytvoriť odkaz", async () =>
         {
             await ShellOperations.CreateShortcutAsync(item.FullPath);
             return true;
@@ -306,7 +309,8 @@ public partial class MainWindow
         paste.IsEnabled = ClipboardHasFiles();
         menu.Items.Add(paste);
         menu.Items.Add(new Separator());
-        menu.Items.Add(Item("Obnoviť", "F5", () => _ = RunAsync(() => _nav.RefreshAsync()), ""));
+        AddUndoItem(menu);
+        menu.Items.Add(Item("Obnoviť", "F5", RefreshAll, ""));
         menu.Items.Add(Item("Kopírovať ako cestu", null, () => Clipboard.SetText($"\"{folder}\""), ""));
         menu.Items.Add(Item("Informácie o priečinku", null, () => ShellOperations.ShowProperties(Hwnd, folder), ""));
         return menu;
@@ -406,7 +410,8 @@ public partial class MainWindow
         var files = Clipboard.GetFileDropList().Cast<string>().ToList();
         var move = Clipboard.GetData("Preferred DropEffect") is MemoryStream effect && effect.Length >= 4
                    && (BitConverter.ToInt32(effect.ToArray(), 0) & 2) != 0;
-        await RunShellAsync(() => move ? ShellOperations.MoveAsync(Hwnd, files, folder) : ShellOperations.CopyAsync(Hwnd, files, folder));
+        if (move) await MoveIntoAsync(files, folder);
+        else await CopyIntoAsync(files, folder);
         if (move) Clipboard.Clear();
     }
 
@@ -421,6 +426,7 @@ public partial class MainWindow
         await RunShellAsync(() => ShellOperations.DeleteAsync(Hwnd, new[] { item.FullPath }));
         if (!Path.Exists(item.FullPath))
         {
+            RecordRecycled(item.FullPath);
             App.Tags.Remove(item.FullPath);
             if (_searchActive) _searchResults.Remove(item);
         }
@@ -465,7 +471,7 @@ public partial class MainWindow
     {
         if (InArchive(folder, isFolder: true)) return;
         var name = ShellNew.UniqueName(folder, "Nový priečinok", "");
-        await RunShellAsync(() => ShellOperations.NewFolderAsync(Hwnd, folder, name));
+        await RecordCreatedAsync(folder, "Nový priečinok", () => ShellOperations.NewFolderAsync(Hwnd, folder, name));
         await SelectByNameAsync(folder, name, rename: true);
     }
 
@@ -510,7 +516,9 @@ public partial class MainWindow
         {
             ShowError(ex.Message);
         }
-        if (name is not null) await SelectByNameAsync(folder, name, rename: true);
+        if (name is null) return;
+        _undo.Push(new Finder.Core.Operations.Created(new[] { Path.Combine(folder, name) }, "Nový súbor"));
+        await SelectByNameAsync(folder, name, rename: true);
     }
 
     // ---------------------------------------------------------------- štítky
@@ -578,6 +586,9 @@ public partial class MainWindow
         }
         await RunAsync(() => _nav.RefreshAsync());
     }
+
+    private Task DuplicateAsync(FileSystemItem item) =>
+        RecordCreatedAsync(Path.GetDirectoryName(item.FullPath)!, "Duplikovať", () => ShellOperations.DuplicateAsync(Hwnd, item.FullPath));
 
     private static bool IsZip(FileSystemItem item) =>
         !item.IsDirectory && Path.GetExtension(item.Name).Equals(".zip", StringComparison.OrdinalIgnoreCase) && File.Exists(item.FullPath);

@@ -1,0 +1,278 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Finder.Core.Models;
+using Finder.Core.Operations;
+using Finder.Shell;
+
+namespace FinderApp;
+
+/// <summary>
+/// Operácie so súbormi so Späť (Ctrl+Z) a pustenie súborov na priečinok / stĺpec (ako vo Finderi):
+/// na tom istom disku presun, inak kópia; Ctrl kópia, Shift presun, Alt odkaz. Podržanie nad priečinkom ho otvorí.
+/// Všetko ide cez IFileOperation (ShellOperations); Späť je vlastný zásobník tejto relácie.
+/// </summary>
+public partial class MainWindow
+{
+    private readonly UndoStack _undo = new();
+    private FrameworkElement? _dropHighlight;
+    private DropHighlightAdorner? _dropAdorner;
+    private DispatcherTimer? _springTimer;
+    private ListBoxItem? _springRow;
+
+    // ---------------------------------------------------------------- operácie so záznamom pre Späť
+
+    private static Task<HashSet<string>> NamesAsync(string folder) => Task.Run(() =>
+    {
+        try
+        {
+            return new HashSet<string>(Directory.EnumerateFileSystemEntries(folder).Select(p => Path.GetFileName(p)!),
+                StringComparer.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        }
+    });
+
+    /// <summary>Spustí operáciu, ktorá v <paramref name="folder"/> vytvorí položky, a zapíše ich pre Späť.</summary>
+    private async Task RecordCreatedAsync(string folder, string verb, Func<Task<bool>> operation)
+    {
+        var before = await NamesAsync(folder);
+        await RunShellAsync(operation);
+        var after = await NamesAsync(folder);
+        _undo.Push(new Created(UndoStack.Added(folder, before, after), verb));
+    }
+
+    private Task CopyIntoAsync(IReadOnlyList<string> paths, string folder) =>
+        RecordCreatedAsync(folder, "Kopírovať", () => ShellOperations.CopyAsync(Hwnd, paths, folder));
+
+    private async Task MoveIntoAsync(IReadOnlyList<string> paths, string folder)
+    {
+        await RunShellAsync(() => ShellOperations.MoveAsync(Hwnd, paths, folder));
+        var moved = await Task.Run(() => paths
+            .Select(p => (From: p, To: Path.Combine(folder, Path.GetFileName(p.TrimEnd('\\')))))
+            .Where(m => !Path.Exists(m.From) && Path.Exists(m.To))
+            .ToList());
+        foreach (var (from, to) in moved) App.Tags.Move(from, to);
+        _undo.Push(new Moved(moved));
+    }
+
+    private async Task LinkIntoAsync(IReadOnlyList<string> paths, string folder)
+    {
+        var created = new List<string>();
+        await RunShellAsync(async () =>
+        {
+            foreach (var path in paths) created.Add(await ShellOperations.CreateShortcutAsync(path, folder));
+            return true;
+        });
+        _undo.Push(new Created(created, "Vytvoriť odkaz"));
+    }
+
+    private void RecordRenamed(string from, string to) => _undo.Push(new Renamed(from, to));
+
+    private void RecordRecycled(string path)
+    {
+        if (!Path.Exists(path) && !path.StartsWith(@"\\", StringComparison.Ordinal)) _undo.Push(new Recycled(new[] { path }));
+    }
+
+    /// <summary>Ctrl+Z: vráti poslednú operáciu.</summary>
+    private async Task UndoAsync()
+    {
+        if (_undo.Pop() is not { } change) return;
+        try
+        {
+            switch (UndoStack.Inverse(change))
+            {
+                case Moved back:
+                    var items = back.Items.Where(i => Path.Exists(i.From))
+                        .Select(i => (i.From, Path.GetDirectoryName(i.To)!, Path.GetFileName(i.To))).ToList();
+                    if (items.Count > 0) await RunShellAsync(() => ShellOperations.MoveAsAsync(Hwnd, items));
+                    foreach (var i in back.Items) App.Tags.Move(i.From, i.To);
+                    break;
+                case Renamed back when Path.Exists(back.From):
+                    await RunShellAsync(() => ShellOperations.RenameAsync(Hwnd, back.From, Path.GetFileName(back.To)));
+                    App.Tags.Move(back.From, back.To);
+                    break;
+                case Recycled remove:
+                    var existing = remove.OriginalPaths.Where(Path.Exists).ToList();
+                    if (existing.Count > 0) await RunShellAsync(() => ShellOperations.DeleteAsync(Hwnd, existing));
+                    break;
+                case Created restore:
+                    var physical = await Task.Run(() => restore.Paths.Select(VirtualFolderProvider.FindRecycled).OfType<string>().ToList());
+                    if (physical.Count == 0)
+                    {
+                        ShowError("Položku sa v Koši nepodarilo nájsť, takže sa nedá vrátiť.");
+                        break;
+                    }
+                    await VirtualFolderProvider.RecycleBinVerbAsync(Hwnd, physical, "undelete");
+                    await RunAsync(() => _nav.RefreshAsync());
+                    break;
+            }
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or IOException or UnauthorizedAccessException)
+        {
+            ShowError(ex.Message);
+        }
+    }
+
+    /// <summary>„Späť: …" do kontextového menu (prázdne miesto), ak je čo vrátiť.</summary>
+    private void AddUndoItem(ContextMenu menu)
+    {
+        if (_undo.Peek is not { } last) return;
+        menu.Items.Add(Item($"Späť: {last.Title}", "Ctrl+Z", () => _ = UndoAsync(), ""));
+    }
+
+    // ---------------------------------------------------------------- pustenie súborov (drop)
+
+    private void InitDropTargets()
+    {
+        foreach (var target in new UIElement[] { ColumnsScroll, DetailsList, IconsList })
+        {
+            target.AllowDrop = true;
+            target.DragOver += OnItemsDragOver;
+            target.DragLeave += (_, _) => ClearDropState();
+            target.Drop += OnItemsDrop;
+        }
+    }
+
+    /// <summary>Kam by sa pustilo: priečinok pod myšou (riadok), inak priečinok stĺpca / zobrazenia. Prvok na zvýraznenie.</summary>
+    private (string Folder, FrameworkElement Highlight, ListBoxItem? FolderRow)? DropTargetUnder(object source)
+    {
+        ListBoxItem? row = null;
+        for (var node = source as DependencyObject; node is not null; node = node is Visual ? VisualTreeHelper.GetParent(node) : LogicalTreeHelper.GetParent(node))
+        {
+            if (node is ListBoxItem { DataContext: FileSystemItem item } r && row is null)
+            {
+                row = r;
+                if (item.IsDirectory) return (item.FullPath, r, r);
+            }
+            if (node is ListBox { Tag: ColumnVM vm } columnList) return (vm.Column.Path, columnList, null);
+            if (ReferenceEquals(node, DetailsList) || ReferenceEquals(node, IconsList))
+            {
+                if (_viewColumn < _nav.Columns.Count) return (_nav.Columns[_viewColumn].Path, (FrameworkElement)node, null);
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private static IReadOnlyList<string>? DroppedFiles(IDataObject data) =>
+        data.GetDataPresent(DataFormats.FileDrop) && data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } files ? files : null;
+
+    private DropAction DropActionFor(DragEventArgs e, string folder, IReadOnlyList<string> files)
+    {
+        if (ReadOnlyPlace(folder, isFolder: true) is not null || InArchive(folder, isFolder: true, quiet: true)) return DropAction.None;
+        var keys = e.KeyStates;
+        var action = DropRules.Decide(files, folder, (keys & DragDropKeyStates.ControlKey) != 0,
+            (keys & DragDropKeyStates.ShiftKey) != 0, (keys & DragDropKeyStates.AltKey) != 0);
+        // Zdroj (napr. iný program) nemusí dovoliť presun: potom kópia.
+        if (action == DropAction.Move && (e.AllowedEffects & DragDropEffects.Move) == 0) action = DropAction.Copy;
+        if (action == DropAction.Copy && (e.AllowedEffects & DragDropEffects.Copy) == 0) action = DropAction.None;
+        return action;
+    }
+
+    private void OnItemsDragOver(object sender, DragEventArgs e)
+    {
+        e.Handled = true;
+        e.Effects = DragDropEffects.None;
+        if (DroppedFiles(e.Data) is not { } files || DropTargetUnder(e.OriginalSource) is not { } target)
+        {
+            ClearDropState();
+            return;
+        }
+        var action = DropActionFor(e, target.Folder, files);
+        e.Effects = action switch
+        {
+            DropAction.Move => DragDropEffects.Move,
+            DropAction.Copy => DragDropEffects.Copy,
+            DropAction.Link => DragDropEffects.Link,
+            _ => DragDropEffects.None,
+        };
+        SetDropHighlight(action == DropAction.None ? null : target.Highlight);
+        SpringLoad(target.FolderRow);
+    }
+
+    private async void OnItemsDrop(object sender, DragEventArgs e)
+    {
+        e.Handled = true;
+        ClearDropState();
+        if (DroppedFiles(e.Data) is not { } files || DropTargetUnder(e.OriginalSource) is not { } target) return;
+        var action = DropActionFor(e, target.Folder, files);
+        switch (action)
+        {
+            case DropAction.Move: await MoveIntoAsync(files, target.Folder); break;
+            case DropAction.Copy: await CopyIntoAsync(files, target.Folder); break;
+            case DropAction.Link: await LinkIntoAsync(files, target.Folder); break;
+        }
+    }
+
+    private void SetDropHighlight(FrameworkElement? element)
+    {
+        if (ReferenceEquals(element, _dropHighlight)) return;
+        if (_dropAdorner is not null && _dropHighlight is not null)
+            AdornerLayer.GetAdornerLayer(_dropHighlight)?.Remove(_dropAdorner);
+        _dropAdorner = null;
+        _dropHighlight = element;
+        if (element is null || AdornerLayer.GetAdornerLayer(element) is not { } layer) return;
+        _dropAdorner = new DropHighlightAdorner(element, (Brush)FindResource("FinderAccentBrush"));
+        layer.Add(_dropAdorner);
+    }
+
+    /// <summary>Ako „spring-loaded folders" vo Finderi: podržanie nad priečinkom počas ťahania ho otvorí v ďalšom stĺpci.</summary>
+    private void SpringLoad(ListBoxItem? row)
+    {
+        if (ReferenceEquals(row, _springRow)) return;
+        _springRow = row;
+        _springTimer ??= CreateSpringTimer();
+        _springTimer.Stop();
+        if (row is not null && _view == ViewMode.Columns) _springTimer.Start();
+    }
+
+    private DispatcherTimer CreateSpringTimer()
+    {
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(800) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            if (_springRow is not { DataContext: FileSystemItem item } row) return;
+            if (ItemsControl.ItemsControlFromItemContainer(row) is ListBox { Tag: ColumnVM vm })
+                _ = RunAsync(() => _nav.SelectAsync(vm.Index, item));
+        };
+        return timer;
+    }
+
+    private void ClearDropState()
+    {
+        SetDropHighlight(null);
+        SpringLoad(null);
+    }
+
+    /// <summary>Zvýraznenie cieľa pustenia: zaoblený rámik vo farbe zvýraznenia.</summary>
+    private sealed class DropHighlightAdorner : Adorner
+    {
+        private readonly Pen _pen;
+        private readonly Brush _fill;
+
+        public DropHighlightAdorner(UIElement adorned, Brush accent) : base(adorned)
+        {
+            IsHitTestVisible = false;
+            _pen = new Pen(accent, 2);
+            _pen.Freeze();
+            var fill = accent.Clone();
+            fill.Opacity = 0.12;
+            fill.Freeze();
+            _fill = fill;
+        }
+
+        protected override void OnRender(DrawingContext drawing)
+        {
+            var size = AdornedElement.RenderSize;
+            drawing.DrawRoundedRectangle(_fill, _pen, new Rect(1, 1, Math.Max(0, size.Width - 2), Math.Max(0, size.Height - 2)), 5, 5);
+        }
+    }
+}
