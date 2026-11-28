@@ -118,7 +118,7 @@ public partial class MainWindow
                 SetClipboard(SelectedItems, cut: true);
                 return true;
             case Key.V when ctrl:
-                if (ActiveFolder is { } folder) _ = PasteAsync(folder);
+                if (PasteTarget is { } folder) _ = PasteAsync(folder);
                 return true;
             case Key.D when ctrl:
                 if (item is not null) _ = DuplicateAsync(item);
@@ -458,6 +458,31 @@ public partial class MainWindow
         data.SetFileDropList(new StringCollection { item.FullPath });
         data.SetData("Preferred DropEffect", new MemoryStream(BitConverter.GetBytes(cut ? 2 : 5)));
         Clipboard.SetDataObject(data, copy: true);
+    }
+
+    /// <summary>
+    /// Kam vloží Ctrl+V: stojím na priečinku → do neho; na súbore → vedľa neho. Pri výbere viacerých položiek
+    /// a keď je v schránke práve vybraný priečinok (kópia sama do seba) → do zobrazeného priečinka.
+    /// </summary>
+    private string? PasteTarget
+    {
+        get
+        {
+            if (SelectedItems.Count > 1) return ActiveFolder;
+            if (ActiveItem is not { IsDirectory: true } folder) return ActiveFolder;
+            if (ClipboardHasFiles())
+            {
+                try
+                {
+                    if (Clipboard.GetFileDropList().Cast<string>().Any(p => SamePath(p, folder.FullPath)))
+                        return Path.GetDirectoryName(folder.FullPath.TrimEnd('\\')) ?? ActiveFolder;
+                }
+                catch (COMException)
+                {
+                }
+            }
+            return folder.FullPath;
+        }
     }
 
     private async Task PasteAsync(string folder)

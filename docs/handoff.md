@@ -449,3 +449,4 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - Odinštalovanie **vždy** vráti Prieskumníka (`--explorer-off` + záložné `reg delete` pre Win+E) a opýta sa, či ponechať nastavenia a štítky.
 - Nové prepínače aplikácie bez okna: `--explorer-on`, `--explorer-off`, `--write-restore-script <priečinok>` (`App.RunSetupCommand`).
 - Neoverené na Windows (inštalácia, odinštalovanie, Win+E po odinštalovaní).
+- **Oprava (28. 11. noc):** Ctrl+V pri vybranom priečinku vkladá **do neho** (`PasteTarget`); na súbore vedľa neho; pri výbere viacerých a pri vkladaní priečinka samého do seba do zobrazeného priečinka.
