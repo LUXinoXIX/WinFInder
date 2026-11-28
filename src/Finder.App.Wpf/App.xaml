@@ -258,5 +258,93 @@
       </Setter>
     </Style>
 
+    <!-- ============ Kontextové menu vo vzhľade Windows 11 (zaoblenie 8, tieň) ============ -->
+    <Style TargetType="ContextMenu">
+      <Setter Property="Foreground" Value="{DynamicResource FinderTextBrush}"/>
+      <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="HasDropShadow" Value="False"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ContextMenu">
+            <Border Margin="10,4,10,14" CornerRadius="8" Padding="4" MinWidth="260"
+                    Background="{DynamicResource FinderMenuBrush}" BorderThickness="1"
+                    BorderBrush="{DynamicResource FinderBorderBrush}">
+              <Border.Effect>
+                <DropShadowEffect BlurRadius="16" ShadowDepth="4" Direction="270" Opacity="0.22"/>
+              </Border.Effect>
+              <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style TargetType="Separator" x:Key="{x:Static MenuItem.SeparatorStyleKey}">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Separator">
+            <Border Height="1" Margin="-4,4" Background="{DynamicResource FinderBorderBrush}"/>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style TargetType="MenuItem">
+      <Setter Property="Foreground" Value="{DynamicResource FinderTextBrush}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="MenuItem">
+            <Grid>
+              <Border x:Name="Bd" Height="32" CornerRadius="4" Background="Transparent" Padding="10,0,8,0">
+                <DockPanel>
+                  <TextBlock x:Name="Arrow" DockPanel.Dock="Right" Text="&#xE76C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                             FontSize="10" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                  <TextBlock DockPanel.Dock="Right" Text="{TemplateBinding InputGestureText}" Margin="24,0,0,0"
+                             VerticalAlignment="Center" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+                  <ContentPresenter x:Name="IconHost" DockPanel.Dock="Left" Content="{TemplateBinding Icon}" Width="16"
+                                    Margin="0,0,12,0" VerticalAlignment="Center"/>
+                  <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center"/>
+                </DockPanel>
+              </Border>
+              <Popup x:Name="PART_Popup" Placement="Right" HorizontalOffset="-4" VerticalOffset="-6" AllowsTransparency="True"
+                     IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}" Focusable="False"
+                     PopupAnimation="Fade">
+                <Border Margin="10,4,10,14" CornerRadius="8" Padding="4" MinWidth="220"
+                        Background="{DynamicResource FinderMenuBrush}" BorderThickness="1"
+                        BorderBrush="{DynamicResource FinderBorderBrush}">
+                  <Border.Effect>
+                    <DropShadowEffect BlurRadius="16" ShadowDepth="4" Direction="270" Opacity="0.22"/>
+                  </Border.Effect>
+                  <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                </Border>
+              </Popup>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsHighlighted" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FinderHoverBrush}"/>
+              </Trigger>
+              <Trigger Property="Role" Value="SubmenuHeader">
+                <Setter TargetName="Arrow" Property="Visibility" Value="Visible"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.45"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Tlačidlo v hornom rade ikon kontextového menu (Vystrihnúť, Kopírovať…) -->
+    <Style x:Key="MenuIconButton" TargetType="Button" BasedOn="{StaticResource FlatButton}">
+      <Setter Property="Width" Value="40"/>
+      <Setter Property="Height" Value="36"/>
+      <Setter Property="MinWidth" Value="0"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+      <Setter Property="FontSize" Value="16"/>
+    </Style>
+
   </Application.Resources>
 </Application>

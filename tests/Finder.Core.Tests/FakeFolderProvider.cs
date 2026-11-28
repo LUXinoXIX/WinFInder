@@ -24,6 +24,17 @@ internal sealed class FakeFolderProvider : IFolderProvider
         return this;
     }
 
+    private readonly HashSet<string> _denied = new(StringComparer.OrdinalIgnoreCase);
+
+    public FakeFolderProvider AddItem(string folder, FileSystemItem item)
+    {
+        Ensure(folder).Add(item);
+        if (item.IsDirectory) Ensure(item.FullPath);
+        return this;
+    }
+
+    public void Deny(string path) => _denied.Add(path);
+
     /// <summary>Načítanie priečinka počká, kým test nezavolá <see cref="Release"/> (simulácia pomalého disku).</summary>
     public void Hold(string path) => _gates[path] = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -45,6 +56,7 @@ internal sealed class FakeFolderProvider : IFolderProvider
     {
         await Task.Yield();
         if (_gates.TryGetValue(path, out var gate)) await gate.Task;
+        if (_denied.Contains(path)) throw new UnauthorizedAccessException(path);
         if (!_tree.TryGetValue(path, out var list)) throw new DirectoryNotFoundException(path);
         foreach (var item in list)
         {

@@ -16,10 +16,11 @@ namespace Finder.Core.Navigation;
 public sealed class ColumnNavigator
 {
     private readonly IFolderProvider _provider;
-    private readonly IComparer<FileSystemItem> _comparer;
+    private IComparer<FileSystemItem> _comparer;
     private readonly List<Column> _columns = new();
     private readonly NavigationHistory _history = new();
     private CancellationTokenSource? _pending;
+    private int _running;
 
     public ColumnNavigator(IFolderProvider provider, IComparer<FileSystemItem>? comparer = null)
     {
@@ -28,6 +29,13 @@ public sealed class ColumnNavigator
     }
 
     public bool IncludeHidden { get; set; }
+
+    /// <summary>Zoradenie položiek vo všetkých stĺpcoch. Po zmene zavolať <see cref="RefreshAsync"/>.</summary>
+    public IComparer<FileSystemItem> Comparer
+    {
+        get => _comparer;
+        set => _comparer = value ?? ItemComparer.FoldersFirstByName;
+    }
     public IReadOnlyList<Column> Columns => _columns;
     public event EventHandler? Changed;
 
@@ -49,6 +57,9 @@ public sealed class ColumnNavigator
         }
     }
 
+    /// <summary>Práve beží načítavanie (výber, otvorenie, obnovenie).</summary>
+    public bool IsBusy => _running > 0;
+
     public bool CanGoBack => _history.CanGoBack;
     public bool CanGoForward => _history.CanGoForward;
     public bool CanGoUp => CurrentPath is not null && PathSegments.Parent(CurrentPath) is not null;
@@ -65,6 +76,19 @@ public sealed class ColumnNavigator
     /// Opätovný výber už vybraného priečinka ponechá jeho stĺpec, zruší v ňom výber a stĺpce za ním (šípka ←).
     /// </summary>
     public async Task SelectAsync(int columnIndex, FileSystemItem? item, CancellationToken cancellationToken = default)
+    {
+        _running++;
+        try
+        {
+            await SelectCoreAsync(columnIndex, item, cancellationToken);
+        }
+        finally
+        {
+            _running--;
+        }
+    }
+
+    private async Task SelectCoreAsync(int columnIndex, FileSystemItem? item, CancellationToken cancellationToken)
     {
         if (columnIndex < 0 || columnIndex >= _columns.Count)
             throw new ArgumentOutOfRangeException(nameof(columnIndex));
@@ -83,7 +107,19 @@ public sealed class ColumnNavigator
 
         Column? child = null;
         if (item is { IsDirectory: true })
-            child = await LoadColumnAsync(item.FullPath, token);
+        {
+            try
+            {
+                child = await LoadColumnAsync(item.FullPath, token);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+            {
+                // Ako Finder: priečinok ostane vybraný a vpravo je prázdny stĺpec so správou, nie dialóg.
+                child = new Column(item.FullPath, Array.Empty<FileSystemItem>(), ex is UnauthorizedAccessException
+                    ? "Nemáte povolenie na zobrazenie obsahu tohto priečinka."
+                    : ex.Message);
+            }
+        }
 
         // Kým sa načítavalo, mohla prísť novšia operácia alebo sa stĺpce zmenili.
         token.ThrowIfCancellationRequested();
@@ -128,13 +164,34 @@ public sealed class ColumnNavigator
     /// <summary>Znovu načíta aktuálny stav (napr. po prepnutí skrytých položiek). Výber sa zachová, ak položky ešte existujú.</summary>
     public async Task RefreshAsync(CancellationToken cancellationToken = default)
     {
+        _running++;
+        try
+        {
+            await RefreshCoreAsync(cancellationToken);
+        }
+        finally
+        {
+            _running--;
+        }
+    }
+
+    private async Task RefreshCoreAsync(CancellationToken cancellationToken)
+    {
         if (_columns.Count == 0) return;
         var token = BeginOperation(cancellationToken);
         var snapshot = _columns.ToList();
         var fresh = new List<Column>(snapshot.Count);
         foreach (var old in snapshot)
         {
-            var column = await LoadColumnAsync(old.Path, token);
+            Column column;
+            try
+            {
+                column = await LoadColumnAsync(old.Path, token);
+            }
+            catch (Exception ex) when (fresh.Count > 0 && ex is UnauthorizedAccessException or IOException)
+            {
+                column = new Column(old.Path, Array.Empty<FileSystemItem>(), ex.Message);
+            }
             if (old.Selected is { } selected)
                 column.Selected = column.Items.FirstOrDefault(x => NavigationHistory.Same(x.FullPath, selected.FullPath));
             fresh.Add(column);
@@ -147,6 +204,19 @@ public sealed class ColumnNavigator
     }
 
     private async Task OpenCoreAsync(string path, string? root, bool record, CancellationToken cancellationToken)
+    {
+        _running++;
+        try
+        {
+            await OpenInnerAsync(path, root, record, cancellationToken);
+        }
+        finally
+        {
+            _running--;
+        }
+    }
+
+    private async Task OpenInnerAsync(string path, string? root, bool record, CancellationToken cancellationToken)
     {
         var token = BeginOperation(cancellationToken);
         var segments = PathSegments.Split(path);

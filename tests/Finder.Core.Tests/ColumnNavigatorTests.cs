@@ -234,3 +234,38 @@ public class ColumnNavigatorTests
         Assert.Single(nav.Columns);
     }
 }
+
+public class ColumnNavigatorSortAndErrorTests
+{
+    [Fact]
+    public async Task Sorting_by_size_descending_keeps_folders_on_top()
+    {
+        var tree = new FakeFolderProvider();
+        tree.AddItem(@"C:\D", new("small.txt", @"C:\D\small.txt", false, 10, DateTimeOffset.UnixEpoch));
+        tree.AddItem(@"C:\D", new("big.txt", @"C:\D\big.txt", false, 1000, DateTimeOffset.UnixEpoch));
+        tree.AddItem(@"C:\D", new("Zeta", @"C:\D\Zeta", true, 0, DateTimeOffset.UnixEpoch));
+        var nav = new ColumnNavigator(tree);
+        await nav.OpenAsync(@"C:\D");
+
+        nav.Comparer = new ItemComparer(SortField.Size, descending: true);
+        await nav.RefreshAsync();
+
+        Assert.Equal(new[] { "Zeta", "big.txt", "small.txt" }, nav.Columns[0].Items.Select(i => i.Name));
+    }
+
+    [Fact]
+    public async Task Selecting_an_inaccessible_folder_shows_an_empty_column_with_an_error()
+    {
+        var tree = new FakeFolderProvider().Add(@"C:\D\Locked", true);
+        tree.Deny(@"C:\D\Locked");
+        var nav = new ColumnNavigator(tree);
+        await nav.OpenAsync(@"C:\D");
+
+        await nav.SelectAsync(0, nav.Columns[0].Items.Single());
+
+        Assert.Equal(2, nav.Columns.Count);
+        Assert.Empty(nav.Columns[1].Items);
+        Assert.NotNull(nav.Columns[1].Error);
+        Assert.Equal("Locked", nav.Columns[0].Selected?.Name);
+    }
+}

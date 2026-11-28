@@ -165,31 +165,6 @@ public static class ShellThumbnails
         return new ShellBitmap(info.Width, info.Height, pixels, Premultiplied: anyAlpha);
     }
 
-    private static Task<T> RunStaAsync<T>(Func<T> work, CancellationToken cancellationToken)
-    {
-        var tcs = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
-        if (cancellationToken.IsCancellationRequested)
-        {
-            tcs.SetCanceled(cancellationToken);
-            return tcs.Task;
-        }
-        var thread = new Thread(() =>
-        {
-            try
-            {
-                tcs.TrySetResult(work());
-            }
-            catch (Exception ex)
-            {
-                tcs.TrySetException(ex);
-            }
-        })
-        {
-            IsBackground = true,
-            Name = "ShellThumbnail",
-        };
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        return tcs.Task;
-    }
+    private static Task<T> RunStaAsync<T>(Func<T> work, CancellationToken cancellationToken) =>
+        ShellThread.Thumbnails.RunAsync(work, cancellationToken);
 }

@@ -1,0 +1,546 @@
+using System.Collections.Specialized;
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using Finder.Core.Models;
+using Finder.Core.Navigation;
+using Finder.Shell;
+using Path = System.IO.Path;
+
+namespace FinderApp;
+
+/// <summary>
+/// Akcie nad položkami: kontextové menu (dizajn 03-context-menu.png), klávesové skratky, schránka, Quick Look,
+/// Zoradiť, Zdieľať a živé obnovenie priečinkov. Operácie so súbormi idú cez Shell (IFileOperation).
+/// </summary>
+public partial class MainWindow
+{
+    private readonly ShellContextMenu _nativeMenu = new();
+    private readonly List<FileSystemWatcher> _watchers = new();
+    private QuickLookWindow? _quickLook;
+    private DispatcherTimerLite? _refreshTimer;
+    private SortField _sortField = SortField.Name;
+    private bool _sortDescending;
+
+    private IntPtr Hwnd => new WindowInteropHelper(this).Handle;
+
+    private void InitActions()
+    {
+        SourceInitialized += (_, _) => HwndSource.FromHwnd(Hwnd)?.AddHook(WndProc);
+        _refreshTimer = new DispatcherTimerLite(Dispatcher, TimeSpan.FromMilliseconds(400), OnWatchedFolderChanged);
+        Closed += (_, _) => DisposeWatchers();
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) =>
+        _nativeMenu.HandleWindowMessage(msg, wParam, lParam, ref handled);
+
+    // ---------------------------------------------------------------- výber, ku ktorému sa akcia vzťahuje
+
+    /// <summary>Položka vybraná v aktívnom stĺpci (alebo posledná vybraná).</summary>
+    private FileSystemItem? ActiveItem =>
+        _activeIndex >= 0 && _activeIndex < _vms.Count && _vms[_activeIndex].Column.Selected is { } selected
+            ? selected
+            : _nav.PreviewItem;
+
+    /// <summary>Priečinok aktívneho stĺpca (cieľ pre Vložiť a Nový priečinok).</summary>
+    private string? ActiveFolder =>
+        _activeIndex >= 0 && _activeIndex < _vms.Count ? _vms[_activeIndex].Column.Path : _nav.CurrentPath;
+
+    // ---------------------------------------------------------------- klávesnica
+
+    /// <summary>Skratky ako vo Finderi / Prieskumníkovi. Vracia true, ak sa kláves spracoval.</summary>
+    private bool HandleShortcut(KeyEventArgs e)
+    {
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
+        var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+        var alt = Keyboard.Modifiers.HasFlag(ModifierKeys.Alt);
+        var item = ActiveItem;
+
+        switch (key)
+        {
+            case Key.Space when !ctrl && !alt:
+                ToggleQuickLook();
+                return true;
+            case Key.Escape when _quickLook is not null:
+                _quickLook.Close();
+                return true;
+            case Key.Enter when alt:
+                if (item is not null) ShellOperations.ShowProperties(Hwnd, item.FullPath);
+                return true;
+            case Key.F10 when shift:
+            case Key.Apps:
+                if (item is not null) ShowNativeMenu(item, atMouse: false);
+                return true;
+            case Key.Delete:
+                if (item is not null) _ = DeleteAsync(item);
+                return true;
+            case Key.F2:
+                if (item is not null) Rename(item);
+                return true;
+            case Key.F5:
+                _ = RunAsync(() => _nav.RefreshAsync());
+                return true;
+            case Key.C when ctrl && shift:
+                if (item is not null) CopyAsPath(item);
+                return true;
+            case Key.C when ctrl:
+                if (item is not null) SetClipboard(item, cut: false);
+                return true;
+            case Key.X when ctrl:
+                if (item is not null) SetClipboard(item, cut: true);
+                return true;
+            case Key.V when ctrl:
+                if (ActiveFolder is { } folder) _ = PasteAsync(folder);
+                return true;
+            case Key.D when ctrl:
+                if (item is not null) _ = RunShellAsync(() => ShellOperations.DuplicateAsync(Hwnd, item.FullPath));
+                return true;
+            case Key.N when ctrl && shift:
+                if (ActiveFolder is { } parent) _ = RunShellAsync(() => ShellOperations.NewFolderAsync(Hwnd, parent, "Nový priečinok"));
+                return true;
+        }
+        return false;
+    }
+
+    // ---------------------------------------------------------------- Quick Look
+
+    private void OnQuickLookClick(object sender, RoutedEventArgs e) => ToggleQuickLook();
+
+    private void ToggleQuickLook()
+    {
+        if (_quickLook is not null)
+        {
+            _quickLook.Close();
+            return;
+        }
+        if (ActiveItem is not { } item) return;
+
+        _quickLook = new QuickLookWindow { Owner = this };
+        _quickLook.Closed += (_, _) =>
+        {
+            _quickLook = null;
+            FocusColumn(_activeIndex);
+        };
+        _quickLook.OpenRequested += (_, target) => OpenItem(target);
+        _quickLook.Show(item, Details(item));
+    }
+
+    /// <summary>Quick Look sleduje výber (šípky v stĺpcoch menia zobrazenú položku).</summary>
+    private void UpdateQuickLook()
+    {
+        if (_quickLook is not null && ActiveItem is { } item && !Equals(_quickLook.Item, item))
+            _quickLook.Show(item, Details(item));
+    }
+
+    private string Details(FileSystemItem item)
+    {
+        if (item.IsDirectory)
+        {
+            var column = _nav.Columns.FirstOrDefault(c => SamePath(c.Path, item.FullPath));
+            return column is null ? "Priečinok" : $"Priečinok · {ItemCount(column.Items.Count)}";
+        }
+        var type = ShellInfo.GetTypeName(item.FullPath, isDirectory: false) ?? FallbackTypeName(item.Name);
+        return $"{type} · {FormatSize(item.Size)} · Zmenené {FormatDate(item.Modified)}";
+    }
+
+    // ---------------------------------------------------------------- otvorenie
+
+    /// <summary>Otvorí položku: priečinok v okne, odkaz na priečinok tiež v okne (nie v Prieskumníkovi), súbor v aplikácii.</summary>
+    private async void OpenItem(FileSystemItem item)
+    {
+        if (item.IsDirectory)
+        {
+            Navigate(() => _nav.OpenAsync(item.FullPath));
+            return;
+        }
+        if (Path.GetExtension(item.Name).Equals(".lnk", StringComparison.OrdinalIgnoreCase)
+            && await ShellOperations.ResolveShortcutAsync(item.FullPath) is { } target && Directory.Exists(target))
+        {
+            Navigate(() => _nav.OpenAsync(target));
+            return;
+        }
+        OpenFile(item);
+    }
+
+    // ---------------------------------------------------------------- kontextové menu
+
+    /// <summary>Pravý klik vyberie položku pod myšou (ako Finder), aby sa menu vzťahovalo na ňu.</summary>
+    private void OnColumnRightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not ListBox { Tag: ColumnVM vm } list || e.OriginalSource is not DependencyObject source) return;
+        SetActiveColumn(vm.Index);
+        if (ItemsControl.ContainerFromElement(list, source) is ListBoxItem { DataContext: FileSystemItem item } row)
+        {
+            row.Focus();
+            if (!Equals(vm.Column.Selected, item)) list.SelectedItem = item;   // spustí SelectAsync
+        }
+    }
+
+    private void OnColumnContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        if (sender is not ListBox { Tag: ColumnVM vm } list) return;
+        var overItem = e.OriginalSource is DependencyObject source && ItemsControl.ContainerFromElement(list, source) is ListBoxItem;
+        var item = overItem || e.CursorLeft < 0 ? list.SelectedItem as FileSystemItem : null;
+        list.ContextMenu = item is null ? BuildBackgroundMenu(vm.Column.Path) : BuildItemMenu(item, vm.Column.Path);
+    }
+
+    private ContextMenu BuildItemMenu(FileSystemItem item, string folder)
+    {
+        var menu = new ContextMenu();
+        var canPaste = item.IsDirectory && ClipboardHasFiles();
+
+        // Horný rad ikon (bez popiskov, tooltip): Vystrihnúť, Kopírovať, [Vložiť], Premenovať, Zdieľať, Zmazať
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2, 2, 2, 4) };
+        row.Children.Add(IconButton(menu, "", "Vystrihnúť (Ctrl+X)", () => SetClipboard(item, cut: true)));
+        row.Children.Add(IconButton(menu, "", "Kopírovať (Ctrl+C)", () => SetClipboard(item, cut: false)));
+        if (canPaste) row.Children.Add(IconButton(menu, "", "Vložiť (Ctrl+V)", () => _ = PasteAsync(item.FullPath)));
+        row.Children.Add(IconButton(menu, "", "Premenovať (F2)", () => Rename(item)));
+        row.Children.Add(IconButton(menu, "", "Zdieľať", () => Share(item)));
+        row.Children.Add(IconButton(menu, "", "Zmazať (Delete)", () => _ = DeleteAsync(item)));
+        menu.Items.Add(row);
+        menu.Items.Add(new Separator());
+
+        menu.Items.Add(Item("Otvoriť", "Enter", () => OpenItem(item), ""));
+        if (!item.IsDirectory)
+        {
+            var openWith = Item("Otvoriť v aplikácii", null, null, "");
+            openWith.Items.Add(Item("Vybrať aplikáciu…", null, () => ShellOperations.ShowOpenWith(Hwnd, item.FullPath)));
+            menu.Items.Add(openWith);
+        }
+        menu.Items.Add(Item("Quick Look", "Medzerník", () =>
+        {
+            if (_quickLook is null) ToggleQuickLook();
+        }, ""));
+        menu.Items.Add(new Separator());
+
+        menu.Items.Add(Item("Informácie", "Alt+Enter", () => ShellOperations.ShowProperties(Hwnd, item.FullPath), ""));
+        menu.Items.Add(Item("Duplikovať", "Ctrl+D", () => _ = RunShellAsync(() => ShellOperations.DuplicateAsync(Hwnd, item.FullPath)), ""));
+        menu.Items.Add(Item("Komprimovať do ZIP", null, () => _ = CompressAsync(item), ""));
+        menu.Items.Add(Item("Vytvoriť odkaz", null, () => _ = RunShellAsync(async () =>
+        {
+            await ShellOperations.CreateShortcutAsync(item.FullPath);
+            return true;
+        }), ""));
+
+        var sendTo = Item("Odoslať na", null, null, "");
+        foreach (var target in ShellOperations.GetSendToTargets())
+            sendTo.Items.Add(Item(target.Name, null, () => _ = RunShellAsync(async () =>
+            {
+                await ShellOperations.SendToAsync(Hwnd, target.Path, new[] { item.FullPath });
+                return true;
+            })));
+        if (sendTo.Items.Count == 0) sendTo.IsEnabled = false;
+        menu.Items.Add(sendTo);
+        menu.Items.Add(new Separator());
+
+        menu.Items.Add(Item("Kopírovať ako cestu", "Ctrl+Shift+C", () => CopyAsPath(item), ""));
+        menu.Items.Add(Item("Zobraziť ďalšie možnosti", "Shift+F10", () => ShowNativeMenu(item, atMouse: true), ""));
+        return menu;
+    }
+
+    /// <summary>Pravý klik na prázdne miesto v stĺpci (zatiaľ nenavrhnuté v dizajne): základné akcie priečinka.</summary>
+    private ContextMenu BuildBackgroundMenu(string folder)
+    {
+        var menu = new ContextMenu();
+        menu.Items.Add(Item("Nový priečinok", "Ctrl+Shift+N", () => _ = RunShellAsync(() => ShellOperations.NewFolderAsync(Hwnd, folder, "Nový priečinok")), ""));
+        var paste = Item("Vložiť", "Ctrl+V", () => _ = PasteAsync(folder), "");
+        paste.IsEnabled = ClipboardHasFiles();
+        menu.Items.Add(paste);
+        menu.Items.Add(new Separator());
+        menu.Items.Add(Item("Obnoviť", "F5", () => _ = RunAsync(() => _nav.RefreshAsync()), ""));
+        menu.Items.Add(Item("Kopírovať ako cestu", null, () => Clipboard.SetText($"\"{folder}\""), ""));
+        menu.Items.Add(Item("Informácie o priečinku", null, () => ShellOperations.ShowProperties(Hwnd, folder), ""));
+        return menu;
+    }
+
+    private static MenuItem Item(string header, string? gesture, Action? action, string? glyph = null)
+    {
+        var item = new MenuItem { Header = header, InputGestureText = gesture ?? "" };
+        if (glyph is not null)
+            item.Icon = new TextBlock { Text = glyph, FontFamily = new FontFamily(GlyphFont), FontSize = 14 };
+        if (action is not null) item.Click += (_, _) => action();
+        return item;
+    }
+
+    private static Button IconButton(ContextMenu menu, string glyph, string tooltip, Action action)
+    {
+        var button = new Button
+        {
+            Style = (Style)Application.Current.FindResource("MenuIconButton"),
+            Content = glyph,
+            ToolTip = tooltip,
+        };
+        AutomationPropertiesHelper.SetName(button, tooltip);
+        button.Click += (_, _) =>
+        {
+            menu.IsOpen = false;
+            action();
+        };
+        return button;
+    }
+
+    /// <summary>Pôvodné menu Windowsu (aj položky 7-Zip, Git, OneDrive…). Shift+F10 alebo „Zobraziť ďalšie možnosti".</summary>
+    private void ShowNativeMenu(FileSystemItem item, bool atMouse)
+    {
+        Point screen;
+        if (atMouse && GetCursorPos(out var cursor)) screen = new Point(cursor.X, cursor.Y);
+        else
+        {
+            var anchor = (FrameworkElement?)(_activeIndex < _vms.Count ? _vms[_activeIndex].List : null) ?? this;
+            screen = anchor.PointToScreen(new Point(40, 40));
+        }
+
+        // Až po zavretí vlastného menu (inak by natívne menu hneď zmizlo).
+        Dispatcher.BeginInvoke(() =>
+        {
+            try
+            {
+                _nativeMenu.Show(Hwnd, new[] { item.FullPath }, (int)screen.X, (int)screen.Y);
+            }
+            catch (Exception ex) when (ex is COMException or ArgumentException or InvalidCastException)
+            {
+                ShowError(ex.Message);
+            }
+            _ = RunAsync(() => _nav.RefreshAsync());
+        }, System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint
+    {
+        public int X;
+        public int Y;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool GetCursorPos(out NativePoint point);
+
+    // ---------------------------------------------------------------- akcie
+
+    private static void CopyAsPath(FileSystemItem item) => Clipboard.SetText($"\"{item.FullPath}\"");
+
+    private static bool ClipboardHasFiles()
+    {
+        try
+        {
+            return Clipboard.ContainsFileDropList();
+        }
+        catch (COMException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Do schránky ako v Prieskumníkovi (zoznam súborov + Preferred DropEffect), takže Vložiť funguje aj tam.</summary>
+    private static void SetClipboard(FileSystemItem item, bool cut)
+    {
+        var data = new DataObject();
+        data.SetFileDropList(new StringCollection { item.FullPath });
+        data.SetData("Preferred DropEffect", new MemoryStream(BitConverter.GetBytes(cut ? 2 : 5)));
+        Clipboard.SetDataObject(data, copy: true);
+    }
+
+    private async Task PasteAsync(string folder)
+    {
+        if (!ClipboardHasFiles()) return;
+        var files = Clipboard.GetFileDropList().Cast<string>().ToList();
+        var move = Clipboard.GetData("Preferred DropEffect") is MemoryStream effect && effect.Length >= 4
+                   && (BitConverter.ToInt32(effect.ToArray(), 0) & 2) != 0;
+        await RunShellAsync(() => move ? ShellOperations.MoveAsync(Hwnd, files, folder) : ShellOperations.CopyAsync(Hwnd, files, folder));
+        if (move) Clipboard.Clear();
+    }
+
+    private Task DeleteAsync(FileSystemItem item) => RunShellAsync(() => ShellOperations.DeleteAsync(Hwnd, new[] { item.FullPath }));
+
+    private void Rename(FileSystemItem item)
+    {
+        var name = RenameDialog.Ask(this, item.Name, item.IsDirectory);
+        if (name is null || name == item.Name) return;
+        _ = RunShellAsync(() => ShellOperations.RenameAsync(Hwnd, item.FullPath, name));
+    }
+
+    /// <summary>Komprimovať do ZIP: rovnako ako Prieskumník cez cieľ „Komprimovaný priečinok" v SendTo.</summary>
+    private Task CompressAsync(FileSystemItem item)
+    {
+        var zipTarget = ShellOperations.GetSendToTargets()
+            .FirstOrDefault(t => t.Path.EndsWith(".ZFSendToTarget", StringComparison.OrdinalIgnoreCase));
+        if (zipTarget is null)
+        {
+            ShowError("Komprimovaný priečinok (ZIP) sa v systéme nenašiel.");
+            return Task.CompletedTask;
+        }
+        return RunShellAsync(async () =>
+        {
+            await ShellOperations.SendToAsync(Hwnd, zipTarget.Path, new[] { item.FullPath });
+            return true;
+        });
+    }
+
+    /// <summary>Spustí operáciu Shellu, chybu ukáže, potom obnoví stĺpce (watcher by to urobil tiež, ale s oneskorením).</summary>
+    private async Task RunShellAsync(Func<Task<bool>> operation)
+    {
+        try
+        {
+            await operation();
+        }
+        catch (Exception ex) when (ex is COMException or IOException or UnauthorizedAccessException or ArgumentException or InvalidCastException)
+        {
+            ShowError(ex.Message);
+        }
+        await RunAsync(() => _nav.RefreshAsync());
+    }
+
+    private void ShowError(string message)
+    {
+        if (App.Options.ScreenshotPath is not null) Console.Error.WriteLine(message);
+        else MessageBox.Show(this, message, AppTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+
+    // ---------------------------------------------------------------- Zoradiť ▾, Štítky ▾, Zdieľať
+
+    private void OnSortClick(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        void Add(string title, SortField field)
+        {
+            var item = Item(title, null, () => ApplySort(field, _sortDescending), _sortField == field ? "" : null);
+            menu.Items.Add(item);
+        }
+        Add("Názov", SortField.Name);
+        Add("Druh", SortField.Kind);
+        Add("Dátum zmeny", SortField.Modified);
+        Add("Veľkosť", SortField.Size);
+        menu.Items.Add(new Separator());
+        menu.Items.Add(Item("Vzostupne", null, () => ApplySort(_sortField, false), !_sortDescending ? "" : null));
+        menu.Items.Add(Item("Zostupne", null, () => ApplySort(_sortField, true), _sortDescending ? "" : null));
+        menu.IsOpen = true;
+    }
+
+    private void ApplySort(SortField field, bool descending)
+    {
+        _sortField = field;
+        _sortDescending = descending;
+        _nav.Comparer = new ItemComparer(field, descending);
+        _ = RunAsync(() => _nav.RefreshAsync());
+    }
+
+    private void OnTagsClick(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        var info = Item("Štítky pripravujem (treba rozhodnúť, kam ich ukladať)", null, null);
+        info.IsEnabled = false;
+        menu.Items.Add(info);
+        menu.IsOpen = true;
+    }
+
+    private void OnShareClick(object sender, RoutedEventArgs e)
+    {
+        if (ActiveItem is { IsDirectory: false } item) Share(item);
+        else ShowError("Vyberte súbor, ktorý chcete zdieľať.");
+    }
+
+    private void Share(FileSystemItem item)
+    {
+        if (item.IsDirectory)
+        {
+            ShowError("Zdieľať sa dajú len súbory.");
+            return;
+        }
+        try
+        {
+            ShareHelper.Share(Hwnd, item.FullPath);
+        }
+        catch (Exception ex) when (ex is COMException or InvalidOperationException or UnauthorizedAccessException)
+        {
+            ShowError("Zdieľanie sa nepodarilo spustiť: " + ex.Message);
+        }
+    }
+
+    // ---------------------------------------------------------------- živé obnovenie
+
+    /// <summary>Sleduje priečinky zobrazených stĺpcov. Pri zmene (nový súbor, premenovanie…) sa stĺpce obnovia.</summary>
+    private void WatchColumns()
+    {
+        var paths = _nav.Columns.Select(c => c.Path).ToList();
+        if (_watchers.Count == paths.Count && _watchers.Select(w => w.Path).SequenceEqual(paths, StringComparer.OrdinalIgnoreCase)) return;
+
+        DisposeWatchers();
+        foreach (var path in paths)
+        {
+            try
+            {
+                var watcher = new FileSystemWatcher(path)
+                {
+                    IncludeSubdirectories = false,
+                    NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName,   // len pribudnutie, zmazanie, premenovanie (sťahovanie nebliká)
+                };
+                watcher.Created += OnFsEvent;
+                watcher.Deleted += OnFsEvent;
+                watcher.Renamed += OnFsEvent;
+                watcher.EnableRaisingEvents = true;
+                _watchers.Add(watcher);
+            }
+            catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or PlatformNotSupportedException)
+            {
+                // Niektoré miesta (sieť, MTP) sledovať nejde; obnoví sa ručne (F5).
+            }
+        }
+    }
+
+    private void OnFsEvent(object sender, FileSystemEventArgs e) => _refreshTimer?.Restart();
+
+    private void OnWatchedFolderChanged()
+    {
+        if (_nav.IsBusy)
+        {
+            _refreshTimer?.Restart();   // používateľ práve naviguje: obnoviť až potom
+            return;
+        }
+        _focusActiveAfterChange = ColumnsHost.IsKeyboardFocusWithin;
+        _ = RunAsync(() => _nav.RefreshAsync());
+    }
+
+    private void DisposeWatchers()
+    {
+        foreach (var watcher in _watchers) watcher.Dispose();
+        _watchers.Clear();
+    }
+}
+
+/// <summary>Jednoduchý „debounce": akcia sa spustí na UI vlákne až po <c>delay</c> od posledného Restart().</summary>
+internal sealed class DispatcherTimerLite
+{
+    private readonly System.Windows.Threading.DispatcherTimer _timer;
+
+    public DispatcherTimerLite(System.Windows.Threading.Dispatcher dispatcher, TimeSpan delay, Action action)
+    {
+        _timer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background, dispatcher)
+        {
+            Interval = delay,
+        };
+        _timer.Tick += (_, _) =>
+        {
+            _timer.Stop();
+            action();
+        };
+    }
+
+    /// <summary>Volateľné z ľubovoľného vlákna.</summary>
+    public void Restart() => _timer.Dispatcher.BeginInvoke(() =>
+    {
+        _timer.Stop();
+        _timer.Start();
+    });
+}
+
+internal static class AutomationPropertiesHelper
+{
+    public static void SetName(DependencyObject element, string name) =>
+        System.Windows.Automation.AutomationProperties.SetName(element, name);
+}

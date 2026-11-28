@@ -22,6 +22,7 @@ public sealed class ColumnVM : INotifyPropertyChanged
     public Column Column { get; }
     public int Index { get; }
     public IReadOnlyList<FileSystemItem> Items => Column.Items;
+    public bool HasError => Column.Error is not null;
 
     /// <summary>ListBox, ktorý stĺpec zobrazuje (nastaví sa po jeho načítaní).</summary>
     public ListBox? List { get; set; }
