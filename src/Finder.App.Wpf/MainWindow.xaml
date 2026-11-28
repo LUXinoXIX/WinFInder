@@ -128,7 +128,8 @@
     </Grid.RowDefinitions>
 
     <!-- ============ Titulný riadok s kartami ============ -->
-    <Border Grid.Row="0" Background="{DynamicResource FinderTitleBarBrush}">
+    <Border Grid.Row="0" Background="{DynamicResource FinderTabBarBrush}" ContextMenuOpening="OnTabBarContextMenuOpening">
+      <Border.ContextMenu><ContextMenu/></Border.ContextMenu>
       <DockPanel LastChildFill="False">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
           <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" ToolTip="Minimalizovať"
@@ -273,7 +274,7 @@
         <ColumnDefinition x:Name="PreviewColumn" Width="280" MinWidth="200" MaxWidth="640"/>
       </Grid.ColumnDefinitions>
 
-      <Border Grid.Column="0" Background="{DynamicResource FinderSidebarBrush}" BorderThickness="0,1,0,0"
+      <Border Grid.Column="0" Background="{DynamicResource FinderSidebarPanelBrush}" BorderThickness="0,1,0,0"
               BorderBrush="{DynamicResource FinderBorderBrush}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" ContextMenuOpening="OnSidebarContextMenuOpening">
           <ScrollViewer.ContextMenu><ContextMenu/></ScrollViewer.ContextMenu>

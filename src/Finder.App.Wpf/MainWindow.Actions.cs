@@ -112,7 +112,7 @@ public partial class MainWindow
                 if (item is not null) _ = RunShellAsync(() => ShellOperations.DuplicateAsync(Hwnd, item.FullPath));
                 return true;
             case Key.N when ctrl && shift:
-                if (ActiveFolder is { } parent) _ = NewFolderAsync(parent);
+                if (NewItemFolder is { } parent) _ = NewFolderAsync(parent);
                 return true;
         }
         return false;
@@ -386,8 +386,29 @@ public partial class MainWindow
 
     private void OnNewFolderClick(object sender, RoutedEventArgs e)
     {
+        var folder = NewItemFolder;
         if (_searchActive) EndSearch(restoreFocus: false);
-        if (ActiveFolder is { } folder) _ = NewFolderAsync(folder);
+        if (folder is not null) _ = NewFolderAsync(folder);
+    }
+
+    /// <summary>
+    /// Kam patrí nový priečinok (tlačidlo, Ctrl+Shift+N): vedľa položky, na ktorej používateľ stojí, ako vo Finderi.
+    /// Ak je vybraný priečinok, jeho obsah je síce otvorený v ďalšom stĺpci, ale nový priečinok vznikne vedľa neho.
+    /// Dovnútra sa dá vytvoriť pravým klikom na prázdne miesto v jeho stĺpci.
+    /// </summary>
+    private string? NewItemFolder
+    {
+        get
+        {
+            if (_searchActive) return SearchSelection is { } found ? Path.GetDirectoryName(found.FullPath) : _searchFolder ?? _nav.CurrentPath;
+            if (_view != ViewMode.Columns)
+                return _viewColumn < _nav.Columns.Count ? _nav.Columns[_viewColumn].Path : _nav.CurrentPath;
+            if (_activeIndex < 0 || _activeIndex >= _vms.Count) return _nav.PreviewItem is { } item ? Path.GetDirectoryName(item.FullPath) : _nav.CurrentPath;
+            var column = _vms[_activeIndex].Column;
+            // Aktívny stĺpec bez výberu = obsah priečinka vybraného vľavo: „stojím" na tom priečinku.
+            if (column.Selected is null && _activeIndex > 0) return _vms[_activeIndex - 1].Column.Path;
+            return column.Path;
+        }
     }
 
     /// <summary>Nový priečinok a hneď premenovanie v riadku (ako vo Finderi).</summary>
@@ -520,7 +541,9 @@ public partial class MainWindow
         var menu = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
         void Add(string title, SortField field)
         {
-            var item = Item(title, null, () => ApplySort(field, _sortDescending), _sortField == field ? "" : null);
+            // Dátum: pri prepnutí najnovšie hore (ako Finder).
+            var descending = field == _sortField ? _sortDescending : field == SortField.Modified;
+            var item = Item(title, null, () => ApplySort(field, descending), _sortField == field ? "" : null);
             menu.Items.Add(item);
         }
         Add("Názov", SortField.Name);
@@ -575,11 +598,83 @@ public partial class MainWindow
         menu.IsOpen = true;
     }
 
+    /// <summary>
+    /// Zdieľať ▾ (ako vo Finderi ponuka možností): okno Zdieľať Windowsu, príkazy OneDrive a iných rozšírení
+    /// (Zdieľať, Kopírovať odkaz, Zobraziť online… – nájdené v pôvodnom menu Windowsu), e-mail, kopírovanie.
+    /// </summary>
     private void OnShareClick(object sender, RoutedEventArgs e)
     {
-        if (ActiveItem is { IsDirectory: false } item) Share(item);
-        else ShowError("Vyberte súbor, ktorý chcete zdieľať.");
+        if (ActiveItem is not { } item)
+        {
+            ShowError("Vyberte položku, ktorú chcete zdieľať.");
+            return;
+        }
+        var menu = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        var header = Item(item.Name, null, null);
+        header.IsEnabled = false;
+        menu.Items.Add(header);
+
+        if (!item.IsDirectory) menu.Items.Add(Item("Zdieľať…", null, () => Share(item), "\uE72D"));
+
+        var cloud = CloudCommands(item);
+        if (cloud.Count > 0)
+        {
+            menu.Items.Add(new Separator());
+            var title = IsInOneDrive(item.FullPath) ? "OneDrive" : "Ďalšie možnosti";
+            var section = Item(title, null, null);
+            section.IsEnabled = false;
+            menu.Items.Add(section);
+            foreach (var command in cloud)
+                menu.Items.Add(Item(command.Text, null, () => RunCloudCommand(item, command), IsInOneDrive(item.FullPath) ? "\uE753" : "\uE8A7"));
+        }
+
+        menu.Items.Add(new Separator());
+        var mail = ShellOperations.GetSendToTargets().FirstOrDefault(t => t.Path.EndsWith(".MAPIMail", StringComparison.OrdinalIgnoreCase));
+        if (mail is not null && !item.IsDirectory)
+            menu.Items.Add(Item("Poslať e-mailom", null, () => _ = RunShellAsync(async () =>
+            {
+                await ShellOperations.SendToAsync(Hwnd, mail.Path, new[] { item.FullPath });
+                return true;
+            }), "\uE715"));
+        menu.Items.Add(Item("Kopírovať", "Ctrl+C", () => SetClipboard(item, cut: false), "\uE8C8"));
+        menu.Items.Add(Item("Kopírovať ako cestu", "Ctrl+Shift+C", () => CopyAsPath(item), "\uE71B"));
+        menu.IsOpen = true;
     }
+
+    private static readonly string[] CloudKeywords = { "zdieľ", "share", "odkaz", "link", "online", "prístup", "access" };
+
+    /// <summary>Príkazy na zdieľanie z rozšírení (OneDrive…), bez Zdieľať Windowsu a bez „Vytvoriť odkaz" (skratka).</summary>
+    private IReadOnlyList<ShellContextMenu.Command> CloudCommands(FileSystemItem item)
+    {
+        try
+        {
+            return ShellContextMenu.FindCommands(Hwnd, new[] { item.FullPath }, command =>
+                command.Verb is not ("Windows.ModernShare" or "link" or "Windows.Share")
+                && CloudKeywords.Any(k => command.Text.Contains(k, StringComparison.CurrentCultureIgnoreCase)));
+        }
+        catch (Exception ex) when (ex is COMException or ArgumentException or InvalidCastException)
+        {
+            return Array.Empty<ShellContextMenu.Command>();
+        }
+    }
+
+    private void RunCloudCommand(FileSystemItem item, ShellContextMenu.Command command)
+    {
+        try
+        {
+            if (!ShellContextMenu.InvokeCommand(Hwnd, new[] { item.FullPath }, command))
+                ShowError($"Príkaz „{command.Text}“ už nie je k dispozícii.");
+        }
+        catch (Exception ex) when (ex is COMException or ArgumentException or InvalidCastException)
+        {
+            ShowError(ex.Message);
+        }
+    }
+
+    private static bool IsInOneDrive(string path) =>
+        new[] { "OneDrive", "OneDriveConsumer", "OneDriveCommercial" }
+            .Select(Environment.GetEnvironmentVariable)
+            .Any(root => !string.IsNullOrEmpty(root) && IsSameOrInside(path, root));
 
     private void Share(FileSystemItem item)
     {

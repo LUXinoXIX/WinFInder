@@ -96,6 +96,129 @@ public sealed class ShellContextMenu
         }
     }
 
+    /// <summary>Príkaz z pôvodného menu Windowsu (text bez „&amp;", kanonické sloveso, ak ho rozšírenie má).</summary>
+    public sealed record Command(string Text, string? Verb);
+
+    /// <summary>
+    /// Príkazy z pôvodného menu (aj z podmenu o úroveň nižšie), ktoré vyhovujú filtru. Používa sa pre ponuku Zdieľať:
+    /// nájde napr. „Zdieľať", „Kopírovať odkaz", „Zobraziť online" rozšírenia OneDrive bez toho, aby sme poznali ich GUID.
+    /// </summary>
+    public static IReadOnlyList<Command> FindCommands(IntPtr owner, IReadOnlyList<string> paths, Func<Command, bool> filter) =>
+        WithMenu(owner, paths, (menu, hmenu) =>
+        {
+            var found = new List<Command>();
+            Walk(menu, hmenu, 0, (command, _) =>
+            {
+                if (filter(command) && !found.Contains(command)) found.Add(command);
+                return false;
+            });
+            return found;
+        });
+
+    /// <summary>Spustí príkaz nájdený cez <see cref="FindCommands"/> (podľa textu a slovesa). Vráti false, ak už v menu nie je.</summary>
+    public static bool InvokeCommand(IntPtr owner, IReadOnlyList<string> paths, Command target) =>
+        WithMenu(owner, paths, (menu, hmenu) =>
+        {
+            uint id = 0;
+            Walk(menu, hmenu, 0, (command, commandId) =>
+            {
+                if (command != target) return false;
+                id = commandId;
+                return true;
+            });
+            if (id < FirstCommand) return false;
+            var info = new CMINVOKECOMMANDINFOEX
+            {
+                cbSize = Marshal.SizeOf<CMINVOKECOMMANDINFOEX>(),
+                fMask = CmicMaskUnicode,
+                hwnd = owner,
+                lpVerb = (IntPtr)(id - FirstCommand),
+                lpVerbW = (IntPtr)(id - FirstCommand),
+                nShow = 1,
+            };
+            menu.InvokeCommand(ref info);
+            return true;
+        });
+
+    private static T WithMenu<T>(IntPtr owner, IReadOnlyList<string> paths, Func<IContextMenu, IntPtr, T> work)
+    {
+        var menu = ShellOperations.GetUiObject<IContextMenu>(owner, paths, typeof(IContextMenu).GUID);
+        var hmenu = NativeMethods.CreatePopupMenu();
+        try
+        {
+            menu.QueryContextMenu(hmenu, 0, FirstCommand, LastCommand, CmfNormal | CmfExplore);
+            if (menu is IContextMenu3 menu3)
+                foreach (var sub in SubMenus(hmenu)) menu3.HandleMenuMsg2(WmInitMenuPopup, sub, IntPtr.Zero, out _);
+            return work(menu, hmenu);
+        }
+        finally
+        {
+            NativeMethods.DestroyMenu(hmenu);
+            Marshal.ReleaseComObject(menu);
+        }
+    }
+
+    private static IEnumerable<IntPtr> SubMenus(IntPtr hmenu)
+    {
+        var count = GetMenuItemCount(hmenu);
+        for (var i = 0; i < count; i++)
+            if (GetSubMenu(hmenu, i) is var sub && sub != IntPtr.Zero) yield return sub;
+    }
+
+    /// <summary>Prejde položky menu (a podmenu do hĺbky 1). Callback vráti true = stop.</summary>
+    private static bool Walk(IContextMenu menu, IntPtr hmenu, int depth, Func<Command, uint, bool> visit)
+    {
+        var count = GetMenuItemCount(hmenu);
+        for (var i = 0; i < count; i++)
+        {
+            var sub = GetSubMenu(hmenu, i);
+            if (sub != IntPtr.Zero)
+            {
+                if (depth < 1 && Walk(menu, sub, depth + 1, visit)) return true;
+                continue;
+            }
+            var id = GetMenuItemID(hmenu, i);
+            if (id == uint.MaxValue || id < FirstCommand || id > LastCommand) continue;
+            var buffer = new System.Text.StringBuilder(256);
+            if (GetMenuStringW(hmenu, (uint)i, buffer, buffer.Capacity, 0x400 /* MF_BYPOSITION */) <= 0) continue;
+            var text = buffer.ToString().Split('\t')[0].Replace("&", "").Trim();
+            if (text.Length == 0) continue;
+            if (visit(new Command(text, Verb(menu, id - FirstCommand)), id)) return true;
+        }
+        return false;
+    }
+
+    private static string? Verb(IContextMenu menu, uint offset)
+    {
+        var buffer = Marshal.AllocHGlobal(512);
+        try
+        {
+            return menu.GetCommandString((UIntPtr)offset, 0x4 /* GCS_VERBW */, IntPtr.Zero, buffer, 256) == 0
+                ? Marshal.PtrToStringUni(buffer) is { Length: > 0 } verb ? verb : null
+                : null;
+        }
+        catch (Exception ex) when (ex is COMException or AccessViolationException or NotImplementedException)
+        {
+            return null;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    [DllImport("user32.dll")]
+    private static extern int GetMenuItemCount(IntPtr hMenu);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetSubMenu(IntPtr hMenu, int nPos);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetMenuItemID(IntPtr hMenu, int nPos);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "GetMenuStringW")]
+    private static extern int GetMenuStringW(IntPtr hMenu, uint uIDItem, System.Text.StringBuilder lpString, int cchMax, uint flags);
+
     /// <summary>Hook okna: kým je menu otvorené, posiela správy podmenu rozšíreniam (IContextMenu2/3).</summary>
     public IntPtr HandleWindowMessage(int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {

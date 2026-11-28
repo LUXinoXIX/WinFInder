@@ -160,15 +160,31 @@ public partial class MainWindow
         panel.Children.Add(icon);
         panel.Children.Add(text);
 
+        panel.Margin = new Thickness(12, 0, 6, 0);
+        var content = new Grid();
+        content.Children.Add(panel);
+        if (active && App.Settings.EffectiveTabStyle is "accent" or "both")
+        {
+            // Modrý pásik hore na aktívnej karte (voliteľné, pravý klik na pruh kariet).
+            var stripe = new Border
+            {
+                Height = 3,
+                CornerRadius = new CornerRadius(1.5),
+                Margin = new Thickness(10, 0, 10, 0),
+                VerticalAlignment = VerticalAlignment.Top,
+            };
+            stripe.SetResourceReference(Border.BackgroundProperty, "FinderAccentBrush");
+            content.Children.Add(stripe);
+        }
+
         var border = new Border
         {
             Height = 34,
             MinWidth = 150,
             MaxWidth = 240,
             CornerRadius = new CornerRadius(8, 8, 0, 0),
-            Padding = new Thickness(12, 0, 6, 0),
             Margin = new Thickness(0, 0, 2, 0),
-            Child = panel,
+            Child = content,
             ToolTip = path,
             Background = Brushes.Transparent,
         };

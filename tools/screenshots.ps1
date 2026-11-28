@@ -40,3 +40,18 @@ $tags = '--tag "Projekty\Finder pre Windows\logo.png=Červená" --tag "Projekty\
 Shot '11-tabs-tags-blue-sidebar' 'light' $logo "--tabs 3 --sidebar-accent $tags"
 Shot '12-search'           'light' $logo '--search "a"'
 Shot '13-search-dark-tags' 'dark'  $logo "--search `"poznamky`" $tags"
+
+# Ukážky vzhľadu na schválenie (ľavý panel a karty)
+Shot '14-sidebar-blue'        'light' $logo '--sidebar blue --tabs 2 --tab-style accent'
+Shot '15-sidebar-blue-dark'   'dark'  $logo '--sidebar blue --tabs 2 --tab-style accent'
+Shot '16-tabs-dark-bar'       'light' $logo '--tabs 3 --tab-style dark'
+Shot '17-tabs-both'           'light' $logo '--tabs 3 --tab-style both --sidebar gray-blue'
+
+# Zoradenie podľa dátumu: ukážkovým položkám sa nastavia rôzne dátumy (oddeľovače Dnes, Včera, …)
+$dates = @{ 'Fotky' = -1; 'Hudba' = -3; 'Školenia' = -12; 'Účtovníctvo' = -75; 'Zoznam úloh.txt' = -420 }
+foreach ($name in $dates.Keys) {
+    $item = Get-Item -LiteralPath (Join-Path $folder $name)
+    $item.LastWriteTime = (Get-Date).AddDays($dates[$name])
+}
+Shot '18-sort-date-columns'   'light' 'Projekty' '--sort-date'
+Shot '19-sort-date-list'      'dark'  '' '--sort-date --view list'
