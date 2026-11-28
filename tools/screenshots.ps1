@@ -101,6 +101,9 @@ foreach ($o in $offsets) { [void]$sb.Append(('{0:D10} 00000 n {1}' -f $o, "`n"))
 [System.IO.File]::WriteAllText((Join-Path $pdfDir 'Ukážka.pdf'), $sb.ToString(), [System.Text.Encoding]::ASCII)
 Shot '28-quicklook-pdf'       'light' 'Ukážka.pdf' '--quicklook' $pdfDir
 
+# Nastavenia (Finder namiesto Prieskumníka, história)
+Shot '29-settings'            'light' $logo '--settings'
+
 # ZIP ako priečinok (archív sa vytvorí mimo ukážkových súborov)
 $zip = Join-Path $out 'Ukážka.zip'
 Compress-Archive -Path (Join-Path $folder 'Projekty') -DestinationPath $zip -Force

@@ -10,9 +10,44 @@ public partial class App : Application
     public static AppSettings Settings { get; private set; } = new();
     public static Finder.Core.Tags.TagStore Tags { get; private set; } = new();
 
+    /// <summary>Priečinok alebo súbor z príkazového riadka (spustenie namiesto Prieskumníka). Null = nič.</summary>
+    public static Finder.Core.Integration.LaunchRequest? Launch { get; private set; }
+
+    /// <summary>
+    /// Finder namiesto Prieskumníka: po presune programu opraví cestu v registroch. Ak ich používateľ zmazal
+    /// (skript „Vrátiť Prieskumníka.cmd"), nastavenie sa vypne – nikdy sa samo nezapne znova.
+    /// </summary>
+    private static void KeepExplorerIntegration()
+    {
+        if (!Settings.ReplaceExplorer || Environment.ProcessPath is not { } exe) return;
+        try
+        {
+            if (!Finder.Shell.ExplorerIntegration.IsAnyPresent())
+            {
+                Settings.ReplaceExplorer = false;
+                Settings.Save();
+            }
+            else if (!Finder.Shell.ExplorerIntegration.IsEnabled(exe))
+            {
+                Finder.Shell.ExplorerIntegration.Enable(exe);
+            }
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or System.IO.IOException)
+        {
+            LogError(ex);
+        }
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         Options = AppOptions.Parse(e.Args);
+        Launch = Finder.Core.Integration.LaunchRequest.Parse(e.Args, System.IO.File.Exists);
+        // Jedna inštancia: ďalšie spustenie (dvojklik na priečinok, Win+E) otvorí kartu v bežiacom Finderi.
+        if (Options.ScreenshotPath is null && !SingleInstance.TryBecomePrimary(e.Args))
+        {
+            Environment.Exit(0);
+            return;
+        }
         DispatcherUnhandledException += OnUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += (_, args) => LogError(args.ExceptionObject as Exception);
         Settings = AppSettings.Load();
@@ -20,6 +55,14 @@ public partial class App : Application
         if (Options.SidebarStyle is { } sidebar) Settings.SidebarStyle = sidebar;
         if (Options.TabStyle is { } tabs) Settings.TabStyle = tabs;
         Tags = AppSettings.LoadTags();
+        if (Options.ScreenshotPath is null)
+        {
+            SingleInstance.Listen(args => Dispatcher.BeginInvoke(() =>
+            {
+                if (MainWindow is MainWindow window) window.OpenFromOtherInstance(args);
+            }));
+            KeepExplorerIntegration();
+        }
         // Sieť doplní počítače aj zo zdieľaných priečinkov v Obľúbených (\\Mac\Home → \\Mac).
         Finder.Shell.VirtualFolderProvider.KnownUncPaths = () => Settings.Favorites?.ToArray() ?? Array.Empty<string>();
         foreach (var (path, tag) in Options.Tags) Tags.Toggle(System.IO.Path.GetFullPath(path, System.IO.Path.GetFullPath(Options.StartPath ?? ".")), tag);

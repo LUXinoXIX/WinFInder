@@ -31,6 +31,9 @@ public sealed class AppSettings
     /// <summary>Zapisovať históriu otvárania (history.jsonl + Nedávne položky Windows). Popis formátu: docs/history-format.md.</summary>
     public bool RecordHistory { get; set; } = true;
 
+    /// <summary>Finder otvára priečinky namiesto Prieskumníka (registre HKCU, pozri ExplorerIntegration).</summary>
+    public bool ReplaceExplorer { get; set; }
+
     /// <summary>Zbalené sekcie ľavého panela (Obľúbené, Cloud, Miesta, Štítky).</summary>
     public List<string> CollapsedSections { get; set; } = new();
 

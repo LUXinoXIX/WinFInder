@@ -39,20 +39,33 @@ public static class ShellNew
             {
                 if (Read(ext) is { } item) result.Add(item);
             }
-            catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+            catch (Exception)
             {
+                // Poškodený alebo neobvyklý záznam jednej prípony nesmie zhodiť celú ponuku.
             }
         }
+        // Textový dokument ponúka Windows vždy; ak ho registre nemajú (iný editor), doplniť.
+        if (!result.Any(i => i.Extension.Equals(".txt", StringComparison.OrdinalIgnoreCase)))
+            result.Add(new ShellNewItem(".txt", "Textový dokument", ShellNewKind.Empty, null, null));
         result.Sort((a, b) => string.Compare(a.TypeName, b.TypeName, StringComparison.CurrentCultureIgnoreCase));
         return _cache = result;
     }
 
     private static IEnumerable<string> CandidateExtensions()
     {
-        // Prieskumník si zoznam pamätá tu; ak chýba, prejdú sa všetky prípony.
-        using var cache = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Discardable\PostSetup\ShellNew");
-        if (cache?.GetValue("Classes") is string[] { Length: > 0 } classes) return classes;
-        return Registry.ClassesRoot.GetSubKeyNames().Where(n => n.StartsWith('.'));
+        // Zoznam, ktorý si pamätá Prieskumník, býva neúplný (napr. len .zip), preto vždy aj všetky prípony v HKCR.
+        // Beží na pozadí (pri štarte), výsledok sa pamätá.
+        var list = new List<string>();
+        try
+        {
+            using var cache = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Discardable\PostSetup\ShellNew");
+            if (cache?.GetValue("Classes") is string[] classes) list.AddRange(classes);
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+        }
+        list.AddRange(Registry.ClassesRoot.GetSubKeyNames().Where(n => n.StartsWith('.')));
+        return list;
     }
 
     private static ShellNewItem? Read(string ext)

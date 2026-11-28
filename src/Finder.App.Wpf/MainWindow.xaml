@@ -566,6 +566,12 @@
     <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource FinderBorderBrush}"
             Background="{DynamicResource FinderToolbarBrush}">
       <DockPanel Margin="8,0,14,0" LastChildFill="True">
+        <!-- Nastavenia (Finder namiesto Prieskumníka, história) -->
+        <Button DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Width="24" Height="24" MinWidth="0" Padding="0"
+                Margin="8,0,0,0" ToolTip="Nastavenia" Click="OnSettingsClick" Focusable="False">
+          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE713;" FontSize="12"
+                     Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+        </Button>
         <!-- O aplikácii (autorstvo) -->
         <Button DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Width="24" Height="24" MinWidth="0" Padding="0"
                 Margin="8,0,0,0" ToolTip="O aplikácii" Click="OnAboutClick" Focusable="False">

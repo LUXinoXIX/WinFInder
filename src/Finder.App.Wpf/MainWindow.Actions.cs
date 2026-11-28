@@ -430,6 +430,11 @@ public partial class MainWindow
 
     private void OnAboutClick(object sender, RoutedEventArgs e) => AboutDialog.Show(RootGrid);
 
+    private void OnSettingsClick(object sender, RoutedEventArgs e) => ShowSettings();
+
+    private void ShowSettings() => SettingsDialog.Show(RootGrid, file => _ = OpenRequestAsync(
+        new Finder.Core.Integration.LaunchRequest(Path.GetDirectoryName(file), Path.GetFileName(file)), newTab: true));
+
     private void OnNewFolderClick(object sender, RoutedEventArgs e)
     {
         var folder = NewItemFolder;
