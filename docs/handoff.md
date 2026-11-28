@@ -178,7 +178,7 @@ Primárne **Windows 11**. Windows 10 voliteľne (Windows App SDK je spätne komp
 ---
 
 ## 5. Otvorené otázky
-1. Ukladanie **štítkov:** vlastnosti Windows (kompatibilné s Prieskumníkom, ale nie pre všetky typy súborov), alternatívne NTFS dátové prúdy, alebo vlastná databáza?
+1. ~~Ukladanie **štítkov**~~ – rozhodnuté (používateľ: „najjednoduchšie riešenie"): JSON aplikácie `%LOCALAPPDATA%\FinderForWindows\tags.json`, pozri 8.2.
 2. **Balíčkovanie:** nebalená aplikácia s inštalátorom, alebo MSIX?
 3. **Podpora Windows 10:** áno / nie?
 4. **Znovupoužitie kódu z Files** (licencia, kvalita, údržba) vs. vlastný základ.
@@ -275,3 +275,36 @@ Doplnené:
 
 Nevyskúšané na skutočnom Windows (CI vie len statické screenshoty): kontextové menu a jeho akcie, Quick Look, zdieľanie,
 živé obnovenie, ikony .lnk/.exe. Premenovanie je zatiaľ dialóg, nie priamo v riadku.
+
+### 8.2 Po druhom teste používateľa (28. 11. 2026)
+Hlásené: Zdieľať hlási „Access is denied (UNABLE_TO_MASK_PATH)", v menu na prázdnom mieste chýba „Nový ›",
+nefungujú karty, premenovanie dvojklikom, vyhľadávanie a zmena šírky stĺpcov. Želania: voliteľná modrá farba výberu
+v ľavom paneli, zbaliteľné sekcie panela, zoznam miest z ikony v adresnom riadku (aj Ovládací panel), ikona aplikácie,
+štítky (najjednoduchšie riešenie), všetko čo najbližšie správaniu Findera. Používateľ beží vo Windows v Parallels
+(dokumenty na `\\Mac\Home`).
+
+Doplnené:
+- **Karty** (`MainWindow.Tabs.cs`, model `Finder.Core/Tabs/TabList.cs` + testy): každá karta má vlastný `ColumnNavigator`;
+  Ctrl+T (rovnaký priečinok), Ctrl+W, Ctrl+Tab / Ctrl+Shift+Tab, Ctrl+1…9, stredné tlačidlo zavrie kartu / otvorí priečinok na novej karte.
+- **Hľadanie** (`MainWindow.Search.cs`, `Finder.Core/Search/FileSearch.cs` + testy): podľa názvu, bez ohľadu na diakritiku,
+  v aktuálnom priečinku a podpriečinkoch alebo v celom používateľskom priečinku; výsledky po dávkach, Ctrl+F, Esc,
+  Ctrl+R = Zobraziť v priečinku. Bez indexu (Windows Search sa zatiaľ nepoužíva).
+- **Premenovanie v riadku** (`MainWindow.Rename.cs`): klik na názov vybranej položky + čas dvojkliku, alebo F2;
+  nový priečinok / súbor sa hneď ponúkne na premenovanie.
+- **Šírka stĺpcov**: ťahanie okraja (úchyt dole), Alt = všetky, dvojklik = podľa obsahu; deliče pre ľavý panel a náhľad.
+- **Štítky**: `Finder.Core/Tags/TagStore.cs` (+ testy), 7 farieb ako vo Finderi, rad krúžkov v kontextovom menu,
+  Štítky ▾, bodky za názvom, ľavý panel → zoznam položiek so štítkom. Premenovanie/zmazanie v aplikácii štítky prenesie;
+  zmeny mimo aplikácie nie (vedomý kompromis).
+- **Nový ›** podľa registrov ShellNew (`Finder.Shell/ShellNew.cs`), vytváranie cez `IFileOperation`
+  (`NewItem` / kópia šablóny).
+- **Zdieľať** cez sloveso Shellu `Windows.ModernShare` (rovnako ako Prieskumník), DataTransferManager je záložný.
+- **Ikona v adresnom riadku**: nadradené priečinky, bežné miesta, disky, Sieť, Kôš, Ovládací panel, Nastavenia
+  (virtuálne miesta sa zatiaľ otvoria v Prieskumníkovi, `ShellPlaces`).
+- **Ľavý panel**: zbaliteľné sekcie (stav v `settings.json`), pravý klik → farba výberu Sivá/Modrá.
+- **Ikona aplikácie**: `tools/make-icon.py` → `Assets/AppIcon.ico/.png`, `design/AppIcon-512.png` (pôvodný návrh).
+- `FileSystemProvider` už neskrýva položky len s atribútom System (Prieskumník ich ukazuje; mohla to byť príčina
+  „neúplného obsahu" na zdieľaných priečinkoch). Nepotvrdené.
+- Nové parametre pre screenshoty: `--tabs`, `--search`, `--sidebar-accent`, `--tag cesta=štítok`.
+
+Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí od registrov), premenovanie pomalým klikom,
+ťahanie šírky, karty pri reálnom použití, Ovládací panel.
