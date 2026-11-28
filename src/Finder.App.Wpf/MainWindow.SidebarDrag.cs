@@ -272,7 +272,8 @@ public partial class MainWindow
             if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance * 2
                 && Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance * 2) return;
             _itemDragStart = null;
-            if (ItemUnder(e.OriginalSource) is not { } item || !Path.Exists(item.FullPath)) return;   // nie vnútri ZIP
+            // Nie vnútri ZIP (cesta neexistuje) ani z Koša (fyzické $R súbory by sa skopírovali s nezmyselným názvom).
+            if (ItemUnder(e.OriginalSource) is not { } item || !Path.Exists(item.FullPath) || VirtualFolderProvider.IsInRecycleBin(item.FullPath)) return;
             var data = new DataObject();
             data.SetFileDropList(new System.Collections.Specialized.StringCollection { item.FullPath });
             DragDrop.DoDragDrop((DependencyObject)e.OriginalSource, data, DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link);

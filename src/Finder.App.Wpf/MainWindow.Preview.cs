@@ -48,7 +48,7 @@ public partial class MainWindow
         }
 
         if (item.Created is { } created) AddPreviewRow("Vytvorené", FormatDate(created));
-        AddPreviewRow("Zmenené", FormatDate(item.Modified));
+        if (item.Modified.Year >= 1980) AddPreviewRow("Zmenené", FormatDate(item.Modified));
         if (CloudText(item.Cloud) is { } cloud) AddPreviewRow("OneDrive", cloud.Text, cloud.Glyph, cloud.BrushKey);
 
         OpenButton.Content = "Otvoriť";
@@ -123,6 +123,7 @@ public partial class MainWindow
 
     internal static string FormatDate(DateTimeOffset value)
     {
+        if (value.Year < 1980) return "–";   // neznámy dátum (počítač v sieti, disk)
         var local = value.ToLocalTime().DateTime;
         if (local.Date == DateTime.Today) return $"Dnes {local:H:mm}";
         if (local.Date == DateTime.Today.AddDays(-1)) return $"Včera {local:H:mm}";

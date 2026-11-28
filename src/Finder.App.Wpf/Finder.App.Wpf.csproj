@@ -11,6 +11,7 @@
   <ItemGroup>
     <Resource Include="Assets\AppIcon.png" />
     <Resource Include="Assets\AppIcon.ico" />
+    <Resource Include="Assets\BuyMeACoffee.png" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Finder.Core\Finder.Core.csproj" />

@@ -343,3 +343,10 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - Položky zo stĺpcov / zoznamov sa dajú ťahať ako súbory (aj do Prieskumníka; tam rozhoduje Prieskumník, či kopíruje alebo presúva).
 - Ikona: variant B s bledomodrým pásom (`tools/make-icon.py`).
 - Neoverené na Windows (ťahanie sa v CI screenshotom overiť nedá).
+
+### 8.6 Kôš, Sieť, Tento počítač vo Finderi; nové O aplikácii (28. 11. 2026)
+- `Finder.Core/Navigation/VirtualPlaces.cs` (+ testy): cesty `shell:MyComputerFolder`, `shell:NetworkPlacesFolder`, `shell:RecycleBinFolder` a počítač v sieti `\\Mac`; `PathSegments` ich vie zobraziť (Sieť › Mac).
+- `Finder.Shell/VirtualFolderProvider.cs`: Tento počítač = disky (DriveInfo + názov zo shellu), Sieť / `\\server` / Kôš cez `IShellItem` + `IEnumShellItems` (STA). Položky Koša: FullPath = fyzický súbor v `$Recycle.Bin`, Name = pôvodný názov. Obnoviť / Zmazať natrvalo = slovesá `undelete` / `delete` na položke Koša (`BHID_SFUIObject`), Vyprázdniť = `SHEmptyRecycleBin` (Windows sa opýta).
+- UI: klik na Tento počítač ukáže disky; Sieť a Kôš (nový v paneli naspodku Miest) sa otvárajú v okne; v Koši tlačidlo „Vyprázdniť kôš", kontextové menu Obnoviť / Zmazať natrvalo; súbor v Koši sa neotvára (ako na Macu), Quick Look áno. Vo virtuálnych miestach nejde Nový / Premenovať / Zmazať disk.
+- O aplikácii: dialóg priamo v okne (ContentDialog štýl, nie samostatné okno, ktoré sa v Parallels občas vykreslilo prázdne), menší, s QR Buy me a coffee (`Assets/BuyMeACoffee.png`). `--about` pre screenshot.
+- Neoverené na Windows: Sieť (zisťovanie počítačov môže trvať), Obnoviť / Zmazať natrvalo v Koši.

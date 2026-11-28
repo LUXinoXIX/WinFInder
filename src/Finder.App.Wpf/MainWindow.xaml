@@ -172,7 +172,15 @@
 
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
         <!-- Nový priečinok (Ctrl+Shift+N) v priečinku aktívneho stĺpca, hneď sa ponúkne na premenovanie -->
-        <Button Style="{StaticResource FlatButton}" ToolTip="Nový priečinok (Ctrl+Shift+N)" Margin="0,0,6,0" Click="OnNewFolderClick">
+        <!-- Len v Koši: Vyprázdniť kôš (Windows sa opýta na potvrdenie) -->
+        <Button x:Name="EmptyBinButton" Style="{StaticResource OutlineButton}" Visibility="Collapsed" Margin="0,0,8,0" Padding="10,4"
+                ToolTip="Natrvalo zmazať všetky položky v Koši" Click="OnEmptyBinClick">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE74D;" FontSize="14" VerticalAlignment="Center" Margin="0,0,6,0"/>
+            <TextBlock Text="Vyprázdniť kôš" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
+        <Button x:Name="NewFolderButton" Style="{StaticResource FlatButton}" ToolTip="Nový priečinok (Ctrl+Shift+N)" Margin="0,0,6,0" Click="OnNewFolderClick">
           <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8F4;" FontSize="16"/>
         </Button>
         <!-- Prepínač zobrazení -->

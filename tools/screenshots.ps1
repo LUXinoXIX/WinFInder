@@ -60,6 +60,21 @@ Shot '19-sort-date-list'      'dark'  '' '--sort-date --view list'
 Shot '21-sidebar-drives'      'light' $logo '--demo-drives --favorite Projekty --favorite "Projekty\Finder pre Windows"'
 Shot '22-sidebar-drives-blue' 'dark'  $logo '--demo-drives --sidebar blue'
 
+# O aplikácii (dialóg v okne) a Kôš / Tento počítač vo Finderi
+Shot '23-about'             'light' $logo '--about'
+Shot '24-about-dark'        'dark'  $logo '--about'
+Shot '25-this-pc'           'light' '' '' 'shell:MyComputerFolder'
+# Do Koša dať pár ukážkových súborov (kópie mimo fixtures), aby nebol prázdny
+try {
+    Add-Type -AssemblyName Microsoft.VisualBasic
+    foreach ($n in 'Starý návrh.txt', 'Zmluva - koncept.txt') {
+        $tmp = Join-Path $env:TEMP $n
+        Set-Content -Path $tmp -Value 'ukážka' -Encoding UTF8
+        [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($tmp, 'OnlyErrorDialogs', 'SendToRecycleBin')
+    }
+} catch { Write-Warning "Kôš: $_" }
+Shot '26-recycle-bin'       'light' '' '--view list' 'shell:RecycleBinFolder'
+
 # ZIP ako priečinok (archív sa vytvorí mimo ukážkových súborov)
 $zip = Join-Path $out 'Ukážka.zip'
 Compress-Archive -Path (Join-Path $folder 'Projekty') -DestinationPath $zip -Force

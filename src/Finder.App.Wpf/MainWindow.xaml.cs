@@ -89,7 +89,7 @@ public partial class MainWindow : Window
         // „Nový ›" číta registre; pripraviť vopred, aby sa kontextové menu otvorilo hneď.
         _ = ShellThread.Default.RunAsync(() => ShellNew.GetItems().Count);
         var start = options.StartPath is { } open
-            ? Path.GetFullPath(open)
+            ? VirtualPlaces.IsVirtual(open) ? open : Path.GetFullPath(open)
             : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         _focusActiveAfterChange = true;
         await RunAsync(() => _nav.OpenAsync(start));
@@ -116,6 +116,7 @@ public partial class MainWindow : Window
             StartSearch();
         }
 
+        if (options.About) AboutDialog.Show(RootGrid);
         if (options.ScreenshotPath is { } screenshot) await SaveScreenshotAsync(screenshot);
     }
 
@@ -180,6 +181,7 @@ public partial class MainWindow : Window
         UpdatePreview();
         UpdateSidebarSelection();
         UpdateStatus();
+        UpdatePlaceToolbar();
 
         if (_focusActiveAfterChange)
         {
@@ -416,6 +418,13 @@ public partial class MainWindow : Window
 
     private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        // Otvorený dialóg O aplikácii: skratky okna nefungujú, Esc / Enter ho zavrie.
+        if (AboutDialog.IsOpen(RootGrid))
+        {
+            if (e.Key is Key.Escape or Key.Enter) AboutDialog.Close(RootGrid);
+            e.Handled = e.Key != Key.Tab;
+            return;
+        }
         if (Keyboard.FocusedElement is TextBox) return;   // písanie cesty v adresnom riadku
         if (HandleShortcut(e)) e.Handled = true;
     }
@@ -646,6 +655,8 @@ public partial class MainWindow : Window
         AddHeader("Miesta");
         AddEntry("", Environment.UserName.ToUpper(Sk), home);
         AddDriveGroups();
+        // Kôš naspodku Miest (nad Štítkami), otvára sa vo Finderi.
+        AddEntry(RecycleBinGlyph, "Kôš", VirtualPlaces.RecycleBin);
 
         AddHeader("Štítky");
         var tags = App.Tags.Tags.ToDictionary(t => "tag:" + t.Name, StringComparer.OrdinalIgnoreCase);
@@ -694,7 +705,7 @@ public partial class MainWindow : Window
     private Button? AddEntry(string glyph, string title, string? path, bool indent = false, Action? onClick = null, string? toolTip = null,
         string? group = null)
     {
-        if (path is not null && !Directory.Exists(path)) return null;
+        if (path is not null && !VirtualPlaces.IsVirtual(path) && !Directory.Exists(path)) return null;
 
         var icon = new TextBlock
         {
@@ -851,7 +862,7 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Ikona v adresnom riadku: zoznam nadradených priečinkov (ako klik na ikonu v titulku Findera) a miesta systému:
-    /// disky, bežné priečinky a virtuálne miesta (Ovládací panel, Kôš, Sieť – zatiaľ sa otvoria v Prieskumníkovi).
+    /// disky, bežné priečinky a virtuálne miesta (Tento počítač, Sieť a Kôš vo Finderi; Ovládací panel a Nastavenia v systéme).
     /// </summary>
     private void OnPlacesClick(object sender, RoutedEventArgs e)
     {
@@ -901,12 +912,12 @@ public partial class MainWindow : Window
             {
             }
         }
-        pc.Items.Add(new Separator());
-        pc.Items.Add(Item("Otvoriť v Prieskumníkovi", null, () => OpenPlace(ShellPlaces.ThisPc), ""));
+        pc.Items.Insert(0, Item("Zobraziť všetky disky", null, () => Open(VirtualPlaces.ThisPc), "\uE977"));
+        pc.Items.Insert(1, new Separator());
         menu.Items.Add(new Separator());
         menu.Items.Add(pc);
-        menu.Items.Add(Item("Sieť", null, () => OpenPlace(ShellPlaces.Network), ""));
-        menu.Items.Add(Item("Kôš", null, () => OpenPlace(ShellPlaces.RecycleBin), ""));
+        menu.Items.Add(Item("Sieť", null, () => Open(VirtualPlaces.Network), "\uE968"));
+        menu.Items.Add(Item("Kôš", null, () => Open(VirtualPlaces.RecycleBin), RecycleBinGlyph));
         menu.Items.Add(Item("Ovládací panel", null, () => OpenPlace(ShellPlaces.ControlPanel), ""));
         menu.Items.Add(Item("Nastavenia", null, () => OpenPlace(ShellPlaces.Settings), ""));
         menu.IsOpen = true;
