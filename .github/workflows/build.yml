@@ -24,6 +24,15 @@ jobs:
       - name: Test
         run: dotnet test tests/Finder.Core.Tests/Finder.Core.Tests.csproj -c Release
 
+      # Hotová aplikácia na vyskúšanie: jeden FinderForWindows.exe, netreba inštalovať .NET.
+      - name: Publish app
+        run: dotnet publish src/Finder.App.Wpf/Finder.App.Wpf.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/app
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FinderForWindows-win-x64
+          path: artifacts/app/FinderForWindows.exe
+
       # Screenshoty aplikácie na ukážkových súboroch. Porovnať s design/png/*.png.
       # Nie je to kritický krok: ak zlyhá, build ostáva zelený.
       - name: UI screenshots
