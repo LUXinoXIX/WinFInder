@@ -183,6 +183,7 @@ public partial class MainWindow : Window
         UpdateSidebarSelection();
         UpdateStatus();
         UpdatePlaceToolbar();
+        ScheduleFolderHistory(path);
 
         if (_focusActiveAfterChange)
         {
@@ -472,15 +473,17 @@ public partial class MainWindow : Window
         }), DispatcherPriority.Loaded);
     }
 
-    private static void OpenFile(FileSystemItem file)
+    private static bool OpenFile(FileSystemItem file)
     {
         try
         {
             Process.Start(new ProcessStartInfo(file.FullPath) { UseShellExecute = true });
+            return true;
         }
         catch (Exception ex)
         {
             MessageBox.Show(ex.Message, AppTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
         }
     }
 

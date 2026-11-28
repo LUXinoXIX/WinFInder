@@ -154,6 +154,10 @@ internal class FileOperationCoClass
 
 internal static class NativeMethods
 {
+    /// <summary>SHARD_PATHW = 3: pridá cestu do Nedávnych položiek Windows (%APPDATA%\Microsoft\Windows\Recent).</summary>
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    public static extern void SHAddToRecentDocs(uint uFlags, string? pv);
+
     [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = true)]
     public static extern int SHCreateItemFromParsingName(string path, IntPtr pbc, [MarshalAs(UnmanagedType.LPStruct)] Guid riid,
         [MarshalAs(UnmanagedType.Interface)] out IShellItem? item);

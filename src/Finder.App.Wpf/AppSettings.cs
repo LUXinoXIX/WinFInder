@@ -28,6 +28,9 @@ public sealed class AppSettings
     /// <summary>Radenie zapamätané pre priečinok (cesta malými písmenami → „Modified|desc"). Predvolené: Stiahnuté od najnovších, inak abeceda.</summary>
     public Dictionary<string, string> FolderSort { get; set; } = new();
 
+    /// <summary>Zapisovať históriu otvárania (history.jsonl + Nedávne položky Windows). Popis formátu: docs/history-format.md.</summary>
+    public bool RecordHistory { get; set; } = true;
+
     /// <summary>Zbalené sekcie ľavého panela (Obľúbené, Cloud, Miesta, Štítky).</summary>
     public List<string> CollapsedSections { get; set; } = new();
 
