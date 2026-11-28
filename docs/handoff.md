@@ -335,3 +335,4 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - Screenshoty 21/22 s `--demo-drives` (CI nemá sieť ani USB). Na skutočnom Windows neoverené.
 - **Schválený vzhľad (28. 11.):** modrý bočný panel („blue") a karty „both" (tmavší pás + prúžok) sú predvolené; ostatné varianty ostávajú v kontextovom menu panela a pásu kariet.
 - **Kontrola pred EXE (28. 11.):** ZIP je len na čítanie (Nový, Vložiť, Zmazať, Premenovať vnútri archívu ukážu hlásenie namiesto chyby Shellu); globálny `DispatcherUnhandledException` zapisuje do `%LOCALAPPDATA%\FinderForWindows\error.log` a aplikácia nepadne; názvy vymeniteľných médií sa necachujú.
+- **Nový priečinok (oprava po teste):** keď stojím na priečinku, nový priečinok vznikne **v ňom** (podpriečinok); na súbore vedľa neho. Kontextové menu priečinka má „Nový ›". Varianty ikony A–D: `tools/icon-variants.py`, `design/icon-variants.png` (čaká na výber). Ďalšie EXE len na výslovný súhlas.

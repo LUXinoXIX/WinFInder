@@ -421,22 +421,20 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Kam patrí nový priečinok (tlačidlo, Ctrl+Shift+N): vedľa položky, na ktorej používateľ stojí, ako vo Finderi.
-    /// Ak je vybraný priečinok, jeho obsah je síce otvorený v ďalšom stĺpci, ale nový priečinok vznikne vedľa neho.
-    /// Dovnútra sa dá vytvoriť pravým klikom na prázdne miesto v jeho stĺpci.
+    /// Kam patrí nový priečinok (tlačidlo, Ctrl+Shift+N): ak stojím na priečinku, vznikne v ňom (ako podpriečinok);
+    /// ak stojím na súbore, vznikne vedľa neho; bez výberu v priečinku, ktorý je zobrazený.
     /// </summary>
     private string? NewItemFolder
     {
         get
         {
-            if (_searchActive) return SearchSelection is { } found ? Path.GetDirectoryName(found.FullPath) : _searchFolder ?? _nav.CurrentPath;
+            var selected = ActiveItem;
+            if (selected is not null) return selected.IsDirectory ? selected.FullPath : Path.GetDirectoryName(selected.FullPath);
+            if (_searchActive) return _searchFolder ?? _nav.CurrentPath;
             if (_view != ViewMode.Columns)
                 return _viewColumn < _nav.Columns.Count ? _nav.Columns[_viewColumn].Path : _nav.CurrentPath;
-            if (_activeIndex < 0 || _activeIndex >= _vms.Count) return _nav.PreviewItem is { } item ? Path.GetDirectoryName(item.FullPath) : _nav.CurrentPath;
-            var column = _vms[_activeIndex].Column;
-            // Aktívny stĺpec bez výberu = obsah priečinka vybraného vľavo: „stojím" na tom priečinku.
-            if (column.Selected is null && _activeIndex > 0) return _vms[_activeIndex - 1].Column.Path;
-            return column.Path;
+            if (_activeIndex >= 0 && _activeIndex < _vms.Count) return _vms[_activeIndex].Column.Path;
+            return _nav.CurrentPath;
         }
     }
 
