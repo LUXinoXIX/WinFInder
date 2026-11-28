@@ -273,6 +273,15 @@ public partial class MainWindow
 
         menu.Items.Add(Item("Informácie", "Alt+Enter", () => ShellOperations.ShowProperties(Hwnd, item.FullPath), ""));
         menu.Items.Add(Item("Duplikovať", "Ctrl+D", () => _ = DuplicateAsync(item), ""));
+        if (CloudFiles.IsInSyncRoot(item.FullPath) && !VirtualFolderProvider.IsInRecycleBin(item.FullPath))
+        {
+            // Ako v Prieskumníkovi pre OneDrive: pripnúť (stiahne a nechá) alebo uvoľniť miesto (len online).
+            var keep = Item("Vždy ponechať v tomto zariadení", null, () => _ = SetPinnedAsync(item, keep: true), "\uEC61");
+            keep.IsChecked = item.Cloud == CloudState.AlwaysKeep;
+            menu.Items.Add(keep);
+            if (item.Cloud != CloudState.OnlineOnly)
+                menu.Items.Add(Item("Uvoľniť miesto", null, () => _ = SetPinnedAsync(item, keep: false), "\uE753"));
+        }
         menu.Items.Add(Item("Komprimovať do ZIP", null, () => _ = CompressAsync(item), ""));
         menu.Items.Add(Item("Vytvoriť odkaz", null, () => _ = RecordCreatedAsync(Path.GetDirectoryName(item.FullPath)!, "Vytvoriť odkaz", async () =>
         {
@@ -587,6 +596,20 @@ public partial class MainWindow
         await RunAsync(() => _nav.RefreshAsync());
     }
 
+    /// <summary>OneDrive: Vždy ponechať / Uvoľniť miesto (Cloud Files API), potom obnoviť stav ikoniek.</summary>
+    private async Task SetPinnedAsync(FileSystemItem item, bool keep)
+    {
+        try
+        {
+            await Task.Run(() => CloudFiles.SetPinned(item.FullPath, keep, item.IsDirectory));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or COMException or DllNotFoundException)
+        {
+            ShowError($"Nepodarilo sa zmeniť: {ex.Message}");
+        }
+        await RunAsync(() => _nav.RefreshAsync());
+    }
+
     private Task DuplicateAsync(FileSystemItem item) =>
         RecordCreatedAsync(Path.GetDirectoryName(item.FullPath)!, "Duplikovať", () => ShellOperations.DuplicateAsync(Hwnd, item.FullPath));
 
@@ -849,6 +872,12 @@ public partial class MainWindow
                     IncludeSubdirectories = false,
                     NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName,   // len pribudnutie, zmazanie, premenovanie (sťahovanie nebliká)
                 };
+                // OneDrive: stav (stiahnuté, len online, synchronizuje sa) sa mení atribútmi.
+                if (CloudFiles.IsInSyncRoot(path))
+                {
+                    watcher.NotifyFilter |= NotifyFilters.Attributes;
+                    watcher.Changed += OnFsEvent;
+                }
                 watcher.Created += OnFsEvent;
                 watcher.Deleted += OnFsEvent;
                 watcher.Renamed += OnFsEvent;

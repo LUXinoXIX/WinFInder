@@ -382,3 +382,10 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - Kópia s novým názvom („X (2)") sa pre Späť zistí porovnaním obsahu cieľa pred a po.
 - Zatiaľ: výber jednej položky (viac položiek naraz = ďalší krok), Opakovať (Ctrl+Y) nie je.
 - Neoverené na Windows: všetko ťahanie (CI to nevie nasimulovať).
+
+### 8.11 Stav OneDrive (28. 11. 2026)
+- `Finder.Shell/CloudFiles.cs`: v priečinkoch OneDrive (`%OneDrive%`, `%OneDriveCommercial%`, `%OneDriveConsumer%`) sa pre zástupné súbory volá `CfGetPlaceholderInfo` (handle len s FILE_READ_ATTRIBUTES + OPEN_REPARSE_POINT, nič sa nesťahuje). Mapovanie `CloudStateMapper.From(attributes, inSyncRoot, inSync)` (+ testy): nezosynchronizované = Synchronizuje sa, recall = Iba online, pinned = Vždy v zariadení, ostatné zástupné = Dostupné v zariadení.
+- Kontextové menu položky v OneDrive: „Vždy ponechať v tomto zariadení" a „Uvoľniť miesto" (`CfSetPinState`, priečinky rekurzívne; sťahovanie aj uvoľnenie robí OneDrive).
+- Sledovanie priečinka v OneDrive reaguje aj na zmenu atribútov, takže ikonky sa menia počas synchronizácie.
+- `FileSystemItem.Attributes` (nové pole) nesie atribúty z vyčítania.
+- Neoverené na Windows (CI nemá OneDrive): stav Synchronizuje sa, pripnutie / uvoľnenie, výkon v priečinku s tisíckami súborov.

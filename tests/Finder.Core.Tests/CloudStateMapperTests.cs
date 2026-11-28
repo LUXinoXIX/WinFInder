@@ -17,3 +17,17 @@ public class CloudStateMapperTests
         Assert.Equal(expected, CloudStateMapper.FromAttributes(attributes));
     }
 }
+
+public class CloudStateInSyncRootTests
+{
+    [Theory]
+    [InlineData(0x00400000 | 0x400, true, true, CloudState.OnlineOnly)]
+    [InlineData(0x00080000 | 0x400, true, true, CloudState.AlwaysKeep)]
+    [InlineData(0x400, true, true, CloudState.AvailableLocally)]
+    [InlineData(0x400, true, null, CloudState.AvailableLocally)]
+    [InlineData(0x400, true, false, CloudState.Syncing)]
+    [InlineData(0, true, null, CloudState.None)]
+    [InlineData(0x400, false, false, CloudState.None)]
+    public void Maps(int attributes, bool inRoot, bool? inSync, CloudState expected) =>
+        Assert.Equal(expected, CloudStateMapper.From(attributes, inRoot, inSync));
+}

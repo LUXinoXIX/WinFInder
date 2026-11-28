@@ -30,6 +30,7 @@ public sealed class FileSystemProvider : IFolderProvider
             BufferSize = 64 * 1024,
         };
 
+        var cloud = CloudFiles.IsInSyncRoot(path);
         var items = await Task.Run(() =>
         {
             var list = new List<FileSystemItem>();
@@ -38,7 +39,8 @@ public sealed class FileSystemProvider : IFolderProvider
                 cancellationToken.ThrowIfCancellationRequested();
                 // Ako Finder: súbory začínajúce bodkou (.git, .gitkeep…) sú skryté, aj keď nemajú atribút Hidden.
                 if (!includeHidden && item.Name.StartsWith('.')) continue;
-                list.Add(item);
+                // OneDrive: stav synchronizácie z Cloud Files API (len otvorenie atribútov, nič sa nesťahuje).
+                list.Add(cloud ? CloudFiles.Enrich(item, item.Attributes) : item);
             }
             return list;
         }, cancellationToken).ConfigureAwait(false);
@@ -58,6 +60,7 @@ public sealed class FileSystemProvider : IFolderProvider
             Modified: entry.LastWriteTimeUtc,
             IsHidden: (attributes & FileAttributes.Hidden) != 0,
             Cloud: CloudStateMapper.FromAttributes((int)attributes),
-            Created: entry.CreationTimeUtc);
+            Created: entry.CreationTimeUtc,
+            Attributes: (int)attributes);
     }
 }
