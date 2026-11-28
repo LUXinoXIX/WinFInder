@@ -149,6 +149,8 @@ public sealed class VirtualFolderProvider : IFolderProvider
                 var path = Name(child, SigdnFileSysPath) ?? Name(child, SigdnDesktopAbsoluteParsing);
                 // Položky bez cesty (zariadenia médií „::{…}") sa zatiaľ nedajú otvoriť – vynechať.
                 if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(path) || path.StartsWith("::", StringComparison.Ordinal)) return false;
+                // Kôš niekedy vráti ako názov celú pôvodnú cestu („C:\Users\…\návrh.txt") – ukázať len názov.
+                if (name.Contains('\\') && name.Length > 3) name = Path.GetFileName(name.TrimEnd('\\'));
                 var isFolder = (attributes & SfgaoFolder) != 0 && (attributes & SfgaoStream) == 0;
                 long size = 0;
                 var modified = DateTimeOffset.MinValue;
