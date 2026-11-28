@@ -1,9 +1,7 @@
 using System.IO;
-using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using Finder.Core.Models;
 using Finder.Shell;
 using Path = System.IO.Path;
@@ -13,20 +11,6 @@ namespace FinderApp;
 /// <summary>Náhľadový panel: skutočný náhľad súboru (obrázok, text, miniatúra zo Shellu), názov, typ a údaje.</summary>
 public partial class MainWindow
 {
-    private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".ico", ".jfif",
-    };
-
-    private static readonly HashSet<string> TextExtensions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".txt", ".md", ".log", ".csv", ".json", ".xml", ".xaml", ".yml", ".yaml", ".ini", ".config", ".cs", ".csproj",
-        ".js", ".ts", ".py", ".ps1", ".cmd", ".bat", ".sh", ".html", ".htm", ".css", ".sql", ".c", ".cpp", ".h", ".java",
-    };
-
-    private const long MaxImageBytes = 64L * 1024 * 1024;
-    private const int MaxTextChars = 1500;
-
     private CancellationTokenSource? _previewCts;
 
     private void UpdatePreview()
@@ -73,99 +57,25 @@ public partial class MainWindow
 
     private async Task LoadPreviewAsync(FileSystemItem item, CancellationToken token)
     {
-        // Súbor „iba online" sa nikdy nečíta (stiahol by sa z OneDrive): len miniatúra z cache alebo ikona.
-        var online = item.Cloud == CloudState.OnlineOnly;
-        var ext = Path.GetExtension(item.Name);
+        var result = await PreviewLoader.LoadAsync(item, maxPixels: 480, maxTextChars: 1500, token);
+        if (token.IsCancellationRequested) return;
 
-        try
+        if (result?.Image is { } image)
         {
-            if (!online && ImageExtensions.Contains(ext) && item.Size <= MaxImageBytes)
-            {
-                var image = await Task.Run(() => DecodeImage(item.FullPath), token);
-                if (token.IsCancellationRequested) return;
-                if (image is not null)
-                {
-                    ShowImage(image.Value.Bitmap);
-                    AddPreviewRow("Rozmery", $"{image.Value.Width} × {image.Value.Height}", insertAt: item.Created is null ? 1 : 2);
-                    return;
-                }
-            }
-
-            if (!online && TextExtensions.Contains(ext))
-            {
-                var text = await Task.Run(() => ReadTextStart(item.FullPath), token);
-                if (token.IsCancellationRequested) return;
-                if (text is not null)
-                {
-                    PreviewText.Text = text;
-                    PreviewText.Visibility = Visibility.Visible;
-                    return;
-                }
-            }
-
-            var thumbnail = await ShellThumbnails.GetThumbnailAsync(item.FullPath, 256, cacheOnly: online, token);
-            if (token.IsCancellationRequested) return;
-            if (thumbnail is not null)
-            {
-                ShowImage(ToBitmapSource(thumbnail));
-                return;
-            }
+            PreviewImage.Source = image;
+            PreviewImage.Visibility = Visibility.Visible;
+            if (result.IsPhoto)
+                AddPreviewRow("Rozmery", $"{result.PixelWidth} × {result.PixelHeight}", insertAt: item.Created is null ? 1 : 2);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException
-                                       or FileFormatException or OperationCanceledException or System.Runtime.InteropServices.COMException)
+        else if (result?.Text is { } text)
         {
-            if (token.IsCancellationRequested) return;
+            PreviewText.Text = text;
+            PreviewText.Visibility = Visibility.Visible;
         }
-
-        PreviewFileIcon.Visibility = Visibility.Visible;
-    }
-
-    private void ShowImage(BitmapSource bitmap)
-    {
-        PreviewImage.Source = bitmap;
-        PreviewImage.Visibility = Visibility.Visible;
-    }
-
-    private static (BitmapSource Bitmap, int Width, int Height)? DecodeImage(string path)
-    {
-        var bytes = File.ReadAllBytes(path);
-
-        int width, height;
-        using (var header = new MemoryStream(bytes, writable: false))
+        else
         {
-            var decoder = BitmapDecoder.Create(header, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None);
-            if (decoder.Frames.Count == 0) return null;
-            width = decoder.Frames[0].PixelWidth;
-            height = decoder.Frames[0].PixelHeight;
+            PreviewFileIcon.Visibility = Visibility.Visible;
         }
-
-        var image = new BitmapImage();
-        image.BeginInit();
-        image.StreamSource = new MemoryStream(bytes, writable: false);
-        image.CacheOption = BitmapCacheOption.OnLoad;
-        if (width >= height) image.DecodePixelWidth = Math.Min(width, 480);
-        else image.DecodePixelHeight = Math.Min(height, 400);
-        image.EndInit();
-        image.Freeze();
-        return (image, width, height);
-    }
-
-    private static string? ReadTextStart(string path)
-    {
-        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-        var buffer = new char[MaxTextChars];
-        var read = reader.ReadBlock(buffer, 0, buffer.Length);
-        var text = new string(buffer, 0, read);
-        return text.Contains('\0') ? null : text;   // binárny obsah nezobrazovať
-    }
-
-    private static BitmapSource ToBitmapSource(ShellBitmap bitmap)
-    {
-        var format = bitmap.Premultiplied ? PixelFormats.Pbgra32 : PixelFormats.Bgra32;
-        var source = BitmapSource.Create(bitmap.Width, bitmap.Height, 96, 96, format, null, bitmap.Pixels, bitmap.Stride);
-        source.Freeze();
-        return source;
     }
 
     private void AddPreviewRow(string label, string value, string? glyph = null, string? glyphBrushKey = null, int insertAt = -1)
@@ -211,7 +121,7 @@ public partial class MainWindow
         _ => null,
     };
 
-    private static string FormatDate(DateTimeOffset value)
+    internal static string FormatDate(DateTimeOffset value)
     {
         var local = value.ToLocalTime().DateTime;
         if (local.Date == DateTime.Today) return $"Dnes {local:H:mm}";
@@ -219,7 +129,7 @@ public partial class MainWindow
         return local.ToString("d. MMMM yyyy", Sk);
     }
 
-    private static string FallbackTypeName(string name)
+    internal static string FallbackTypeName(string name)
     {
         var ext = Path.GetExtension(name).TrimStart('.').ToUpperInvariant();
         return ext.Length > 0 ? $"Súbor {ext}" : "Súbor";

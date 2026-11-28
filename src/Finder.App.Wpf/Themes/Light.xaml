@@ -20,4 +20,5 @@
   <SolidColorBrush x:Key="FinderCloseHoverBrush" Color="#C42B1C"/>
   <SolidColorBrush x:Key="FinderTagRedBrush" Color="#D13438"/>
   <SolidColorBrush x:Key="FinderTagGreenBrush" Color="#107C10"/>
+  <SolidColorBrush x:Key="FinderMenuBrush" Color="#F9F9F9"/>
 </ResourceDictionary>

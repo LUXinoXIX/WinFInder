@@ -55,6 +55,8 @@ public partial class MainWindow : Window
             if (DriveSignature() != _driveSignature) BuildSidebar();
         };
         Loaded += async (_, _) => await OnLoadedAsync();
+        InitActions();
+        PreviewKeyDown += OnWindowPreviewKeyDown;
     }
 
     private async Task OnLoadedAsync()
@@ -84,6 +86,13 @@ public partial class MainWindow : Window
 
         if (options.SelectPath is { } select)
             await RunAsync(() => RevealAsync(select));
+
+        switch (options.View)
+        {
+            case "list": ViewListButton.IsChecked = true; break;
+            case "icons": ViewIconsButton.IsChecked = true; break;
+            case "gallery": ViewGalleryButton.IsChecked = true; break;
+        }
 
         if (options.ScreenshotPath is { } screenshot) await SaveScreenshotAsync(screenshot);
     }
@@ -116,7 +125,8 @@ public partial class MainWindow : Window
         {
             // Novšia operácia (rýchly klik, šípka) zrušila túto. Stav ostáva podľa novšej.
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
+                                       or System.Security.SecurityException or InvalidOperationException)
         {
             if (App.Options.ScreenshotPath is not null)
                 Console.Error.WriteLine(ex.Message);   // v CI nesmie zostať visieť dialóg
@@ -142,6 +152,9 @@ public partial class MainWindow : Window
 
         BuildAddressCrumbs();
         BuildPathBar();
+        WatchColumns();
+        UpdateAltView();
+        UpdateQuickLook();
         UpdatePreview();
         UpdateSidebarSelection();
         UpdateStatus();
@@ -198,7 +211,8 @@ public partial class MainWindow : Window
     private void Navigate(Func<Task> action)
     {
         _activeIndex = int.MaxValue;
-        _focusActiveAfterChange = true;
+        _focusActiveAfterChange = _view == ViewMode.Columns;
+        _resetViewColumn = true;
         _ = RunAsync(action);
     }
 
@@ -361,15 +375,18 @@ public partial class MainWindow : Window
                     _ = RunAsync(() => _nav.SelectAsync(parent.Index, parent.Column.Selected));
                 }
                 break;
-            case Key.Enter:
+            case Key.Enter when Keyboard.Modifiers == ModifierKeys.None:
                 e.Handled = true;
-                if (list.SelectedItem is FileSystemItem { IsDirectory: false } file) OpenFile(file);
+                if (list.SelectedItem is FileSystemItem { IsDirectory: false } file) OpenItem(file);
                 else if (list.SelectedItem is FileSystemItem { IsDirectory: true }) EnterColumn(vm.Index + 1);
                 break;
-            case Key.Space:
-                e.Handled = true;   // Quick Look (P1)
-                break;
         }
+    }
+
+    private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Keyboard.FocusedElement is TextBox) return;   // písanie cesty v adresnom riadku
+        if (HandleShortcut(e)) e.Handled = true;
     }
 
     /// <summary>Šípka → : fokus do otvoreného stĺpca a výber prvej položky.</summary>
@@ -393,7 +410,7 @@ public partial class MainWindow : Window
     {
         if (sender is not ListBox list || e.OriginalSource is not DependencyObject source) return;
         if (ItemsControl.ContainerFromElement(list, source) is ListBoxItem { DataContext: FileSystemItem { IsDirectory: false } file })
-            OpenFile(file);
+            OpenItem(file);
     }
 
     private void FocusColumn(int index)
@@ -428,8 +445,7 @@ public partial class MainWindow : Window
 
     private void OnOpenClick(object sender, RoutedEventArgs e)
     {
-        if (_nav.PreviewItem is { IsDirectory: false } file) OpenFile(file);
-        else if (_nav.PreviewItem is { IsDirectory: true } dir) Navigate(() => _nav.OpenAsync(dir.FullPath));
+        if (_nav.PreviewItem is { } item) OpenItem(item);
     }
 
     // ---------------------------------------------------------------- dolná cestná lišta
@@ -566,10 +582,11 @@ public partial class MainWindow : Window
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
         AddHeader("Obľúbené");
-        AddEntry("", "Nedávne", Environment.GetFolderPath(Environment.SpecialFolder.Recent));
+        AddEntry("", "Nedávne", KnownFolders.GetPath(KnownFolders.Recent) ?? Environment.GetFolderPath(Environment.SpecialFolder.Recent));
         AddEntry("", "Plocha", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
         AddEntry("", "Dokumenty", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
-        AddEntry("", "Stiahnuté", Path.Combine(home, "Downloads"));
+        // Skutočné umiestnenie (Stiahnuté môžu byť presunuté na iný disk alebo do OneDrive).
+        AddEntry("", "Stiahnuté", KnownFolders.GetPath(KnownFolders.Downloads) ?? Path.Combine(home, "Downloads"));
 
         var oneDrive = Environment.GetEnvironmentVariable("OneDrive");
         if (!string.IsNullOrEmpty(oneDrive) && Directory.Exists(oneDrive))
@@ -716,7 +733,7 @@ public partial class MainWindow : Window
         return $"{label} ({letter})";
     }
 
-    private static string FormatSize(long bytes, bool decimals = true)
+    internal static string FormatSize(long bytes, bool decimals = true)
     {
         string[] units = { "B", "kB", "MB", "GB", "TB" };
         double value = bytes;
