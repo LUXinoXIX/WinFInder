@@ -1,0 +1,45 @@
+using System.Runtime.CompilerServices;
+using Finder.Core.Models;
+using Finder.Core.Navigation;
+using Finder.Core.Providers;
+
+namespace Finder.Core.Tests;
+
+internal sealed class FakeFolderProvider : IFolderProvider
+{
+    private readonly Dictionary<string, List<FileSystemItem>> _tree = new(StringComparer.OrdinalIgnoreCase);
+
+    public FakeFolderProvider Add(string fullPath, bool isDirectory = false)
+    {
+        var segments = PathSegments.Split(fullPath);
+        if (segments.Count == 1)
+        {
+            Ensure(fullPath);
+            return this;
+        }
+        var parent = segments[^2].FullPath;
+        Ensure(parent).Add(new FileSystemItem(segments[^1].Name, fullPath, isDirectory, 0, DateTimeOffset.UnixEpoch));
+        if (isDirectory) Ensure(fullPath);
+        return this;
+    }
+
+    private List<FileSystemItem> Ensure(string path)
+    {
+        if (!_tree.TryGetValue(path, out var list)) _tree[path] = list = new List<FileSystemItem>();
+        return list;
+    }
+
+    public async IAsyncEnumerable<FileSystemItem> EnumerateAsync(
+        string path,
+        bool includeHidden,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        await Task.Yield();
+        if (!_tree.TryGetValue(path, out var list)) throw new DirectoryNotFoundException(path);
+        foreach (var item in list)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (includeHidden || !item.IsHidden) yield return item;
+        }
+    }
+}

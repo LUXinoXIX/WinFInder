@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<title>Finder pre Windows</title>
+<style>
+body{margin:0}
+.w{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-size:13px;color:#1a1a1a}
+.w *{box-sizing:border-box}
+.b{width:34px;height:34px;border:0;background:transparent;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:#1a1a1a;padding:0}
+.b:hover{background:#0000000d}
+.sg{display:flex;background:#0000000a;border-radius:6px;padding:2px;gap:2px}
+.sg .b{width:32px;height:28px}
+.sg .on{background:#fff;box-shadow:0 1px 2px #0002}
+.h{font-size:11px;font-weight:600;color:#5d5d5d;padding:14px 12px 4px}
+.s{height:32px;margin:1px 6px;padding:0 8px;display:flex;align-items:center;gap:10px;border-radius:4px;position:relative}
+.s.on{background:#0000000f}
+.s.on:before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px;background:#0067c0}
+.ic{width:16px;height:16px;flex:none;color:#0067c0}
+.c{width:230px;flex:none;border-right:1px solid #0000001a;overflow:hidden;padding:6px 0;background:#fff}
+.r{height:30px;margin:1px 6px;padding:0 8px;display:flex;align-items:center;gap:9px;border-radius:4px;position:relative;white-space:nowrap}
+.r:hover{background:#0000000a}
+.r .t{flex:1;overflow:hidden;text-overflow:ellipsis}
+.r .q{color:#7a7a7a;font-size:15px}
+.r.sel{background:#e6e6e6}
+.r.act{background:#cce4f7}
+.r.act:before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:3px;border-radius:2px;background:#0067c0}
+.f{width:18px;height:14px;border-radius:2px 3px 3px 3px;background:#f7c948;position:relative;flex:none}
+.f:before{content:"";position:absolute;left:0;top:-3px;width:8px;height:4px;background:#f0b92b;border-radius:2px 2px 0 0}
+.d{width:13px;height:17px;border-radius:2px;flex:none;border:1px solid #0003;background:#fff}
+.kv{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #0000000f}
+.kv span:first-child{color:#5d5d5d}
+.pi{height:24px;border:0;background:transparent;border-radius:4px;display:flex;align-items:center;gap:6px;padding:0 7px;font:inherit;font-size:12px;color:#1a1a1a;cursor:pointer;white-space:nowrap}
+.pi:hover{background:#0000000f}
+.pi.cur{background:#0000000a;font-weight:600}
+.sp{color:#7a7a7a;font-size:12px}
+.ab{display:flex;align-items:center;gap:1px;background:#fff;border:1px solid #0000001a;border-bottom:1px solid #0000005c;border-radius:6px}
+</style>
+<style>body{margin:0;background:#8a8a8a;padding:24px}</style>
+</head>
+<body>
+<main id="board">
+<helmet>
+<style>
+body{margin:0}
+.w{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-size:13px;color:#1a1a1a}
+.w *{box-sizing:border-box}
+.b{width:34px;height:34px;border:0;background:transparent;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:#1a1a1a;padding:0}
+.b:hover{background:#0000000d}
+.sg{display:flex;background:#0000000a;border-radius:6px;padding:2px;gap:2px}
+.sg .b{width:32px;height:28px}
+.sg .on{background:#fff;box-shadow:0 1px 2px #0002}
+.h{font-size:11px;font-weight:600;color:#5d5d5d;padding:14px 12px 4px}
+.s{height:32px;margin:1px 6px;padding:0 8px;display:flex;align-items:center;gap:10px;border-radius:4px;position:relative}
+.s.on{background:#0000000f}
+.s.on:before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px;background:#0067c0}
+.ic{width:16px;height:16px;flex:none;color:#0067c0}
+.c{width:230px;flex:none;border-right:1px solid #0000001a;overflow:hidden;padding:6px 0;background:#fff}
+.r{height:30px;margin:1px 6px;padding:0 8px;display:flex;align-items:center;gap:9px;border-radius:4px;position:relative;white-space:nowrap}
+.r:hover{background:#0000000a}
+.r .t{flex:1;overflow:hidden;text-overflow:ellipsis}
+.r .q{color:#7a7a7a;font-size:15px}
+.r.sel{background:#e6e6e6}
+.r.act{background:#cce4f7}
+.r.act:before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:3px;border-radius:2px;background:#0067c0}
+.f{width:18px;height:14px;border-radius:2px 3px 3px 3px;background:#f7c948;position:relative;flex:none}
+.f:before{content:"";position:absolute;left:0;top:-3px;width:8px;height:4px;background:#f0b92b;border-radius:2px 2px 0 0}
+.d{width:13px;height:17px;border-radius:2px;flex:none;border:1px solid #0003;background:#fff}
+.kv{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #0000000f}
+.kv span:first-child{color:#5d5d5d}
+.pi{height:24px;border:0;background:transparent;border-radius:4px;display:flex;align-items:center;gap:6px;padding:0 7px;font:inherit;font-size:12px;color:#1a1a1a;cursor:pointer;white-space:nowrap}
+.pi:hover{background:#0000000f}
+.pi.cur{background:#0000000a;font-weight:600}
+.sp{color:#7a7a7a;font-size:12px}
+.ab{display:flex;align-items:center;gap:1px;background:#fff;border:1px solid #0000001a;border-bottom:1px solid #0000005c;border-radius:6px}
+</style>
+</helmet>
+<div class="w" style="width:1200px;height:760px;background:#f3f3f3;display:flex;flex-direction:column;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px #0002">
+
+<div style="height:40px;display:flex;align-items:flex-end;padding-left:12px;background:#e9eef4">
+<div style="display:flex;align-items:center;gap:8px;height:34px;padding:0 14px;background:#f3f3f3;border-radius:8px 8px 0 0;min-width:200px"><span class="f"></span><span>Finder pre Windows</span><span style="margin-left:auto;color:#5d5d5d">✕</span></div>
+<div style="display:flex;align-items:center;gap:8px;height:34px;padding:0 14px;color:#5d5d5d;min-width:140px">Návrhy</div>
+<button class="b" aria-label="Nová karta" style="margin:0 0 0 2px;align-self:center">+</button>
+<div style="margin-left:auto;display:flex;height:40px">
+<span style="width:46px;display:flex;align-items:center;justify-content:center"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h10" stroke="#1a1a1a"></path></svg></span>
+<span style="width:46px;display:flex;align-items:center;justify-content:center"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="#1a1a1a"></rect></svg></span>
+<span style="width:46px;display:flex;align-items:center;justify-content:center"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10" stroke="#1a1a1a"></path></svg></span>
+</div>
+</div>
+
+<div style="height:48px;display:flex;align-items:center;gap:6px;padding:0 10px;background:#f3f3f3;border-bottom:1px solid #0000000f">
+<button class="b" aria-label="Späť"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M10 3L5 8l5 5"></path></svg></button>
+<button class="b" aria-label="Dopredu" style="color:#a0a0a0"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M6 3l5 5-5 5"></path></svg></button>
+<button class="b" aria-label="Nadradený priečinok"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"></path></svg></button>
+<div class="ab" style="flex:1;min-width:0;height:32px;margin:0 10px 0 4px;padding:0 3px"><button class="pi"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#0067c0" stroke-width="1.4" aria-hidden="true"><path d="M4 2h6l3 3v9H4z"></path></svg>Dokumenty</button><span class="sp">›</span><button class="pi">Projekty</button><span class="sp">›</span><button class="pi" style="font-weight:600">Finder pre Windows</button><span style="margin-left:auto;color:#5d5d5d;padding:0 8px">⟳</span></div>
+<div class="sg">
+<button class="b" aria-label="Ikony"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="2" y="2" width="5" height="5"></rect><rect x="9" y="2" width="5" height="5"></rect><rect x="2" y="9" width="5" height="5"></rect><rect x="9" y="9" width="5" height="5"></rect></svg></button>
+<button class="b" aria-label="Zoznam"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"></path></svg></button>
+<button class="b on" aria-label="Stĺpce"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="1"></rect><path d="M6 2v12M10 2v12"></path></svg></button>
+<button class="b" aria-label="Galéria"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="2" y="2" width="12" height="8"></rect><path d="M3 13h2M7 13h2M11 13h2"></path></svg></button>
+</div>
+<button class="b" aria-label="Zoradiť" style="width:auto;padding:0 10px;gap:6px">Zoradiť ▾</button>
+<button class="b" aria-label="Štítky" style="width:auto;padding:0 10px;gap:6px">Štítky ▾</button>
+<button class="b" aria-label="Zdieľať" style="width:auto;padding:0 10px">Zdieľať</button>
+<button class="b" aria-label="Adresný riadok zapnutý" aria-pressed="true" style="background:#cce4f7;color:#0067c0"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="1.5" y="4.5" width="13" height="7" rx="1.5"></rect><path d="M4 8h5"></path></svg></button>
+<button class="b" aria-label="Zobraziť skryté položky" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"></path><circle cx="8" cy="8" r="2"></circle></svg></button>
+<div style="width:160px;flex:none;height:32px;border-radius:6px;background:#fff;border:1px solid #0000001a;border-bottom:1px solid #0000005c;display:flex;align-items:center;gap:8px;padding:0 10px;color:#5d5d5d"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5L14 14"></path></svg>Hľadať</div>
+</div>
+
+<div style="flex:1;display:flex;min-height:0">
+
+<div style="width:200px;flex:none;background:#f9f9f9;overflow:hidden">
+<div class="h">Obľúbené</div>
+<div class="s"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M8 4.5V8l2.5 1.5"></path></svg>Nedávne</div>
+<div class="s"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="2" y="3" width="12" height="8" rx="1"></rect><path d="M5 14h6"></path></svg>Plocha</div>
+<div class="s on"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M4 2h6l3 3v9H4z"></path></svg>Dokumenty</div>
+<div class="s"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M8 2v8M4.5 7L8 10.5 11.5 7M3 13h10"></path></svg>Stiahnuté</div>
+<div class="h">Cloud</div>
+<div class="s"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M4.5 12a3 3 0 010-6 4 4 0 017.5 1 2.5 2.5 0 010 5z"></path></svg>OneDrive<svg role="img" aria-label="Dostupné na tomto zariadení" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#107c10" stroke-width="1.3" style="flex:none;margin-left:auto"><circle cx="8" cy="8" r="6"></circle><path d="M5.3 8.2l1.9 1.9 3.5-3.7"></path></svg></div>
+<div class="h">Miesta</div>
+<div class="s"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M2 8l6-5.5L14 8M3.5 7v6.5h9V7M6.5 13.5v-4h3v4"></path></svg>LUKY</div>
+<div class="s"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="2" y="3" width="12" height="8" rx="1"></rect><path d="M6 14h4M8 11v3"></path></svg>Tento počítač</div>
+<div class="s" style="padding-left:26px"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="2" y="5" width="12" height="6" rx="1"></rect><circle cx="11.5" cy="8" r=".6"></circle></svg>Windows (C:)</div>
+<div class="s" style="padding-left:26px"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="2" y="5" width="12" height="6" rx="1"></rect><circle cx="11.5" cy="8" r=".6"></circle></svg>Dáta (D:)</div>
+<div class="s"><svg class="ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12"></path></svg>Sieť</div>
+<div class="h">Štítky</div>
+<div class="s"><span style="width:10px;height:10px;border-radius:5px;background:#d13438;margin:0 3px"></span>Dôležité</div>
+<div class="s"><span style="width:10px;height:10px;border-radius:5px;background:#0067c0;margin:0 3px"></span>Práca</div>
+<div class="s"><span style="width:10px;height:10px;border-radius:5px;background:#107c10;margin:0 3px"></span>Hotové</div>
+</div>
+
+<div style="flex:1;display:flex;min-width:0;background:#fff;border-top-left-radius:8px;border-left:1px solid #0000001a;border-top:1px solid #0000001a;overflow:hidden">
+
+<div class="c">
+<div class="r"><span class="f"></span><span class="t">Fotky</span><span class="q">›</span></div>
+<div class="r"><span class="f"></span><span class="t">Hudba</span><span class="q">›</span></div>
+<div class="r sel"><span class="f"></span><span class="t">Projekty</span><span class="q">›</span></div>
+<div class="r"><span class="f"></span><span class="t">Školenia</span><span class="q">›</span></div>
+<div class="r"><span class="f"></span><span class="t">Účtovníctvo</span><span class="q">›</span></div>
+<div class="r"><span class="d"></span><span class="t">Zoznam úloh.txt</span></div>
+</div>
+
+<div class="c">
+<div class="r"><span class="f"></span><span class="t">Marketing</span><span class="q">›</span></div>
+<div class="r sel"><span class="f"></span><span class="t">Finder pre Windows</span><span class="q">›</span></div>
+<div class="r"><span class="f"></span><span class="t">Webstránka</span><span class="q">›</span></div>
+<div class="r"><span class="f"></span><span class="t">Zmluvy</span><span class="q">›</span></div>
+</div>
+
+<div class="c">
+<div class="r"><span class="f"></span><span class="t">Návrhy</span><span class="q">›</span></div>
+<div class="r"><span class="f"></span><span class="t">Ikony</span><span class="q">›</span></div>
+<div class="r"><span class="d"></span><span class="t">Špecifikácia.docx</span><svg role="img" aria-label="Iba online" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#0067c0" stroke-width="1.3" style="flex:none"><path d="M4.5 12a3 3 0 010-6 4 4 0 017.5 1 2.5 2.5 0 010 5z"></path></svg></div>
+<div class="r"><span class="d"></span><span class="t">Architektúra.pdf</span><svg role="img" aria-label="Dostupné na tomto zariadení" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#107c10" stroke-width="1.3" style="flex:none"><circle cx="8" cy="8" r="6"></circle><path d="M5.3 8.2l1.9 1.9 3.5-3.7"></path></svg></div>
+<div class="r act"><span class="d" style="background:#cfe3f6"></span><span class="t">logo.png</span><svg role="img" aria-label="Vždy uchovať v zariadení" width="14" height="14" viewBox="0 0 16 16" fill="none" style="flex:none"><circle cx="8" cy="8" r="6.5" fill="#107c10"></circle><path d="M5.3 8.2l1.9 1.9 3.5-3.7" stroke="#fff" stroke-width="1.5"></path></svg></div>
+<div class="r"><span class="d"></span><span class="t">Poznámky.md</span><svg role="img" aria-label="Synchronizuje sa" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#0067c0" stroke-width="1.3" style="flex:none"><path d="M13 7a5 5 0 00-9-2M3 3v2.5h2.5M3 9a5 5 0 009 2M13 13v-2.5h-2.5"></path></svg></div>
+</div>
+
+<div style="flex:1;min-width:0;padding:22px 24px;background:#fff">
+<div style="height:200px;border-radius:8px;background:#e8f1fa;border:1px solid #0000001a;display:flex;align-items:center;justify-content:center"><svg width="84" height="84" viewBox="0 0 84 84" fill="none" aria-hidden="true"><rect x="6" y="6" width="72" height="72" rx="16" fill="#0067c0"></rect><path d="M26 58V26h12l6 9 6-9h8v32" stroke="#fff" stroke-width="5" stroke-linejoin="round"></path></svg></div>
+<div style="font-size:16px;font-weight:600;margin:16px 0 2px">logo.png</div>
+<div style="color:#5d5d5d;margin-bottom:12px">Obrázok PNG · 248 kB</div>
+<div class="kv"><span>Vytvorené</span><span>12. novembra 2026</span></div>
+<div class="kv"><span>Zmenené</span><span>Dnes 10:42</span></div>
+<div class="kv"><span>Rozmery</span><span>1024 × 1024</span></div>
+<div class="kv"><span>OneDrive</span><span style="display:flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="#107c10"></circle><path d="M5.3 8.2l1.9 1.9 3.5-3.7" stroke="#fff" stroke-width="1.5"></path></svg>Vždy v tomto zariadení</span></div>
+<div class="kv"><span>Štítky</span><span style="display:flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:5px;background:#0067c0;display:inline-block"></i>Práca</span></div>
+<div style="margin-top:14px;display:flex;gap:8px"><span style="padding:6px 14px;border-radius:4px;background:#0067c0;color:#fff">Otvoriť</span><span style="padding:6px 14px;border-radius:4px;background:#fff;border:1px solid #0000001a">Quick Look · Medzerník</span></div>
+</div>
+
+</div>
+</div>
+
+<div style="height:36px;display:flex;align-items:center;padding:0 10px;gap:1px;background:#f3f3f3;border-top:1px solid #0000000f;color:#5d5d5d;font-size:12px">
+<button class="pi"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#5d5d5d" stroke-width="1.3" aria-hidden="true"><rect x="2" y="5" width="12" height="6" rx="1"></rect><circle cx="11.5" cy="8" r=".6"></circle></svg>Windows (C:)</button><span class="sp">›</span><button class="pi"><span class="f" style="transform:scale(.8)"></span>Dokumenty</button><span class="sp">›</span><button class="pi"><span class="f" style="transform:scale(.8)"></span>Projekty</button><span class="sp">›</span><button class="pi"><span class="f" style="transform:scale(.8)"></span>Finder pre Windows</button><span class="sp">›</span><button class="pi cur"><span class="d" style="width:11px;height:14px;background:#cfe3f6"></span>logo.png</button>
+<span style="margin-left:auto">1 z 6 vybratá · 142 GB voľných</span>
+</div>
+</div>
+</main>
+</body>
+</html>

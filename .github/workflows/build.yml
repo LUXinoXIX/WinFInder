@@ -1,0 +1,36 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build
+        run: dotnet build src/Finder.App.Wpf/Finder.App.Wpf.csproj -c Release
+
+      - name: Test
+        run: dotnet test tests/Finder.Core.Tests/Finder.Core.Tests.csproj -c Release
+
+      # Screenshoty aplikácie na ukážkových súboroch. Porovnať s design/png/*.png.
+      # Nie je to kritický krok: ak zlyhá, build ostáva zelený.
+      - name: UI screenshots
+        continue-on-error: true
+        shell: pwsh
+        run: ./tools/screenshots.ps1
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: artifacts/screenshots/*.png
+          if-no-files-found: ignore

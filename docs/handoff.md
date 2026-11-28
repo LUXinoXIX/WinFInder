@@ -1,0 +1,231 @@
+# Finder pre Windows – handoff
+
+Stav k 28. 11. 2026. Dokument zhŕňa zadanie, rozhodnutia v dizajne a návrh technológie, aby sa dalo na projekte pokračovať bez ďalšieho vysvetľovania.
+
+Dizajn (statické obrazovky): https://claude.ai/artifact/3VhbEztLBWwHtS6g7ATBa5
+Artboardy: **Svetlá téma**, **Tmavá téma**, **Kontextové menu**.
+
+---
+
+## 1. Zadanie
+
+Natívna aplikácia pre Windows, ktorá spoľahlivo nahradí Prieskumníka (File Explorer).
+- **Správanie** presne ako macOS Finder (stĺpcové zobrazenie, Quick Look, štítky, cestná lišta).
+- **Vzhľad** v štýle Windows 11 (Fluent, Mica, Segoe UI), nie v štýle Findera.
+- Existujúce riešenia (napr. Files) sú podľa zadávateľa príliš „windowsácke" v správaní.
+- Požiadavky: stabilita, kvalita, natívne riešenie, kontextové menu s pôvodnými funkciami Windows.
+
+---
+
+## 2. Dizajn – popis
+
+### 2.1 Rozloženie okna (1200 × 760 v návrhu)
+Zhora nadol:
+1. **Titulný riadok (40 px):** karty (tabs) vľavo, tlačidlá minimalizovať / maximalizovať / zavrieť vpravo.
+2. **Horná lišta (48 px):** zľava
+   - šípky Späť, Dopredu a **Hore** (nadradený priečinok),
+   - **adresný riadok**: klikateľné breadcrumby s tlačidlom obnoviť, pružná šírka, vyplní všetko voľné miesto,
+   - prepínač zobrazení: Ikony / Zoznam / **Stĺpce** (predvolené) / Galéria,
+   - Zoradiť ▾, Štítky ▾, Zdieľať,
+   - prepínač **Adresný riadok** (zapnutý = zvýraznený; po vypnutí sa na jeho mieste zobrazí **názov aktuálneho priečinka**, tučne, 15 px / 600, so skrátením pri dlhom názve; artboard „Adresný riadok vypnutý"),
+   - ikonka **Zobraziť skryté položky** (oko),
+   - **Hľadať**: úzke pole (160 px), len lupa a text „Hľadať".
+   Všetky ikonky a tlačidlá sú pritlačené k vyhľadávaniu, adresný riadok sa naťahuje podľa šírky okna.
+3. **Telo:** ľavý panel (200 px) + oblasť stĺpcov.
+4. **Dolná cestná lišta (36 px):** pozri 2.5.
+
+### 2.2 Ľavý panel
+Jemne bledší než ostatné plochy (svetlá #F9F9F9, tmavá #292929). Sekcie:
+- **Obľúbené:** Nedávne, Plocha, Dokumenty, Stiahnuté
+- **Cloud:** OneDrive
+- **Miesta:** **meno používateľa** (ikonka domčeka, domovský adresár `C:\Users\<meno>`; v ukážke LUKY, v aplikácii meno prihláseného používateľa, ako vo Finderi), **Tento počítač**, pod ním odsadené pevné disky (napr. Windows (C:), Dáta (D:)). Disky sa zobrazujú automaticky podľa pripojených zariadení.
+- **Štítky:** farebné bodky (Dôležité, Práca, Hotové)
+
+Položka aktívneho priečinka: jemné podfarbenie + 3 px akcentová čiarka vľavo.
+
+### 2.3 Stĺpcové zobrazenie (Miller columns)
+- Každý stĺpec 230 px, riadok 30 px, ikona priečinka/súboru + názov + šípka › pri priečinkoch.
+- Výber v aktívnom stĺpci: akcentové podfarbenie + 3 px čiarka vľavo. V neaktívnych stĺpcoch neutrálna sivá (cesta k výberu ostáva viditeľná).
+- **Posledný stĺpec = náhľadový panel:** veľký náhľad, názov, typ a veľkosť, riadky Vytvorené / Zmenené / Rozmery / Štítky, tlačidlá **Otvoriť** a **Quick Look · Medzerník**.
+
+### 2.3.1 Stavové ikonky OneDrive
+Pri súboroch a priečinkoch v cloude sa na pravom okraji riadka zobrazuje malá stavová ikonka (14 px). Ikonky nahrádzajú šípku › len pri súboroch, pri priečinkoch môže byť šípka aj ikonka.
+
+| Stav | Ikonka | Farba (svetlá / tmavá) |
+|---|---|---|
+| Iba online (nie je v zariadení) | obrys oblaku | #0067C0 / #60CDFF |
+| Dostupné v zariadení | zelený obrys kruhu s fajkou | #107C10 / #6CCB5F |
+| Vždy uchovať v zariadení | plný zelený kruh s fajkou | #107C10 / #6CCB5F |
+| Synchronizuje sa | dve kruhové šípky | #0067C0 / #60CDFF |
+
+- V ukážke: Špecifikácia.docx = iba online, Architektúra.pdf = dostupné, logo.png = vždy v zariadení, Poznámky.md = synchronizuje sa.
+- **Ľavý panel:** pri položke OneDrive je celkový stav synchronizácie (zelená fajka).
+- **Náhľadový panel:** riadok „OneDrive" so stavom a ikonkou (napr. „Vždy v tomto zariadení").
+- **Kontextové menu:** položka **OneDrive ›** (podmenu zatiaľ nenavrhnuté, očakáva sa Vždy uchovať v tomto zariadení, Uvoľniť miesto, Zobraziť online).
+- Každá ikonka má textový popis pre čítačky obrazovky.
+- Zatiaľ nenavrhnuté: chyba synchronizácie, pozastavená synchronizácia, zdieľané položky, priebeh sťahovania.
+
+### 2.4 Karty
+Vo Finder štýle, v titulnom riadku, tlačidlo + na novú kartu.
+
+### 2.5 Dolná cestná lišta
+- Každá časť cesty je **klikateľné tlačidlo** s ikonou (disk, priečinky, súbor) a medzi nimi ›.
+- Hover = jemné podfarbenie, kliknutie otvorí daný priečinok.
+- Aktuálna položka je tučne.
+- Vpravo súhrn: „1 z 6 vybratá · 142 GB voľných".
+
+### 2.6 Kontextové menu (pravý klik na súbor)
+Vzhľad Windows 11 (priesvitné pozadie, zaoblenie 8 px, tieň), obsah podľa Findera.
+- **Horný rad ikon:** Vystrihnúť, Kopírovať, Premenovať, Zdieľať, Zmazať (bez popiskov, tooltip pri podržaní). **Vložiť** sa v rade objaví len keď je v schránke obsah a klik je na priečinok alebo prázdne miesto.
+- Otvoriť (Enter) · Otvoriť v aplikácii › · **Quick Look (Medzerník)**
+- Informácie (Alt+Enter) · Duplikovať (Ctrl+D) · Komprimovať do ZIP · Vytvoriť odkaz
+- **Odoslať na ›** s podzoznamom ako v pôvodnom Windowse: Komprimovaný priečinok, **Plocha (vytvoriť odkaz)**, Dokumenty, Príjemca pošty. Zdrojom je priečinok `SendTo`, takže sa dá rozšíriť. Podzoznam sa otvára doľava, ak vpravo nie je miesto.
+- Štítky (rad farebných bodiek)
+- Kopírovať ako cestu (Ctrl+Shift+C) · **Zobraziť ďalšie možnosti** (Shift+F10)
+
+### 2.6.1 Zobraziť ďalšie možnosti – rozhodnutie
+Odporúčanie: **pôvodné funkcie Windowsu v novom dizajne.** Aplikácia vypýta položky tretích strán (7-Zip, Git, OneDrive, antivírus) cez shell rozšírenia (`IContextMenu` a `IExplorerCommand`) a vykreslí ich vo vlastnom menu. Po kliknutí ich spustí cez `InvokeCommand`. Natívne Windows menu by bolo len záchranná sieť pre položky, ktoré sa nepodarí preniesť. Návrh obrazovky s rozbaleným menu zatiaľ nie je hotový.
+
+### 2.7 Farby a typografia
+
+| Prvok | Svetlá | Tmavá |
+|---|---|---|
+| Titulný riadok | #E9EEF4 | #181818 |
+| Horná a dolná lišta (Mica) | #F3F3F3 | #202020 |
+| Ľavý panel | #F9F9F9 | #292929 |
+| Obsah stĺpcov | #FFFFFF | #1C1C1C |
+| Akcent | #0067C0 | #60CDFF |
+| Výber (aktívny stĺpec) | #CCE4F7 | #0C3B5E |
+| Výber (neaktívny stĺpec) | #E6E6E6 | #FFFFFF17 |
+| Text | #1A1A1A | #F2F2F2 |
+| Sekundárny text | #5D5D5D | #A0A0A0 |
+
+- Písmo: **Segoe UI Variable**, základ 13 px, nadpis ľavého panela 11 px / 600.
+- Zaoblenia: tlačidlá 4 px, polia 6 px, okno a menu 8 px.
+- Polia (hľadanie, adresa): jemný okraj a výraznejší spodný okraj ako vo Fluent.
+
+### 2.7.1 Zatiaľ nenavrhnuté
+Menu pre pravý klik na prázdne miesto · rozbalené „Zobraziť ďalšie možnosti" · tmavá verzia menu · okno Quick Look · vysúvanie diskov a ukazovateľ obsadeného miesta · zobrazenia Ikony / Zoznam / Galéria · nastavenia.
+
+---
+
+## 3. Technológia – návrh
+
+### 3.1 Princíp spoľahlivej náhrady
+Prieskumník je zároveň správca súborov aj hostiteľ shellu (panel úloh, plocha, Štart). **`explorer.exe` zostáva spustený**, nahrádza sa len okno so súbormi. Žiadny zásah do shellu, vždy zostáva cesta späť.
+
+### 3.2 Odporúčaný stack
+**C# (.NET 10 LTS) + WinUI (Windows App SDK 2.x) + malá natívna C++ časť na shell interop.**
+
+Dôvody:
+- Dizajn je Windows 11 Fluent, WinUI ho dáva natívne (Mica, TabView, BreadcrumbBar, NavigationView, TitleBar, tmavá téma).
+- Windows App SDK 2.0 vyšlo ako stabilné 29. 4. 2026 a od vtedy dostáva pravidelné opravy; najnovšie vydanie, ktoré som našiel, je 2.4.0 z 13. 8. 2026. Stav overiť pri štarte projektu.
+- Referenčný príklad v rovnakej technológii: **Files** (C# približne 98 %, C++ približne 1,5 %). Licenciu (podľa mojich vedomostí MIT) a prípadné znovupoužitie kódu overiť pred akýmkoľvek forkom.
+- Interop cez **CsWin32** (generované P/Invoke) a knižnicu **Vanara** (obaly shell COM rozhraní). Natívne C++ len tam, kde to treba (hostiteľ shell rozšírení).
+
+Alternatívy (zamietnuté alebo záloha):
+| Možnosť | Verdikt |
+|---|---|
+| **WPF** | Veľmi stabilné a zrelé, rýchle. Záloha, ak by WinUI prekážalo (Fluent vzhľad treba dokresliť). |
+| **C++/WinRT + WinUI** | Najvyšší výkon, najvyššia cena vývoja. Zvážiť len pre kritické moduly. |
+| Electron / Tauri / Qt | Nie sú natívne, nesedia na zadanie. |
+
+### 3.3 Architektúra (vrstvy)
+1. **UI (WinUI):** okno, karty, stĺpce (vlastný virtualizovaný ovládací prvok), náhľad, menu.
+2. **Core (čisté .NET, bez UI):** model priečinkov, výber, história, štítky, vyhľadávanie. Dobre testovateľné.
+3. **Shell vrstva:** `IShellItem` / `IShellFolder`, `IKnownFolder`, `IContextMenu` + `IExplorerCommand`, `IFileOperation`, `IShellItemImageFactory` / `IThumbnailCache`, `IPreviewHandler`, OLE drag and drop.
+4. **Pomocný proces (out-of-proc):** hostí cudzie shell rozšírenia, aby ich pád nezhodil aplikáciu. Pri páde sa reštartuje.
+
+### 3.4 Čo treba vyriešiť cez Shell API (nie len `System.IO`)
+- **Virtuálne miesta:** Tento počítač, Sieť, Kôš, knižnice, OneDrive, MTP zariadenia (telefóny). Bežné cesty môžu ísť rýchlou cestou (`FindFirstFileEx` s veľkým načítaním / `NtQueryDirectoryFile`), virtuálne cez Shell.
+- **Operácie so súbormi** výhradne cez `IFileOperation`: rovnaké potvrdenia, konflikty, Kôš, dlhé cesty, vrátenie späť.
+- **Kontextové menu:** hostiť `IContextMenu` (aj `IContextMenu3`) a `IExplorerCommand`, prečítať `HMENU`, vykresliť vo vlastnom UI. Položky tretích strán fungujú po kliknutí cez `InvokeCommand`.
+- **Drag and drop:** OLE (`IDataObject`, `IDropTarget`), formáty `CFSTR_SHELLIDLIST`, virtuálne súbory (`FILEDESCRIPTOR` / `FILECONTENTS`), drop descriptions.
+- **Živé aktualizácie:** `SHChangeNotifyRegister` a `ReadDirectoryChangesW`.
+- **Cloud súbory (OneDrive) a stavové ikonky:** stav súboru sa dá odvodiť z atribútov súboru (recall on data access = iba online, pinned / unpinned = vždy uchovať / uvoľniť miesto) a stav synchronizácie z Cloud Files API a z vlastností poskytovateľa. Presný zdroj stavu „synchronizuje sa" a chyby treba overiť v prototype. Ikonky treba vykresliť vo vlastnom UI, nie spoliehať sa na overlay ikony Prieskumníka. Aplikácia nikdy nesmie automaticky stiahnuť obsah len kvôli náhľadu alebo ikonke. Akcie (vždy uchovať, uvoľniť miesto) sa dajú spúšťať cez položky OneDrive v shell menu, alebo nastavením atribútov.
+- **Náhľady a ikony:** `IShellItemImageFactory` s vlastnou LRU cache. **Quick Look:** natívne náhľady pre obrázky, PDF, text, video, ostatné cez `IPreviewHandler`.
+- **Vyhľadávanie:** fáza 1 Windows Search (index), fáza 2 vlastný index nad USN žurnálom (rýchlosť ako Everything).
+
+### 3.5 Nahradenie Prieskumníka (fáza na konci)
+- Zaregistrovať aplikáciu ako obsluhu `Directory` / `Drive` / `Folder` (príkaz otvoriť) cez registre. Aplikácie, ktoré volajú `explorer.exe /select,<cesta>` („Zobraziť v priečinku"), treba riešiť osobitne.
+- **Win+E** je samostatný problém (rezervovaná skratka); riešenie treba overiť prototypom, nie predpokladať.
+- Windows aktualizácie môžu asociácie vrátiť. Potrebné je automatické obnovenie nastavenia a v nastaveniach jedno tlačidlo **Vrátiť Prieskumníka**.
+- **Inštalácia:** zapisovanie do registrov a registrácia COM je jednoduchšia pri **nebalenej** aplikácii s inštalátorom (MSI / WiX). MSIX dáva čisté aktualizácie, ale obmedzuje tieto zásahy. Odporúčanie: nebalená aplikácia + inštalátor. Files používa balíčkovanie, takže to treba vyhodnotiť v prototype.
+
+### 3.6 Výkon a stabilita
+- Virtualizovaný zoznam, asynchrónne načítanie po dávkach, zrušiteľné operácie, inkrementálne zoradenie.
+- Žiadna práca so súbormi na UI vlákne.
+- Izolácia cudzieho kódu (shell rozšírenia, náhľady) do pomocného procesu.
+- Zbieranie pádov (dump + voliteľné odoslanie), automatický reštart.
+- **Záťažový test:** priečinok s 1 000 000 súborov, odpojený sieťový disk, OneDrive offline, dlhé cesty, junctions, MTP telefón, uzamknutý BitLocker disk, vysunutie USB počas operácie.
+
+### 3.7 Podporované systémy
+Primárne **Windows 11**. Windows 10 voliteľne (Windows App SDK je spätne kompatibilné od verzie 1809, ale podporu poskytuje len pre systémy v podpore).
+
+---
+
+## 4. Plán
+
+| Fáza | Obsah | Výstup |
+|---|---|---|
+| 0. Prototyp (2–4 týždne) | Zoznam 100 000 súborov, hostenie kontextového menu tretích strán, `IFileOperation`, drag and drop do Prieskumníka a naopak | Rozhodnutie WinUI vs WPF |
+| 1. MVP | Okno, karty, stĺpcové zobrazenie, postranný panel, cestná lišta, základné operácie | Použiteľné ako druhý správca |
+| 2. Finder funkcie | Quick Look, štítky, náhľadový panel, kontextové menu | Funkčný ekvivalent |
+| 3. Vyhľadávanie | Windows Search, potom vlastný index | Rýchle hľadanie |
+| 4. Náhrada | Registre, Win+E, obnova po aktualizáciách, tlačidlo späť | Predvolený správca |
+| 5. Vyladenie | Inštalátor, aktualizácie, pády, nastavenia | Verejná verzia |
+
+---
+
+## 5. Otvorené otázky
+1. Ukladanie **štítkov:** vlastnosti Windows (kompatibilné s Prieskumníkom, ale nie pre všetky typy súborov), alternatívne NTFS dátové prúdy, alebo vlastná databáza?
+2. **Balíčkovanie:** nebalená aplikácia s inštalátorom, alebo MSIX?
+3. **Podpora Windows 10:** áno / nie?
+4. **Znovupoužitie kódu z Files** (licencia, kvalita, údržba) vs. vlastný základ.
+5. Neskôr multiplatformová verzia? Zatiaľ sa nepočíta, ovplyvnilo by to výber technológie.
+6. Cieľové dokončenie, veľkosť tímu a rozpočet (ovplyvňuje, či dáva zmysel vlastný index vyhľadávania).
+
+---
+
+## 6. Štart kódu (28. 11. 2026)
+
+Balík `FinderForWindows.zip` obsahuje štartovací repozitár:
+- `Finder.Core` (net10.0): modely, `ColumnNavigator` (stĺpce, výber, späť/dopredu/hore), `PathSegments` (časti cesty pre cestnú lištu), `NavigationHistory`, `CloudStateMapper` (stav OneDrive z atribútov), rozhranie `IFolderProvider`.
+- `Finder.Shell` (net10.0-windows): `FileSystemProvider` (rýchle vyčítanie bežných priečinkov).
+- `Finder.App/Themes/FinderTheme.xaml`: farby a rozmery z časti 2.7 (svetlá aj tmavá téma).
+- `tests/`: unit testy Core.
+- `docs/phase0-spikes.md`: plán fázy 0 (spiky S1–S8 s kritériami), `CLAUDE.md`: pokyny pre Claude Code.
+
+**Skripty:** `setup.cmd` / `build.cmd` (a ekvivalenty `setup.ps1` / `build.ps1`). `.cmd` fungujú aj pri zablokovanom PowerShelli.
+
+**Stav:** kód vznikol v prostredí bez .NET SDK a Windows, preto **nebol zostavený ani spustený**. Prvý krok je `setup.cmd` na Windows a oprava prípadných chýb (najmä verzie balíkov). UI projekt (`Finder.App`) sa zakladá vo Visual Studiu zo šablóny WinUI 3.
+**Ďalší krok:** spike S1 (výkon), S7 (stĺpce vo WinUI), S3 (menu), S5 (drag and drop), S6 (OneDrive).
+
+### 6.1 Spustiteľný prototyp (WPF)
+Balík obsahuje aj `src/Finder.App.Wpf`, prvé spustiteľné okno (`run.cmd`). Je to **odchýlka od plánu**: namiesto WinUI je to WPF, lebo sa dá zostaviť bez balíkov tretích strán a bez neistých verzií Windows App SDK. Cieľom je rýchlo overiť jadro a dizajn. Rozhodnutie WinUI vs WPF zostáva na bráne fázy 0 (`docs/phase0-spikes.md`), jadro a Shell vrstva ostávajú rovnaké.
+
+Čo prototyp má: ľavý panel (Obľúbené, OneDrive ak existuje, meno používateľa, automaticky detegované disky), stĺpcové zobrazenie s výberom a klávesnicou (šípky vľavo/vpravo medzi stĺpcami, Enter otvorí súbor), náhľadový panel, stavové ikonky OneDrive, klikateľnú dolnú cestnú lištu, adresný riadok (zapnúť/vypnúť, po vypnutí názov priečinka), prepínač skrytých položiek, svetlú/tmavú tému (podľa systému, prepínač v lište).
+Čo chýba: kontextové menu, Quick Look, štítky, vyhľadávanie, karty, operácie so súbormi, Tento počítač (virtuálne miesto), zobrazenia Ikony/Zoznam/Galéria.
+**Nekompilované a nespustené** (bez .NET SDK a Windows).
+
+---
+
+## 7. Odovzdanie pre Claude Code (GitHub), 28. 11. 2026
+
+**Prečo:** používateľ nemá čas testovať každé zostavenie ručne. Vývoj sa presúva na GitHub, kde Claude Code opravuje chyby so spätnou väzbou z **CI** (zostavenie, testy, screenshoty).
+
+**Čo je v balíku `FinderForWindows.zip`**
+- `CLAUDE.md`: pokyny pre Claude Code (poradie krokov, stav, hypotézy, úlohy, pravidlá).
+- `design/`: export dizajnu pre Claude (`png/` screenshoty, `html/`, `tokens.json`, `README.md` s popisom rozloženia a **správania stĺpcov**).
+- `.github/workflows/build.yml`: CI na `windows-latest` (zostavenie, testy, screenshoty aplikácie ako artifact).
+- `tools/screenshots.*`, `tests/fixtures/`: deterministické screenshoty aplikácie nad ukážkovými súbormi. Aplikácia prijíma `--open`, `--select`, `--theme`, `--screenshot`.
+- `github-init.cmd` / `.ps1`: vytvorí git repozitár a (cez `gh`) repozitár na GitHube.
+
+**Ako nahodiť GitHub:** rozbaľ balík, spusti `github-init.cmd`. Ak nemáš `gh`, skript vypíše tri ručné príkazy. Potom v repozitári otvor záložku Actions, tam bude prvý beh CI. Claude Code potom pracuje nad repozitárom.
+
+**Hlásené po prvom spustení (WPF prototyp):** nefunguje korektne stĺpcovanie, náhľady nič. Presný príznak nie je známy.
+Hypotézy (nepotvrdené, pozri `CLAUDE.md`): (1) stĺpce začínajú od koreňa disku, dizajn chce ako prvý stĺpec otvorené miesto; (2) rozchod výberu medzi ListBox a modelom (TwoWay väzba s prázdnym setterom); (3) chýba serializácia rýchlych klikov; (4) náhľadový panel ukazuje len ikonku a údaje, nie skutočný náhľad súboru (miniatúry cez `IShellItemImageFactory`).
+
+**Úlohy P0:** CI zelené a screenshoty z CI, oprava stĺpcov podľa `design/README.md`, skutočný náhľad súboru, testy jadra. P1: kontextové menu, Quick Look, karty, operácie so súbormi, OneDrive stav z Cloud Files API. P2: vyhľadávanie, štítky, ďalšie zobrazenia, nahradenie Prieskumníka, rozhodnutie WPF vs WinUI.
+
+**Poznámka k poctivosti:** všetok kód vznikol bez možnosti zostaviť ho. Overené je len to, že sa po jednej oprave WPF prototyp zostavil a okno sa spustilo.
