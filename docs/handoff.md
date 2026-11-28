@@ -389,3 +389,8 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - Sledovanie priečinka v OneDrive reaguje aj na zmenu atribútov, takže ikonky sa menia počas synchronizácie.
 - `FileSystemItem.Attributes` (nové pole) nesie atribúty z vyčítania.
 - Neoverené na Windows (CI nemá OneDrive): stav Synchronizuje sa, pripnutie / uvoľnenie, výkon v priečinku s tisíckami súborov.
+
+### 8.12 Viac okien (28. 11. 2026)
+- Ctrl+N, „Nové okno" (prázdne miesto) a „Otvoriť v novom okne" (priečinok) otvoria ďalšie okno v tom istom procese, posunuté o 32 px. Ďalšie spustenie Findra (Win+E, priečinok z plochy) otvorí tiež nové okno, ako Prieskumník (predtým kartu).
+- Prepínače z príkazového riadka (`--search`, `--about`, screenshot…) platia len pre prvé okno (`_windowRequest == null`). Späť (Ctrl+Z) je spoločné pre všetky okná.
+- Neoverené na Windows: viac okien naraz (aktivácia, zatváranie posledného okna ukončí aplikáciu).

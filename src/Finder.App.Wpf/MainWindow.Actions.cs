@@ -117,6 +117,9 @@ public partial class MainWindow
             case Key.Z when ctrl:
                 _ = UndoAsync();
                 return true;
+            case Key.N when ctrl && !shift:
+                OpenWindow(new Finder.Core.Integration.LaunchRequest(_nav.CurrentPath is { } here && !_searchActive ? here : null, null), this);
+                return true;
             case Key.N when ctrl && shift:
                 if (NewItemFolder is { } parent) _ = NewFolderAsync(parent);
                 return true;
@@ -253,6 +256,8 @@ public partial class MainWindow
 
         menu.Items.Add(Item("Otvoriť", "Enter", () => OpenItem(item), ""));
         if (item.IsDirectory) menu.Items.Add(Item("Otvoriť na novej karte", null, () => NewTab(item.FullPath), "\uE8A7"));
+        if (item.IsDirectory) menu.Items.Add(Item("Otvoriť v novom okne", null,
+            () => OpenWindow(new Finder.Core.Integration.LaunchRequest(item.FullPath, null), this), "\uE737"));
         if (IsZip(item))
         {
             menu.Items.Add(Item("Rozbaliť sem", null, () => _ = ExtractZipAsync(item), "\uE8B7"));
@@ -314,6 +319,7 @@ public partial class MainWindow
         var menu = new ContextMenu();
         menu.Items.Add(Item("Nový priečinok", "Ctrl+Shift+N", () => _ = NewFolderAsync(folder), ""));
         menu.Items.Add(NewSubmenu(folder));
+        menu.Items.Add(Item("Nové okno", "Ctrl+N", () => OpenWindow(new Finder.Core.Integration.LaunchRequest(folder, null), this), "\uE737"));
         var paste = Item("Vložiť", "Ctrl+V", () => _ = PasteAsync(folder), "");
         paste.IsEnabled = ClipboardHasFiles();
         menu.Items.Add(paste);

@@ -59,7 +59,9 @@ public partial class App : Application
         {
             SingleInstance.Listen(args => Dispatcher.BeginInvoke(() =>
             {
-                if (MainWindow is MainWindow window) window.OpenFromOtherInstance(args);
+                // Nové okno vedľa naposledy aktívneho okna Findra.
+                var from = Windows.OfType<MainWindow>().FirstOrDefault(w => w.IsActive) ?? Windows.OfType<MainWindow>().LastOrDefault();
+                FinderApp.MainWindow.OpenFromOtherInstance(args, from);
             }));
             KeepExplorerIntegration();
         }

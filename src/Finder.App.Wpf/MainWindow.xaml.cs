@@ -41,6 +41,35 @@ public partial class MainWindow : Window
 
     private string _driveSignature = "";
 
+    /// <summary>Ďalšie okno (Ctrl+N, Win+E, priečinok z plochy): čo otvoriť. Null = prvé okno (riadia ho prepínače z príkazového riadka).</summary>
+    private readonly Finder.Core.Integration.LaunchRequest? _windowRequest;
+
+    /// <summary>Ďalšie okno v tom istom procese (ako Cmd+N vo Finderi / Ctrl+N v Prieskumníkovi).</summary>
+    public MainWindow(Finder.Core.Integration.LaunchRequest request) : this()
+    {
+        _windowRequest = request;
+    }
+
+    /// <summary>Otvorí nové okno s priečinkom; posunuté od <paramref name="from"/> ako v Prieskumníkovi.</summary>
+    public static MainWindow OpenWindow(Finder.Core.Integration.LaunchRequest request, Window? from)
+    {
+        var window = new MainWindow(request);
+        if (from is { WindowState: WindowState.Normal })
+        {
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Width = from.ActualWidth;
+            window.Height = from.ActualHeight;
+            var area = SystemParameters.WorkArea;
+            window.Left = from.Left + 32 + window.Width > area.Right ? area.Left + 32 : from.Left + 32;
+            window.Top = from.Top + 32 + window.Height > area.Bottom ? area.Top + 32 : from.Top + 32;
+        }
+        window.Show();
+        window.Activate();
+        window.Topmost = true;   // Activate z pozadia (iný proces) Windows niekedy len rozbliká panel úloh
+        window.Topmost = false;
+        return window;
+    }
+
     public MainWindow()
     {
         InitializeComponent();
@@ -69,6 +98,16 @@ public partial class MainWindow : Window
 
     private async Task OnLoadedAsync()
     {
+        if (_windowRequest is { } request)
+        {
+            // Ďalšie okno: prepínače z príkazového riadka (--search, --about, screenshot…) patria len prvému oknu.
+            BuildSidebar();
+            _focusActiveAfterChange = true;
+            await RunAsync(() => _nav.OpenAsync(request.Folder ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)));
+            if (request.Select is { } name) await RunAsync(() => RevealAsync(name));
+            return;
+        }
+
         var options = App.Options;
         if (options.ScreenshotPath is not null)
         {
@@ -126,14 +165,11 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Ďalšie spustenie Findra (dvojklik na priečinok, Win+E…): nová karta a okno do popredia.</summary>
-    public void OpenFromOtherInstance(string[] args)
+    /// <summary>Ďalšie spustenie Findra (Win+E, priečinok z plochy, „Otvoriť priečinok"): nové okno, ako v Prieskumníkovi.</summary>
+    public static void OpenFromOtherInstance(string[] args, Window? from)
     {
         var request = Finder.Core.Integration.LaunchRequest.Parse(args, File.Exists) ?? new Finder.Core.Integration.LaunchRequest(null, null);
-        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
-        Activate();
-        Topmost = true;   // Activate z pozadia Windows niekedy len rozbliká panel úloh
-        Topmost = false;
-        _ = OpenRequestAsync(request, newTab: true);
+        OpenWindow(request, from);
     }
 
     /// <summary>Otvorí priečinok (v novej karte) a vyberie v ňom položku.</summary>
