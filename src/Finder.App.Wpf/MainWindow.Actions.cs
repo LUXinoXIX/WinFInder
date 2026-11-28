@@ -36,8 +36,11 @@ public partial class MainWindow
         Closed += (_, _) => DisposeWatchers();
     }
 
-    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) =>
-        _nativeMenu.HandleWindowMessage(msg, wParam, lParam, ref handled);
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WmDeviceChange) OnDeviceChange();
+        return _nativeMenu.HandleWindowMessage(msg, wParam, lParam, ref handled);
+    }
 
     // ---------------------------------------------------------------- výber, ku ktorému sa akcia vzťahuje
 
