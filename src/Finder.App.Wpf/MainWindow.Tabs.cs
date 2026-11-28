@@ -130,6 +130,7 @@ public partial class MainWindow
             _tabStripHooked = true;
             bar.SizeChanged += (_, _) => UpdateTabStrip();
         }
+        HookTabDrag();
         TabStrip.Children.Clear();
         for (var i = 0; i < _tabs.Count; i++) TabStrip.Children.Add(TabButton(_tabs.Tabs[i], i, i == _tabs.ActiveIndex));
     }
@@ -213,6 +214,11 @@ public partial class MainWindow
         {
             if (e.OriginalSource is DependencyObject source && IsInside(source, close)) return;
             SelectTab(_tabs.IndexOf(tab));
+            // Ťahanie karty: mimo okna ju vytrhne do nového okna (ako v prehliadači). Zachytáva pás kariet,
+            // lebo tlačidlá kariet sa pri prepnutí prestavajú.
+            _tabDrag = tab;
+            _tabDragStart = e.GetPosition(this);
+            TabStrip.CaptureMouse();
             e.Handled = true;
         };
         border.MouseUp += (_, e) =>
@@ -222,6 +228,79 @@ public partial class MainWindow
             e.Handled = true;
         };
         return border;
+    }
+
+    private TabState? _tabDrag;
+    private Point _tabDragStart;
+    private bool _tabDragHooked;
+
+    /// <summary>Raz: sledovanie ťahania karty na páse kariet.</summary>
+    private void HookTabDrag()
+    {
+        if (_tabDragHooked) return;
+        _tabDragHooked = true;
+        TabStrip.MouseMove += OnTabStripMouseMove;
+        TabStrip.MouseLeftButtonUp += (_, _) => EndTabDrag();
+        TabStrip.LostMouseCapture += (_, _) => _tabDrag = null;
+    }
+
+    private void EndTabDrag()
+    {
+        _tabDrag = null;
+        if (TabStrip.IsMouseCaptured) TabStrip.ReleaseMouseCapture();
+    }
+
+    private void OnTabStripMouseMove(object sender, MouseEventArgs e)
+    {
+        if (_tabDrag is not { } tab || e.LeftButton != MouseButtonState.Pressed) return;
+        var position = e.GetPosition(this);
+        var delta = position - _tabDragStart;
+        if (_tabs.Count == 1)
+        {
+            // Jediná karta: ťahanie posúva okno (ako v Chrome).
+            if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+            EndTabDrag();
+            if (WindowState == WindowState.Normal) DragMove();
+            return;
+        }
+        const double margin = 40;
+        var outside = position.Y < -margin || position.Y > TabArea.ActualHeight + 2 * margin
+                      || position.X < -margin || position.X > ActualWidth + margin;
+        if (!outside) return;
+        EndTabDrag();
+        TearOffTab(tab);
+    }
+
+    /// <summary>Karta do nového okna pod kurzorom; okno ide s myšou, kým sa tlačidlo nepustí.</summary>
+    private void TearOffTab(TabState tab)
+    {
+        var index = _tabs.IndexOf(tab);
+        if (index < 0 || _tabs.Count < 2) return;
+        var request = new Finder.Core.Integration.LaunchRequest(tab.Nav.CurrentPath, null, tab.Nav.RootPath);
+        CloseTab(index);
+        var cursor = PointToScreen(Mouse.GetPosition(this));
+        var dpi = VisualTreeHelper.GetDpi(this);
+        var window = new MainWindow(request)
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Width = WindowState == WindowState.Normal ? ActualWidth : RestoreBounds.Width,
+            Height = WindowState == WindowState.Normal ? ActualHeight : RestoreBounds.Height,
+            Left = cursor.X / dpi.DpiScaleX - 120,
+            Top = cursor.Y / dpi.DpiScaleY - 18,
+        };
+        window.Show();
+        window.Activate();
+        if (Mouse.LeftButton == MouseButtonState.Pressed)
+        {
+            try
+            {
+                window.DragMove();
+            }
+            catch (InvalidOperationException)
+            {
+                // tlačidlo sa medzitým pustilo
+            }
+        }
     }
 
     private static bool IsInside(DependencyObject element, DependencyObject ancestor)

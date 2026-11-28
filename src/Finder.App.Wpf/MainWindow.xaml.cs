@@ -103,7 +103,7 @@ public partial class MainWindow : Window
             // Ďalšie okno: prepínače z príkazového riadka (--search, --about, screenshot…) patria len prvému oknu.
             BuildSidebar();
             _focusActiveAfterChange = true;
-            await RunAsync(() => _nav.OpenAsync(request.Folder ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)));
+            await RunAsync(() => _nav.OpenAsync(request.Folder ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), request.Root));
             if (request.Select is { } name) await RunAsync(() => RevealAsync(name));
             return;
         }
