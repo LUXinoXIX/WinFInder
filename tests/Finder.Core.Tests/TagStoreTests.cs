@@ -52,3 +52,24 @@ public class TagStoreTests
         Assert.Equal(7, copy.Tags.Count);
     }
 }
+
+public class TagStoreFileSyncTests
+{
+    [Fact]
+    public void Toggle_raises_item_event_and_import_fills_only_unknown_paths()
+    {
+        var store = new Finder.Core.Tags.TagStore();
+        string? changed = null;
+        store.ItemTagsChanged += (_, path) => changed = path;
+        store.Toggle(@"C:\a.txt", "Červená");
+        Assert.Equal(@"C:\a.txt", changed);
+        Assert.Equal(new[] { "Červená" }, store.NamesOf(@"C:\a.txt"));
+
+        changed = null;
+        Assert.True(store.Import(@"C:\b.txt", new[] { "modrá", "Neznámy" }));
+        Assert.Null(changed);   // import nezapisuje späť
+        Assert.True(store.Has(@"C:\b.txt", "Modrá"));
+        Assert.False(store.Import(@"C:\a.txt", new[] { "Zelená" }));   // aplikácia má novšie
+        Assert.False(store.Import(@"C:\c.txt", new[] { "Neznámy" }));
+    }
+}

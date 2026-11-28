@@ -259,6 +259,7 @@ public partial class MainWindow : Window
         BuildAddressCrumbs();
         BuildPathBar();
         WatchColumns();
+        ImportFileTags();
         UpdateAltView();
         UpdateQuickLook();
         UpdatePreview();

@@ -32,6 +32,28 @@ public sealed class TagStore
 
     public event EventHandler? Changed;
 
+    /// <summary>Štítky jednej položky zmenil používateľ (nie <see cref="Import"/>): UI ich zapíše aj k súboru.</summary>
+    public event EventHandler<string>? ItemTagsChanged;
+
+    /// <summary>Názvy štítkov položky (pre zápis k súboru).</summary>
+    public IReadOnlyList<string> NamesOf(string path) =>
+        _items.TryGetValue(Key(path), out var names) ? names.ToList() : Array.Empty<string>();
+
+    /// <summary>
+    /// Štítky prečítané zo súboru (zapísané skôr, napr. pred presunom mimo aplikácie). Doplní chýbajúce, známe štítky;
+    /// nič nezapisuje späť. True, ak sa niečo zmenilo.
+    /// </summary>
+    public bool Import(string path, IEnumerable<string> names)
+    {
+        var known = names.Where(n => _tags.Any(t => t.Name.Equals(n, StringComparison.OrdinalIgnoreCase))).ToList();
+        if (known.Count == 0) return false;
+        var key = Key(path);
+        if (_items.ContainsKey(key)) return false;   // aplikácia už má štítky položky (sú novšie)
+        _items[key] = new SortedSet<string>(known, StringComparer.OrdinalIgnoreCase);
+        Changed?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
     public IReadOnlyList<Tag> GetTags(string path)
     {
         if (!_items.TryGetValue(Key(path), out var names)) return Array.Empty<Tag>();
@@ -48,6 +70,7 @@ public sealed class TagStore
         if (!names.Remove(tag)) names.Add(tag);
         if (names.Count == 0) _items.Remove(key);
         Changed?.Invoke(this, EventArgs.Empty);
+        ItemTagsChanged?.Invoke(this, key);
     }
 
     /// <summary>Položky so štítkom (pre ľavý panel → Štítky).</summary>
