@@ -10,6 +10,8 @@ Natívny správca súborov pre Windows 11, ktorý má nahradiť Prieskumníka. *
 5. Vygeneruj screenshoty aplikácie: `tools\screenshots.cmd` (lokálne) alebo stiahni artifact `screenshots` z CI. Porovnaj s `design/png/`.
 
 ## Stav (28. 11. 2026)
+**Aktualizácia:** stĺpce a náhľad sú opravené, pozri `docs/handoff.md` časť 8. Hypotézy nižšie sú historické. Screenshoty z CI sú vo vetve `screenshots/<vetva>`.
+
 Kód vznikol **bez možnosti ho zostaviť** (prostredie bez .NET SDK a Windows). Jediné overené: po jednej oprave (`using System.IO`) sa WPF prototyp zostavil a okno sa spustilo. Testy jadra neboli spustené v tomto prostredí.
 
 **Hlásené používateľom (po spustení prototypu): „nefunguje korektne stĺpcovanie a náhľady nič".** Presný príznak nie je známy. Prvá úloha je problém reproducovať a opraviť, nie hádať.

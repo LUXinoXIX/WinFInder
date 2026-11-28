@@ -229,3 +229,29 @@ Hypotézy (nepotvrdené, pozri `CLAUDE.md`): (1) stĺpce začínajú od koreňa 
 **Úlohy P0:** CI zelené a screenshoty z CI, oprava stĺpcov podľa `design/README.md`, skutočný náhľad súboru, testy jadra. P1: kontextové menu, Quick Look, karty, operácie so súbormi, OneDrive stav z Cloud Files API. P2: vyhľadávanie, štítky, ďalšie zobrazenia, nahradenie Prieskumníka, rozhodnutie WPF vs WinUI.
 
 **Poznámka k poctivosti:** všetok kód vznikol bez možnosti zostaviť ho. Overené je len to, že sa po jednej oprave WPF prototyp zostavil a okno sa spustilo.
+
+---
+
+## 8. Vývoj na GitHube (28. 11. 2026, Claude Code)
+
+Repozitár: `LUXinoXIX/WinFInder`. CI (`.github/workflows/build.yml`) zostaví aplikáciu, spustí testy a urobí screenshoty
+nad `tests/fixtures/Dokumenty` v rovnakom stave ako dizajn. Screenshoty sú v artifacte `screenshots` a aj vo vetve
+**`screenshots/<vetva>`** (spolu s `design/` na porovnanie), dajú sa pozrieť priamo na GitHube.
+
+**Opravené (PR „Oprava stĺpcov a náhľadu podľa dizajnu"):**
+- Hypotézy 1–3 a 5 sa potvrdili v kóde a sú opravené: koreň stĺpcov = otvorené miesto; výber v ListBoxe už nie je
+  viazaný TwoWay na prázdny setter (výber „odskakoval"); každá operácia ruší predchádzajúcu (rýchle kliky/šípky);
+  aktívny stĺpec sa sleduje explicitne. ← / → / Enter podľa design/README.md.
+- Ľavý panel sa prestaval pri každom aktivovaní okna, čím sa stratil prvý klik. Teraz len pri zmene diskov.
+- Hypotéza 4: náhľadový panel ukazuje skutočný náhľad (obrázky, text, miniatúry Shellu cez `IShellItemImageFactory`
+  vo `Finder.Shell/ShellThumbnails.cs`), typ súboru zo Shellu, riadky Vytvorené / Zmenené / Rozmery / OneDrive.
+  Súbory „iba online" sa nečítajú.
+- Vzhľad: vlastný titulný riadok s kartou, prepínač zobrazení, Zoradiť/Štítky/Zdieľať, breadcrumby v adresnom riadku
+  (klik na voľné miesto = písanie cesty), Nedávne, Tento počítač, Štítky, akcentová čiarka, dolná lišta s ikonami a súhrnom.
+- `ColumnNavigator`: 15 testov (koreň, hore, späť/dopredu s koreňom, súbežnosť, ←).
+- Bodkové súbory (`.gitkeep`) sú skryté ako vo Finderi.
+
+**Zatiaľ len vzhľad (tlačidlo bez funkcie, tooltip „pripravuje sa"):** karty (+), Ikony/Zoznam/Galéria, Zoradiť,
+Štítky, Zdieľať, Hľadať, Quick Look. Riadok Štítky v náhľade a stav OneDrive v ľavom paneli sa nezobrazujú, kým nie sú dáta.
+
+**Lokálne zostavenie na Linuxe** (bez spustenia): `dotnet build src/Finder.App.Wpf/Finder.App.Wpf.csproj -p:EnableWindowsTargeting=true`.
