@@ -384,6 +384,12 @@ public partial class MainWindow
 
     // ---------------------------------------------------------------- Nový ›
 
+    private void OnNewFolderClick(object sender, RoutedEventArgs e)
+    {
+        if (_searchActive) EndSearch(restoreFocus: false);
+        if (ActiveFolder is { } folder) _ = NewFolderAsync(folder);
+    }
+
     /// <summary>Nový priečinok a hneď premenovanie v riadku (ako vo Finderi).</summary>
     private async Task NewFolderAsync(string folder)
     {

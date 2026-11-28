@@ -167,7 +167,11 @@
       </StackPanel>
 
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-        <!-- Prepínač zobrazení: zatiaľ len Stĺpce (ostatné zobrazenia sú P2) -->
+        <!-- Nový priečinok (Ctrl+Shift+N) v priečinku aktívneho stĺpca, hneď sa ponúkne na premenovanie -->
+        <Button Style="{StaticResource FlatButton}" ToolTip="Nový priečinok (Ctrl+Shift+N)" Margin="0,0,6,0" Click="OnNewFolderClick">
+          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8F4;" FontSize="16"/>
+        </Button>
+        <!-- Prepínač zobrazení -->
         <Border CornerRadius="6" Padding="2" Margin="0,0,8,0" Background="{DynamicResource FinderHoverBrush}">
           <StackPanel Orientation="Horizontal">
             <RadioButton x:Name="ViewIconsButton" Style="{StaticResource ViewSegment}" GroupName="View" ToolTip="Ikony" Tag="Icons" Checked="OnViewChecked">
