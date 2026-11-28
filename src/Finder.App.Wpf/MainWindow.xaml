@@ -335,7 +335,7 @@
         </ScrollViewer>
 
         <!-- ============ Zoznam ============ -->
-        <ListView x:Name="DetailsList" Visibility="Collapsed" ItemContainerStyle="{StaticResource RowStyle}" BorderThickness="0" Background="Transparent"
+        <ListView x:Name="DetailsList" GridViewColumnHeader.Click="OnListHeaderClick" Visibility="Collapsed" ItemContainerStyle="{StaticResource RowStyle}" BorderThickness="0" Background="Transparent"
                   Foreground="{DynamicResource FinderTextBrush}" SelectionMode="Single"
                   VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                   SelectionChanged="OnAltViewSelectionChanged" MouseDoubleClick="OnAltViewDoubleClick"
@@ -487,14 +487,16 @@
             <ListView.ContextMenu><ContextMenu/></ListView.ContextMenu>
             <ListView.View>
               <GridView AllowsColumnReorder="False">
-                <GridViewColumn Header="Názov" Width="280" CellTemplate="{StaticResource NameCellTemplate}"/>
-                <GridViewColumn Header="Umiestnenie" Width="160" DisplayMemberBinding="{Binding Converter={x:Static local:Formats.Folder}}"/>
-                <GridViewColumn Header="Dátum zmeny" Width="140" DisplayMemberBinding="{Binding Modified, Converter={x:Static local:Formats.Date}}"/>
-                <GridViewColumn Header="Druh" Width="140" DisplayMemberBinding="{Binding Converter={x:Static local:Formats.Kind}}"/>
+                <GridViewColumn Header="Názov" Width="240" CellTemplate="{StaticResource NameCellTemplate}"/>
+                <GridViewColumn Header="Umiestnenie" Width="140" DisplayMemberBinding="{Binding Converter={x:Static local:Formats.Folder}}"/>
+                <GridViewColumn Header="Dátum zmeny" Width="120" DisplayMemberBinding="{Binding Modified, Converter={x:Static local:Formats.Date}}"/>
+                <GridViewColumn Header="Druh" Width="130" DisplayMemberBinding="{Binding Converter={x:Static local:Formats.Kind}}"/>
               </GridView>
             </ListView.View>
           </ListView>
         </DockPanel>
+        <TextBlock x:Name="SearchEmpty" Visibility="Collapsed" Text="Nič sa nenašlo" HorizontalAlignment="Center" Margin="0,90,0,0"
+                   VerticalAlignment="Top" FontSize="15" Foreground="{DynamicResource FinderTextSecondaryBrush}" IsHitTestVisible="False"/>
         </Grid>
       </Border>
 

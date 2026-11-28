@@ -254,6 +254,36 @@
       </Setter>
     </Style>
 
+    <!-- Hlavička stĺpcov v zobrazení Zoznam a vo výsledkoch hľadania (ako Finder: vľavo, sivý text, klik zoradí) -->
+    <Style TargetType="GridViewColumnHeader">
+      <Setter Property="Foreground" Value="{DynamicResource FinderTextSecondaryBrush}"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="HorizontalContentAlignment" Value="Left"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="GridViewColumnHeader">
+            <Grid>
+              <Border x:Name="Bd" Height="30" Padding="14,0,8,0" Background="{DynamicResource FinderContentBrush}"
+                      BorderThickness="0,0,0,1" BorderBrush="{DynamicResource FinderBorderBrush}">
+                <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+              </Border>
+              <Border HorizontalAlignment="Right" Width="1" Margin="0,7" Background="{DynamicResource FinderBorderBrush}"/>
+              <Thumb x:Name="PART_HeaderGripper" HorizontalAlignment="Right" Width="8" Margin="0,0,-4,0" Cursor="SizeWE">
+                <Thumb.Template>
+                  <ControlTemplate TargetType="Thumb"><Border Background="Transparent"/></ControlTemplate>
+                </Thumb.Template>
+              </Thumb>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FinderHoverBrush}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <Style x:Key="PathButton" TargetType="Button" BasedOn="{StaticResource FlatButton}">
       <Setter Property="Height" Value="26"/>
       <Setter Property="MinWidth" Value="0"/>

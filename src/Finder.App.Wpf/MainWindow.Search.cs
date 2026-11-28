@@ -124,7 +124,9 @@ public partial class MainWindow
             if (_searchResults.Count > 0 && SearchList.SelectedItem is null && App.Options.ScreenshotPath is not null)
                 SearchList.SelectedIndex = 0;
             var finished = Volatile.Read(ref done) && queue.IsEmpty;
+            UpdateStatus();
             SearchStatus.Text = finished ? ResultCount(_searchResults.Count) : $"Hľadá sa… {ResultCount(_searchResults.Count)}";
+            SearchEmpty.Visibility = finished && _searchResults.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             if (finished) flush.Stop();
         };
         flush.Start();
@@ -183,6 +185,7 @@ public partial class MainWindow
             }
         }
         SearchStatus.Text = $"Štítok „{tag}“ · {ResultCount(_searchResults.Count)}";
+        SearchEmpty.Visibility = _searchResults.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateSidebarSelection();
     }
 
@@ -192,6 +195,7 @@ public partial class MainWindow
         _searchCts = new CancellationTokenSource();
         token = _searchCts.Token;
         _searchResults.Clear();
+        SearchEmpty.Visibility = Visibility.Collapsed;
         SearchStatus.Text = "Hľadá sa…";
     }
 
@@ -227,7 +231,9 @@ public partial class MainWindow
         _searchFolder = null;
         _searchResults.Clear();
         SearchHost.Visibility = Visibility.Collapsed;
+        SearchEmpty.Visibility = Visibility.Collapsed;
         SetView(_view);
+        UpdateStatus();
         UpdatePreview();
         BuildPathBar();
         UpdateSidebarSelection();
@@ -249,6 +255,7 @@ public partial class MainWindow
 
     private void OnSearchSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        UpdateStatus();
         UpdatePreview();
         BuildPathBar();
         UpdateQuickLook();

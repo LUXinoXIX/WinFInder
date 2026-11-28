@@ -564,6 +564,12 @@ public partial class MainWindow : Window
     /// <summary>„1 z 6 vybratá · 142 GB voľných" (dizajn), resp. počet položiek, ak nie je nič vybraté.</summary>
     private void UpdateStatus()
     {
+        if (_searchActive)
+        {
+            var total = _searchResults.Count;
+            StatusText.Text = SearchList.SelectedItem is not null ? $"1 z {ResultCount(total)}" : ResultCount(total);
+            return;
+        }
         if (_nav.Columns.Count == 0)
         {
             StatusText.Text = "";

@@ -38,5 +38,5 @@ Shot '09-icons-view'       'light' 'Projekty\Finder pre Windows\logo.png' '--vie
 Shot '10-gallery-view'     'dark'  $logo '--view gallery'
 $tags = '--tag "Projekty\Finder pre Windows\logo.png=Červená" --tag "Projekty\Finder pre Windows\logo.png=Modrá" --tag "Projekty=Zelená" --tag "Projekty\Finder pre Windows\Poznámky.md=Žltá"'
 Shot '11-tabs-tags-blue-sidebar' 'light' $logo "--tabs 3 --sidebar-accent $tags"
-Shot '12-search'           'light' $logo '--search "pr"'
+Shot '12-search'           'light' $logo '--search "a"'
 Shot '13-search-dark-tags' 'dark'  $logo "--search `"poznamky`" $tags"
