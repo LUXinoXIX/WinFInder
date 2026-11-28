@@ -75,13 +75,28 @@ internal static class AboutDialog
             Padding = new Thickness(6),
             Child = new Image { Source = Load("pack://application:,,,/Assets/BuyMeACoffee.png"), Width = 112, Height = 112 },
         };
+        qrFrame.Cursor = Cursors.Hand;
+        qrFrame.ToolTip = SupportLink;
+        qrFrame.MouseLeftButtonUp += (_, _) => OpenSupport();
         DockPanel.SetDock(qrFrame, Dock.Left);
         support.Children.Add(qrFrame);
         var supportText = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
         supportText.Children.Add(Text("Páči sa vám aplikácia?", 14, FontWeights.SemiBold, center: false));
-        var hint = Text("Podporte vývoj kávou – naskenujte QR kód mobilom (Buy me a coffee).", 12, FontWeights.Normal, secondary: true, top: 4, center: false);
+        var hint = Text("Podporte vývoj kávou – naskenujte QR kód alebo kliknite:", 12, FontWeights.Normal, secondary: true, top: 4, center: false);
         hint.TextWrapping = TextWrapping.Wrap;
         supportText.Children.Add(hint);
+        var link = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run(SupportLink.Replace("https://", "")))
+        {
+            NavigateUri = new Uri(SupportLink),
+            ToolTip = "Otvoriť v prehliadači",
+        };
+        link.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "FinderAccentBrush");
+        link.RequestNavigate += (_, e) =>
+        {
+            OpenSupport();
+            e.Handled = true;
+        };
+        supportText.Children.Add(new TextBlock(link) { FontSize = 12, Margin = new Thickness(0, 4, 0, 0), TextWrapping = TextWrapping.Wrap });
         support.Children.Add(supportText);
         panel.Children.Add(support);
 
@@ -104,6 +119,19 @@ internal static class AboutDialog
         overlay.MouseDown += (_, _) => Close();
         host.Children.Add(overlay);
         overlay.Dispatcher.BeginInvoke(() => close.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    private const string SupportLink = "https://buymeacoffee.com/viaimagia.com";
+
+    private static void OpenSupport()
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SupportLink) { UseShellExecute = true });
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+        }
     }
 
     public static bool IsOpen(Grid host) => host.Children.OfType<Grid>().Any(g => g.Tag as string == "about");
