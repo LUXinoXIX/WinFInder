@@ -393,4 +393,5 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 ### 8.12 Viac okien (28. 11. 2026)
 - Ctrl+N, „Nové okno" (prázdne miesto) a „Otvoriť v novom okne" (priečinok) otvoria ďalšie okno v tom istom procese, posunuté o 32 px. Ďalšie spustenie Findra (Win+E, priečinok z plochy) otvorí tiež nové okno, ako Prieskumník (predtým kartu).
 - Prepínače z príkazového riadka (`--search`, `--about`, screenshot…) platia len pre prvé okno (`_windowRequest == null`). Späť (Ctrl+Z) je spoločné pre všetky okná.
-- Neoverené na Windows: viac okien naraz (aktivácia, zatváranie posledného okna ukončí aplikáciu).
+- Karta potiahnutá mimo okna (40 px od pásu kariet) sa vytrhne do nového okna pod kurzorom a okno ide s myšou (`TearOffTab`); jediná karta ťahaním posúva okno. Nové okno si zachová koreň stĺpcov (`LaunchRequest.Root`).
+- Neoverené na Windows: viac okien naraz, vytrhnutie karty (DragMove hneď po vytvorení okna), aktivácia nového okna z Win+E.

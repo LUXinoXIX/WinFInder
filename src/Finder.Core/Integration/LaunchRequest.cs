@@ -5,9 +5,10 @@ namespace Finder.Core.Integration;
 /// <summary>
 /// Čo má Finder otvoriť, keď ho spustí systém alebo iný program namiesto Prieskumníka:
 /// <c>FinderForWindows.exe "C:\Priečinok"</c>, <c>/select,"C:\a\súbor.txt"</c> (ako explorer.exe), <c>::{CLSID}</c> pre Tento počítač…
-/// <see cref="Folder"/> null = domovský priečinok (Win+E), <see cref="Select"/> = názov položky vo <see cref="Folder"/>.
+/// <see cref="Folder"/> null = domovský priečinok (Win+E), <see cref="Select"/> = názov položky vo <see cref="Folder"/>,
+/// <see cref="Root"/> = prvý stĺpec (karta vytrhnutá do nového okna si ho zachová).
 /// </summary>
-public sealed record LaunchRequest(string? Folder, string? Select)
+public sealed record LaunchRequest(string? Folder, string? Select, string? Root = null)
 {
     private static readonly Dictionary<string, string> KnownClsids = new(StringComparer.OrdinalIgnoreCase)
     {
