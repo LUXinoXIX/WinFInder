@@ -13,11 +13,17 @@ public sealed class AppSettings
     /// <summary>Vzhľad ľavého panela: "gray" (sivý panel, sivý výber), "gray-blue" (sivý panel, modrý výber), "blue" (modrý panel).</summary>
     public string? SidebarStyle { get; set; }
 
-    /// <summary>Vzhľad kariet: "plain", "dark" (tmavší pruh kariet), "accent" (modrý pásik na aktívnej karte), "both", "both-bottom" (pásik dole).</summary>
+    /// <summary>Vzhľad kariet: "plain", "dark" (tmavší pruh kariet), "accent" (modrý pásik na aktívnej karte), "both"; poloha pásika je v TabStripeBottom.</summary>
     public string? TabStyle { get; set; }
 
     public string EffectiveSidebarStyle => SidebarStyle ?? (SidebarAccent ? "gray-blue" : "blue");   // schválené: modrý panel
-    public string EffectiveTabStyle => TabStyle ?? "both";   // schválené: tmavší pás + prúžok
+    /// <summary>Modrý pásik na aktívnej karte dole (true) alebo hore (false, null = predvolené hore).</summary>
+    public bool? TabStripeBottom { get; set; }
+
+    /// <summary>Štýl kariet bez polohy pásika; starší "both-bottom" sa číta ako "both".</summary>
+    public string EffectiveTabStyle => TabStyle is "both-bottom" ? "both" : TabStyle ?? "both";   // schválené: tmavší pás + prúžok
+
+    public bool EffectiveTabStripeBottom => TabStripeBottom ?? TabStyle == "both-bottom";
 
     /// <summary>Obľúbené v ľavom paneli (cesty v poradí). Null = predvolené (Nedávne, Plocha, Dokumenty, Stiahnuté).</summary>
     public List<string>? Favorites { get; set; }

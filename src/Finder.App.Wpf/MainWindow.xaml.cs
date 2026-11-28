@@ -999,19 +999,32 @@ public partial class MainWindow : Window
         Add("Tmavší pruh kariet", "dark");
         Add("Modrý pásik na aktívnej karte", "accent");
         Add("Oboje", "both");
-        Add("Oboje, pásik dole", "both-bottom");
+        menu.Items.Add(new Separator());
+        var bottom = App.Settings.EffectiveTabStripeBottom;
+        var stripeTop = Item("Pásik hore", null, () => SetAppearance(stripeBottom: false), bottom ? null : "\uE73E");
+        var stripeBottom = Item("Pásik dole", null, () => SetAppearance(stripeBottom: true), bottom ? "\uE73E" : null);
+        stripeTop.IsEnabled = stripeBottom.IsEnabled = current is "accent" or "both";
+        menu.Items.Add(stripeTop);
+        menu.Items.Add(stripeBottom);
         menu.Items.Add(new Separator());
         menu.Items.Add(Item("Nová karta", "Ctrl+T", () => NewTab(_nav.CurrentPath, _nav.RootPath), "\uE710"));
         ((FrameworkElement)sender).ContextMenu = menu;
     }
 
-    private void SetAppearance(string? sidebar = null, string? tabs = null)
+    private void SetAppearance(string? sidebar = null, string? tabs = null, bool? stripeBottom = null)
     {
         if (sidebar is not null) App.Settings.SidebarStyle = sidebar;
         if (tabs is not null) App.Settings.TabStyle = tabs;
+        if (stripeBottom is not null) App.Settings.TabStripeBottom = stripeBottom;
         App.Settings.Save();
+        RefreshAppearanceEverywhere();
+    }
+
+    /// <summary>Nový vzhľad sa prejaví vo všetkých oknách naraz.</summary>
+    internal static void RefreshAppearanceEverywhere()
+    {
         App.ApplyAppearance();
-        UpdateTabStrip();
+        foreach (var window in Application.Current.Windows.OfType<MainWindow>()) window.UpdateTabStrip();
     }
 
     // ---------------------------------------------------------------- miesta (ikona v adresnom riadku)
