@@ -38,13 +38,23 @@ public class ZipExtractorTests : IDisposable
     }
 
     [Fact]
-    public void Single_root_folder_is_not_nested()
+    public void Single_root_folder_with_archive_name_is_not_nested()
     {
-        var zip = MakeZip("Balík.zip", "Projekt/", "Projekt/a.txt", "__MACOSX/Projekt/._a.txt");
+        var zip = MakeZip("ADV.zip", "ADV/", "ADV/a.txt", "__MACOSX/ADV/._a.txt");
         var folder = ZipExtractor.Extract(zip);
-        Assert.Equal(Path.Combine(_dir, "Projekt"), folder);
+        Assert.Equal(Path.Combine(_dir, "ADV"), folder);
         Assert.True(File.Exists(Path.Combine(folder, "a.txt")));
         Assert.False(Directory.Exists(Path.Combine(_dir, "__MACOSX")));
+    }
+
+    [Fact]
+    public void Folder_is_always_named_after_archive()
+    {
+        var zip = MakeZip("ADV.zip", "Projekt/", "Projekt/a.txt");
+        var folder = ZipExtractor.Extract(zip);
+        Assert.Equal(Path.Combine(_dir, "ADV"), folder);
+        Assert.True(File.Exists(Path.Combine(folder, "Projekt", "a.txt")));
+        Assert.Equal(new[] { "ADV", "ADV.zip" }, Directory.GetFileSystemEntries(_dir).Select(Path.GetFileName).Order().ToArray());
     }
 
     [Fact]
