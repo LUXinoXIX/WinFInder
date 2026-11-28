@@ -12,7 +12,8 @@ public enum SortField
 }
 
 /// <summary>
-/// Priečinky vždy hore (ako vo Finderi s „Priečinky navrchu"), potom podľa zvoleného poľa; pri zhode podľa názvu.
+/// Priečinky hore (ako vo Finderi s „Priečinky navrchu"), potom podľa zvoleného poľa; pri zhode podľa názvu.
+/// Pri zoradení podľa dátumu sú priečinky a súbory spolu, čisto podľa dátumu (želanie používateľa, ako Finder so skupinami).
 /// TODO: prirodzené zoradenie (File2 pred File10) cez StrCmpLogicalW vo Finder.Shell.
 /// </summary>
 public sealed class ItemComparer : IComparer<FileSystemItem>
@@ -33,7 +34,7 @@ public sealed class ItemComparer : IComparer<FileSystemItem>
         if (ReferenceEquals(x, y)) return 0;
         if (x is null) return -1;
         if (y is null) return 1;
-        if (x.IsDirectory != y.IsDirectory) return x.IsDirectory ? -1 : 1;
+        if (x.IsDirectory != y.IsDirectory && Field != SortField.Modified) return x.IsDirectory ? -1 : 1;
 
         var result = Field switch
         {
