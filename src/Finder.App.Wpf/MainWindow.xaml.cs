@@ -89,13 +89,15 @@ public partial class MainWindow : Window
         _ = ShellThread.Default.RunAsync(() => ShellNew.GetItems().Count);
         var start = options.StartPath is { } open
             ? VirtualPlaces.IsVirtual(open) ? open : Path.GetFullPath(open)
-            : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            : App.Launch?.Folder ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         _focusActiveAfterChange = true;
         await RunAsync(() => _nav.OpenAsync(start));
         if (options.SortByDate) ApplySort(SortField.Modified, descending: true);
 
         if (options.SelectPath is { } select)
             await RunAsync(() => RevealAsync(select));
+        else if (options.StartPath is null && App.Launch?.Select is { } launchSelect)
+            await RunAsync(() => RevealAsync(launchSelect));
 
         switch (options.View)
         {
@@ -117,8 +119,37 @@ public partial class MainWindow : Window
         }
 
         if (options.About) AboutDialog.Show(RootGrid);
+        if (options.Settings) ShowSettings();
         if (options.QuickLook) ToggleQuickLook();
         if (options.ScreenshotPath is { } screenshot) await SaveScreenshotAsync(screenshot);
+    }
+
+    /// <summary>Ďalšie spustenie Findra (dvojklik na priečinok, Win+E…): nová karta a okno do popredia.</summary>
+    public void OpenFromOtherInstance(string[] args)
+    {
+        var request = Finder.Core.Integration.LaunchRequest.Parse(args, File.Exists) ?? new Finder.Core.Integration.LaunchRequest(null, null);
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+        Topmost = true;   // Activate z pozadia Windows niekedy len rozbliká panel úloh
+        Topmost = false;
+        _ = OpenRequestAsync(request, newTab: true);
+    }
+
+    /// <summary>Otvorí priečinok (v novej karte) a vyberie v ňom položku.</summary>
+    private async Task OpenRequestAsync(Finder.Core.Integration.LaunchRequest request, bool newTab)
+    {
+        if (_searchActive) EndSearch(restoreFocus: false);
+        var folder = request.Folder ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (newTab)
+        {
+            SaveTabState();
+            ActivateTab(_tabs.Add(CreateTab()));
+        }
+        _activeIndex = int.MaxValue;
+        _focusActiveAfterChange = _view == ViewMode.Columns;
+        _resetViewColumn = true;
+        await RunAsync(() => _nav.OpenAsync(folder));
+        if (request.Select is { } name) await RunAsync(() => RevealAsync(name));
     }
 
     /// <summary>Vyberie položku podľa relatívnej cesty od koreňa (napr. "Projekty\logo.png"), stĺpec po stĺpci.</summary>

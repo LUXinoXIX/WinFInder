@@ -364,3 +364,14 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - Vyprázdniť kôš: modré (AccentButton).
 - Neoverené na Windows: Sieť (rýchlosť, ďalšie zariadenia). Položky Siete bez cesty (routery, médiá „::{…}") sa stále nezobrazujú.
 - **Quick Look (28. 11. večer):** okno sa v Parallels vykreslilo čierne → softvérové vykresľovanie pre okno Quick Look. PDF, Word, Excel, video… cez preview handler Windows (`Finder.Shell/PreviewHandlers.cs`, mimo procesu cez `CLSCTX_LOCAL_SERVER`, vlákno `ShellThread.Preview`; v UI `PreviewHandlerHost` = HwndHost). Obrázky a text ostávajú vlastným kódom, súbory „len online" handler nedostanú. `--quicklook` + screenshoty 27/28 (screenshot z obrazovky, lebo handler kreslí do cudzieho okna). Word/Excel treba overiť s nainštalovaným Office.
+
+### 8.9 Finder namiesto Prieskumníka (28. 11. 2026)
+- Nastavenia (ozubené koliesko v dolnej lište, `--settings`): „Otvárať priečinky vo Finderi namiesto Prieskumníka" a „Zapisovať históriu otvárania".
+- Zapnutie zapíše len do **HKCU** (`Finder.Core/Integration/ExplorerReplacement.cs` = zoznam hodnôt + testy, `Finder.Shell/ExplorerIntegration.cs` = zápis):
+  predvolené sloveso `Directory\shell` a `Drive\shell` → `FinderForWindows` (príkaz `"exe" "%1"`), Win+E cez
+  `CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow\command` (+ prázdne `DelegateExecute`). Pôvodné predvolené sloveso sa zálohuje do `Software\FinderForWindows\ExplorerBackup`.
+- Vypnutie zmaže presne tieto kľúče a vráti zálohu. Záchrana bez Findra: `%LOCALAPPDATA%\FinderForWindows\Vrátiť Prieskumníka.cmd` (ASCII, len `reg`), uloží sa pri každom zapnutí.
+- Pri štarte: ak sa program presunul, cesta sa opraví; ak kľúče zmizli (skript), nastavenie sa vypne a samo sa nezapne.
+- Jedna inštancia (`SingleInstance.cs`, mutex + pomenovaná rúra): ďalšie spustenie otvorí novú kartu v bežiacom okne. Argumenty ako explorer.exe (`<priečinok>`, `/select,<súbor>`, `::{CLSID}`) parsuje `LaunchRequest` (+ testy).
+- Obmedzenia: „Zobraziť v priečinku" z prehliadačov a iných programov (SHOpenFolderAndSelectItems) a priečinky otvorené explicitným slovesom „open" ide stále do Prieskumníka; zachytiť by sa dali len hookom, čo nerobíme. Dvojklik na priečinok vnútri okna Prieskumníka otvorí Finder.
+- Neoverené na Windows: Win+E, plocha, Spustiť (Win+R).

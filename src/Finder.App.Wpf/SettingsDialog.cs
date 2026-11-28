@@ -1,0 +1,167 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Effects;
+using Finder.Shell;
+
+namespace FinderApp;
+
+/// <summary>
+/// Nastavenia (dialóg v okne, rovnako ako O aplikácii): Finder namiesto Prieskumníka, história otvárania.
+/// Zmena registrov je len pre aktuálneho používateľa a dá sa vrátiť tu, alebo skriptom „Vrátiť Prieskumníka.cmd".
+/// </summary>
+internal static class SettingsDialog
+{
+    public const string Tag = "settings";
+
+    public static string LocalFolder => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FinderForWindows");
+
+    /// <param name="reveal">Ukáže súbor vo Finderi (záchranný skript).</param>
+    public static void Show(Grid host, Action<string> reveal)
+    {
+        if (AboutDialog.IsOpen(host)) return;
+
+        var overlay = new Grid { Tag = Tag, Background = new SolidColorBrush(Color.FromArgb(0x66, 0, 0, 0)), Focusable = true };
+        Grid.SetRowSpan(overlay, Math.Max(1, host.RowDefinitions.Count));
+        Grid.SetColumnSpan(overlay, Math.Max(1, host.ColumnDefinitions.Count));
+        Panel.SetZIndex(overlay, 1000);
+
+        var card = new Border
+        {
+            Width = 440,
+            CornerRadius = new CornerRadius(8),
+            BorderThickness = new Thickness(1),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Effect = new DropShadowEffect { BlurRadius = 32, ShadowDepth = 8, Opacity = 0.3, Color = Colors.Black },
+        };
+        card.SetResourceReference(Border.BackgroundProperty, "FinderContentBrush");
+        card.SetResourceReference(Border.BorderBrushProperty, "FinderBorderBrush");
+        card.MouseDown += (_, e) => e.Handled = true;
+        var panel = new StackPanel { Margin = new Thickness(24, 22, 24, 20) };
+        card.Child = panel;
+
+        panel.Children.Add(Text("Nastavenia", 17, FontWeights.SemiBold));
+
+        // ---- Finder namiesto Prieskumníka
+        var exe = Environment.ProcessPath ?? "";
+        var replace = new CheckBox
+        {
+            Content = "Otvárať priečinky vo Finderi namiesto Prieskumníka",
+            IsChecked = SafeIsEnabled(exe),
+            Margin = new Thickness(0, 18, 0, 0),
+            FontSize = 14,
+        };
+        replace.SetResourceReference(Control.ForegroundProperty, "FinderTextBrush");
+        panel.Children.Add(replace);
+        panel.Children.Add(Wrap(Text(
+            "Dvojklik na priečinok alebo disk (aj na ploche), Win+E a otvorenie priečinka z iných programov. "
+            + "Mení sa len pre vás, nie pre celý systém; panel úloh a plocha ostávajú. Vypnutím sa vráti Prieskumník.",
+            12, FontWeights.Normal, secondary: true, top: 4, left: 22)));
+        var status = Wrap(Text("", 12, FontWeights.Normal, secondary: true, top: 6, left: 22));
+        status.Visibility = Visibility.Collapsed;
+        panel.Children.Add(status);
+
+        var rescue = new TextBlock { Margin = new Thickness(22, 6, 0, 0), FontSize = 12, TextWrapping = TextWrapping.Wrap };
+        var rescueLink = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run("Uložiť záchranný skript „Vrátiť Prieskumníka.cmd“"));
+        rescueLink.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "FinderAccentBrush");
+        rescueLink.Click += (_, _) =>
+        {
+            try
+            {
+                reveal(ExplorerIntegration.WriteRestoreScript(LocalFolder));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                ShowStatus(status, $"Skript sa nepodarilo uložiť: {ex.Message}");
+            }
+        };
+        rescue.Inlines.Add(rescueLink);
+        panel.Children.Add(rescue);
+
+        replace.Click += (_, _) =>
+        {
+            try
+            {
+                if (replace.IsChecked == true)
+                {
+                    ExplorerIntegration.Enable(exe);
+                    ExplorerIntegration.WriteRestoreScript(LocalFolder);   // záchrana je pripravená vždy, keď je zapnuté
+                    App.Settings.ReplaceExplorer = true;
+                    ShowStatus(status, "Zapnuté. Ak by niečo nefungovalo, spustite „Vrátiť Prieskumníka.cmd“ v %LOCALAPPDATA%\\FinderForWindows.");
+                }
+                else
+                {
+                    ExplorerIntegration.Disable();
+                    App.Settings.ReplaceExplorer = false;
+                    ShowStatus(status, "Vypnuté. Priečinky sa znova otvárajú v Prieskumníkovi.");
+                }
+                App.Settings.Save();
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+            {
+                replace.IsChecked = SafeIsEnabled(exe);
+                ShowStatus(status, $"Nepodarilo sa zmeniť: {ex.Message}");
+            }
+        };
+
+        var divider = new Border { Height = 1, Margin = new Thickness(0, 16, 0, 14) };
+        divider.SetResourceReference(Border.BackgroundProperty, "FinderBorderBrush");
+        panel.Children.Add(divider);
+
+        // ---- História
+        var history = new CheckBox { Content = "Zapisovať históriu otvárania", IsChecked = App.Settings.RecordHistory, FontSize = 14 };
+        history.SetResourceReference(Control.ForegroundProperty, "FinderTextBrush");
+        history.Click += (_, _) =>
+        {
+            App.Settings.RecordHistory = history.IsChecked == true;
+            App.Settings.Save();
+        };
+        panel.Children.Add(history);
+        panel.Children.Add(Wrap(Text("Pre iné aplikácie: history.jsonl v %LOCALAPPDATA%\\FinderForWindows a Nedávne položky Windows.",
+            12, FontWeights.Normal, secondary: true, top: 4, left: 22)));
+
+        var close = new Button
+        {
+            Content = "Hotovo",
+            MinWidth = 96,
+            Margin = new Thickness(0, 20, 0, 0),
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Style = (Style)host.FindResource("AccentButton"),
+        };
+        panel.Children.Add(close);
+
+        overlay.Children.Add(card);
+        close.Click += (_, _) => host.Children.Remove(overlay);
+        overlay.MouseDown += (_, _) => host.Children.Remove(overlay);
+        host.Children.Add(overlay);
+        overlay.Dispatcher.BeginInvoke(() => close.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    private static bool SafeIsEnabled(string exe)
+    {
+        try { return exe.Length > 0 && ExplorerIntegration.IsEnabled(exe); }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException) { return false; }
+    }
+
+    private static void ShowStatus(TextBlock status, string text)
+    {
+        status.Text = text;
+        status.Visibility = Visibility.Visible;
+    }
+
+    private static TextBlock Wrap(TextBlock block)
+    {
+        block.TextWrapping = TextWrapping.Wrap;
+        return block;
+    }
+
+    private static TextBlock Text(string text, double size, FontWeight weight, bool secondary = false, double top = 0, double left = 0)
+    {
+        var block = new TextBlock { Text = text, FontSize = size, FontWeight = weight, Margin = new Thickness(left, top, 0, 0) };
+        block.SetResourceReference(TextBlock.ForegroundProperty, secondary ? "FinderTextSecondaryBrush" : "FinderTextBrush");
+        return block;
+    }
+}

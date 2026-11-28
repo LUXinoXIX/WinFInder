@@ -134,11 +134,14 @@ internal static class AboutDialog
         }
     }
 
-    public static bool IsOpen(Grid host) => host.Children.OfType<Grid>().Any(g => g.Tag as string == "about");
+    /// <summary>Je otvorený dialóg v okne (O aplikácii alebo Nastavenia)?</summary>
+    public static bool IsOpen(Grid host) => host.Children.OfType<Grid>().Any(IsDialog);
+
+    private static bool IsDialog(Grid g) => g.Tag as string is "about" or SettingsDialog.Tag;
 
     public static void Close(Grid host)
     {
-        foreach (var overlay in host.Children.OfType<Grid>().Where(g => g.Tag as string == "about").ToList()) host.Children.Remove(overlay);
+        foreach (var overlay in host.Children.OfType<Grid>().Where(IsDialog).ToList()) host.Children.Remove(overlay);
     }
 
     private static BitmapImage Load(string uri)

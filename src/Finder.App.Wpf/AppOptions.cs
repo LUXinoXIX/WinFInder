@@ -11,6 +11,8 @@ namespace FinderApp;
 ///   --sidebar gray|gray-blue|blue   --tab-style plain|dark|accent|both   --sort-date (zoradiť podľa dátumu)
 ///   --favorite &lt;priečinok&gt; (pridá do Obľúbených, dá sa opakovať; relatívne k --open)
 ///   --about (otvorí dialóg O aplikácii, pre screenshot)
+///   --settings (otvorí Nastavenia, pre screenshot)
+///   &lt;priečinok&gt; | /select,&lt;súbor&gt; (ako explorer.exe; spustenie namiesto Prieskumníka)
 ///   --quicklook (otvorí Quick Look na vybranej položke; screenshot je potom okno Quick Look z obrazovky)
 ///   --demo-drives (ukážkové sieťové a vysúvateľné jednotky v paneli, len pre screenshoty)
 ///   --screenshot &lt;súbor.png&gt; (uloží okno do PNG a skončí)
@@ -32,6 +34,7 @@ public sealed class AppOptions
     public bool DemoDrives { get; init; }
     public bool About { get; init; }
     public bool QuickLook { get; init; }
+    public bool Settings { get; init; }
     public IReadOnlyList<string> Favorites { get; init; } = Array.Empty<string>();
     public IReadOnlyList<(string Path, string Tag)> Tags { get; init; } = Array.Empty<(string, string)>();
 
@@ -62,6 +65,7 @@ public sealed class AppOptions
                 .Select(p => args[p.i + 1]).ToList(),
             About = args.Any(a => a.Equals("--about", StringComparison.OrdinalIgnoreCase)),
             QuickLook = args.Any(a => a.Equals("--quicklook", StringComparison.OrdinalIgnoreCase)),
+            Settings = args.Any(a => a.Equals("--settings", StringComparison.OrdinalIgnoreCase)),
             DemoDrives = args.Any(a => a.Equals("--demo-drives", StringComparison.OrdinalIgnoreCase)),
             Tabs = int.TryParse(Get("--tabs"), out var tabs) ? Math.Clamp(tabs, 1, 9) : 1,
             Tags = args.Select((a, i) => (a, i))
