@@ -264,6 +264,22 @@ public partial class MainWindow
         AddHandler(PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler((_, e) =>
         {
             _itemDragStart = ItemUnder(e.OriginalSource) is not null ? e.GetPosition(this) : null;
+            // Klik na už vybranú položku pri výbere viacerých: WPF by výber hneď zrušil a ťahať by sa dala len jedna.
+            // Ako vo Finderi: výber ostane, zúži sa až pri pustení myši bez ťahania.
+            _collapseOnUp = null;
+            if (e.ClickCount == 1 && Keyboard.Modifiers == ModifierKeys.None
+                && ContainerUnder(e.OriginalSource) is { IsSelected: true } row
+                && ItemsControl.ItemsControlFromItemContainer(row) is ListBox { SelectedItems.Count: > 1 } list)
+            {
+                _collapseOnUp = (list, row.DataContext);
+                row.Focus();
+                e.Handled = true;
+            }
+        }), handledEventsToo: true);
+        AddHandler(PreviewMouseLeftButtonUpEvent, new MouseButtonEventHandler((_, _) =>
+        {
+            if (_collapseOnUp is { } pending) pending.List.SelectedItem = pending.Item;
+            _collapseOnUp = null;
         }), handledEventsToo: true);
         AddHandler(PreviewMouseMoveEvent, new MouseEventHandler((_, e) =>
         {
@@ -272,15 +288,33 @@ public partial class MainWindow
             if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance * 2
                 && Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance * 2) return;
             _itemDragStart = null;
+            _collapseOnUp = null;
             // Nie vnútri ZIP (cesta neexistuje) ani z Koša (fyzické $R súbory by sa skopírovali s nezmyselným názvom).
             if (ItemUnder(e.OriginalSource) is not { } item || !Path.Exists(item.FullPath) || VirtualFolderProvider.IsInRecycleBin(item.FullPath)) return;
+            // Ťahá sa celý výber, ak je položka jeho súčasťou (ako vo Finderi).
+            var selected = SelectedItems;
+            var dragged = selected.Count > 1 && selected.Contains(item) ? selected.Where(i => Path.Exists(i.FullPath)).ToList() : new List<FileSystemItem> { item };
             var data = new DataObject();
-            data.SetFileDropList(new System.Collections.Specialized.StringCollection { item.FullPath });
+            var files = new System.Collections.Specialized.StringCollection();
+            foreach (var d in dragged) files.Add(d.FullPath);
+            data.SetFileDropList(files);
             DragDrop.DoDragDrop((DependencyObject)e.OriginalSource, data, DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link);
         }), handledEventsToo: true);
     }
 
     /// <summary>Položka súboru / priečinka pod myšou (nie počas premenovania v riadku).</summary>
+    private (ListBox List, object Item)? _collapseOnUp;
+
+    private static ListBoxItem? ContainerUnder(object source)
+    {
+        for (var node = source as DependencyObject; node is not null; node = node is Visual ? VisualTreeHelper.GetParent(node) : LogicalTreeHelper.GetParent(node))
+        {
+            if (node is TextBox or System.Windows.Controls.Primitives.ScrollBar or System.Windows.Controls.Primitives.Thumb) return null;
+            if (node is ListBoxItem { DataContext: FileSystemItem } row) return row;
+        }
+        return null;
+    }
+
     private static FileSystemItem? ItemUnder(object source)
     {
         for (var node = source as DependencyObject; node is not null; node = node is Visual ? VisualTreeHelper.GetParent(node) : LogicalTreeHelper.GetParent(node))

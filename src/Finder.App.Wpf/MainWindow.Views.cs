@@ -81,7 +81,7 @@ public partial class MainWindow
         {
             // Zoznam má pri zoradení podľa dátumu oddeľovače (Dnes, Včera, …); Ikony a Galéria nie.
             DateGrouping.SetItems(list, column.Items, GroupByDate && list == DetailsList, _sortDescending);
-            list.SelectedItem = column.Selected;
+            SetSelection(list, column.SelectedItems);
         }
         finally
         {
@@ -103,8 +103,11 @@ public partial class MainWindow
 
     private void OnAltViewSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_syncingAltView || sender is not Selector { SelectedItem: FileSystemItem item }) return;
-        if (_viewColumn >= _nav.Columns.Count || Equals(_nav.Columns[_viewColumn].Selected, item)) return;
+        if (_syncingAltView || sender is not Selector selector || _viewColumn >= _nav.Columns.Count) return;
+        if (TrySelectMany(selector, _viewColumn, e)) return;
+        if (selector.SelectedItem is not FileSystemItem item) return;
+        var current = _nav.Columns[_viewColumn];
+        if (Equals(current.Selected, item) && current.MultiSelection is null) return;
         var index = _viewColumn;
         SetActiveColumn(index);
         _ = RunAsync(() => _nav.SelectAsync(index, item));
@@ -166,7 +169,9 @@ public partial class MainWindow
         var overItem = e.OriginalSource is DependencyObject source && element is ItemsControl items
                        && ItemsControl.ContainerFromElement(items, source) is not null;
         var item = overItem || e.CursorLeft < 0 ? (element as Selector)?.SelectedItem as FileSystemItem : null;
-        element.ContextMenu = item is null ? BuildBackgroundMenu(folder) : BuildItemMenu(item, folder);
+        element.ContextMenu = item is null ? BuildBackgroundMenu(folder)
+            : _nav.Columns[_viewColumn].MultiSelection is { Count: > 1 } many ? BuildMultiMenu(many)
+            : BuildItemMenu(item, folder);
     }
 
     private async Task UpdateGalleryAsync(FileSystemItem? item)

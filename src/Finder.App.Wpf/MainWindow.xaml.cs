@@ -196,6 +196,16 @@ public partial class MainWindow : Window
         foreach (var part in parts)
         {
             var index = _nav.Columns.Count - 1;
+            if (part.Contains('|'))
+            {
+                // --select "Priečinok/a.txt|b.txt": výber viacerých (screenshoty)
+                var names = part.Split('|');
+                var many = _nav.Columns[index].Items.Where(i => names.Contains(i.Name, StringComparer.OrdinalIgnoreCase)).ToList();
+                SetActiveColumn(index);
+                _focusActiveAfterChange = true;
+                await _nav.SelectManyAsync(index, many);
+                break;
+            }
             var item = _nav.Columns[index].Items.FirstOrDefault(
                 i => i.Name.Equals(part, StringComparison.OrdinalIgnoreCase));
             if (item is null) break;
@@ -281,12 +291,12 @@ public partial class MainWindow : Window
     {
         if (vm.List is not { } list) return;
         var selected = vm.Column.Selected;
-        if (Equals(list.SelectedItem, selected)) return;
+        if (SameSelection(list, vm.Column.SelectedItems)) return;
 
         _syncingSelection = true;
         try
         {
-            list.SelectedItem = selected;
+            SetSelection(list, vm.Column.SelectedItems);
         }
         finally
         {
@@ -468,9 +478,10 @@ public partial class MainWindow : Window
     {
         if (_syncingSelection) return;
         if (sender is not ListBox { Tag: ColumnVM vm } list) return;
-        if (list.SelectedItem is not FileSystemItem item) return;
         if (vm.Index >= _nav.Columns.Count || !ReferenceEquals(_nav.Columns[vm.Index], vm.Column)) return;
-        if (Equals(vm.Column.Selected, item)) return;
+        if (TrySelectMany(list, vm.Index, e)) return;
+        if (list.SelectedItem is not FileSystemItem item) return;
+        if (Equals(vm.Column.Selected, item) && vm.Column.MultiSelection is null) return;
 
         SetActiveColumn(vm.Index);
         _ = RunAsync(() => _nav.SelectAsync(vm.Index, item));
@@ -681,7 +692,8 @@ public partial class MainWindow : Window
         if (_searchActive)
         {
             var total = _searchResults.Count;
-            StatusText.Text = SearchList.SelectedItem is not null ? $"1 z {ResultCount(total)}" : ResultCount(total);
+            var found = SearchList.SelectedItems.Count;
+            StatusText.Text = found > 0 ? $"{found} z {ResultCount(total)}" : ResultCount(total);
             return;
         }
         if (_nav.Columns.Count == 0)
@@ -692,7 +704,14 @@ public partial class MainWindow : Window
 
         var last = _nav.Columns[^1];
         var count = last.Items.Count;
-        var text = last.Selected is not null ? $"1 z {count} vybratá" : ItemCount(count);
+        var picked = last.SelectedItems.Count;
+        var text = picked switch
+        {
+            0 => ItemCount(count),
+            1 => $"1 z {count} vybratá",
+            < 5 => $"{picked} z {count} vybraté",
+            _ => $"{picked} z {count} vybratých",
+        };
         try
         {
             var drive = new DriveInfo(Path.GetPathRoot(last.Path)!);
