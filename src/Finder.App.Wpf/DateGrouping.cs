@@ -27,6 +27,8 @@ internal static class DateGrouping
             && state.Grouped == grouped && state.Descending == descending) return;
         Applied.AddOrUpdate(list, new State(items, grouped, descending));
 
+        // Bez tohto by ListCollectionView sám vybral prvú položku (a otvoril ďalší stĺpec).
+        if (list is System.Windows.Controls.Primitives.Selector selector) selector.IsSynchronizedWithCurrentItem = false;
         list.GroupStyle.Clear();
         if (!grouped)
         {
