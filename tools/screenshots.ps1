@@ -1,4 +1,4 @@
-# Spustí zostavenú aplikáciu nad ukážkovými súbormi a uloží screenshoty do artifacts/screenshots.
+﻿# Spustí zostavenú aplikáciu nad ukážkovými súbormi a uloží screenshoty do artifacts/screenshots.
 # Použitie: build.cmd, potom tools\screenshots.cmd (alebo tento skript). V CI ho spúšťa .github/workflows/build.yml.
 param([string]$Configuration = 'Release')
 $ErrorActionPreference = 'Stop'
@@ -19,9 +19,9 @@ function Shot([string]$name, [string]$theme, [string]$select) {
     $p = Start-Process -FilePath $exe.FullName -ArgumentList $argString -PassThru
     if (-not $p.WaitForExit(60000)) {
         $p.Kill()
-        Write-Warning "$name: aplikácia sa neukončila do 60 s"
+        Write-Warning "${name}: aplikácia sa neukončila do 60 s"
     }
-    if (Test-Path $png) { Write-Host "OK  $png" } else { Write-Warning "$name: screenshot sa nevytvoril" }
+    if (Test-Path $png) { Write-Host "OK  $png" } else { Write-Warning "${name}: screenshot sa nevytvoril" }
 }
 
 Shot 'light-columns' 'light' 'logo.png'
