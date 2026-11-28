@@ -33,6 +33,8 @@ public sealed class FileSystemProvider : IFolderProvider
             foreach (var item in new FileSystemEnumerable<FileSystemItem>(path, ToItem, options))
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                // Ako Finder: súbory začínajúce bodkou (.git, .gitkeep…) sú skryté, aj keď nemajú atribút Hidden.
+                if (!includeHidden && item.Name.StartsWith('.')) continue;
                 list.Add(item);
             }
             return list;
@@ -52,6 +54,7 @@ public sealed class FileSystemProvider : IFolderProvider
             Size: isDirectory ? 0 : entry.Length,
             Modified: entry.LastWriteTimeUtc,
             IsHidden: (attributes & FileAttributes.Hidden) != 0,
-            Cloud: CloudStateMapper.FromAttributes((int)attributes));
+            Cloud: CloudStateMapper.FromAttributes((int)attributes),
+            Created: entry.CreationTimeUtc);
     }
 }

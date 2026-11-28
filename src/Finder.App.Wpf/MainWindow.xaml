@@ -6,86 +6,170 @@
         Title="Finder pre Windows" Width="1200" Height="760" MinWidth="820" MinHeight="480"
         Background="{DynamicResource FinderToolbarBrush}"
         Foreground="{DynamicResource FinderTextBrush}"
-        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" UseLayoutRounding="True">
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display">
+
+  <!-- Vlastný titulný riadok s kartami (dizajn: 40 px). Okraje a zmena veľkosti ostávajú systémové. -->
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1"
+                  CornerRadius="0" UseAeroCaptionButtons="False"/>
+  </WindowChrome.WindowChrome>
 
   <Window.Resources>
-    <!-- Riadok položky v stĺpci: ikona, názov, stav OneDrive, šípka pri priečinkoch -->
+    <!-- Riadok položky v stĺpci: ikona, názov, stav OneDrive, šípka › pri priečinkoch -->
     <DataTemplate DataType="{x:Type m:FileSystemItem}">
       <DockPanel LastChildFill="True">
-        <TextBlock x:Name="Chevron" DockPanel.Dock="Right" Text="›" FontSize="15" Margin="6,0,0,0"
+        <TextBlock x:Name="Chevron" DockPanel.Dock="Right" Text="&#xE76C;" FontSize="10" Margin="6,0,0,0"
+                   FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
                    Foreground="{DynamicResource FinderTextSecondaryBrush}" Visibility="Collapsed" VerticalAlignment="Center"/>
-        <TextBlock x:Name="CloudBadge" DockPanel.Dock="Right" FontFamily="Segoe UI Symbol" FontSize="13" Margin="6,0,0,0"
-                   VerticalAlignment="Center"/>
-        <Border x:Name="Icon" DockPanel.Dock="Left" Width="13" Height="17" CornerRadius="2" BorderThickness="1"
-                BorderBrush="{DynamicResource FinderBorderBrush}" Background="{DynamicResource FinderContentBrush}"
-                Margin="2,0,9,0" VerticalAlignment="Center"/>
+        <TextBlock x:Name="CloudBadge" DockPanel.Dock="Right" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                   FontSize="14" Margin="6,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+        <Path x:Name="Icon" DockPanel.Dock="Left" Width="14" Height="17" Margin="2,0,11,0" Stretch="Uniform"
+              Data="{StaticResource FileGeometry}" Fill="{DynamicResource FinderContentBrush}"
+              Stroke="{DynamicResource FinderTextSecondaryBrush}" StrokeThickness="1" VerticalAlignment="Center"/>
         <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
       </DockPanel>
       <DataTemplate.Triggers>
         <DataTrigger Binding="{Binding IsDirectory}" Value="True">
+          <Setter TargetName="Icon" Property="Data" Value="{StaticResource FolderGeometry}"/>
           <Setter TargetName="Icon" Property="Width" Value="18"/>
-          <Setter TargetName="Icon" Property="Height" Value="14"/>
+          <Setter TargetName="Icon" Property="Height" Value="16"/>
           <Setter TargetName="Icon" Property="Margin" Value="0,0,9,0"/>
-          <Setter TargetName="Icon" Property="BorderThickness" Value="0"/>
-          <Setter TargetName="Icon" Property="Background" Value="{DynamicResource FinderFolderBrush}"/>
+          <Setter TargetName="Icon" Property="StrokeThickness" Value="0"/>
+          <Setter TargetName="Icon" Property="Fill" Value="{DynamicResource FinderFolderBrush}"/>
           <Setter TargetName="Chevron" Property="Visibility" Value="Visible"/>
         </DataTrigger>
         <DataTrigger Binding="{Binding Cloud}" Value="OnlineOnly">
-          <Setter TargetName="CloudBadge" Property="Text" Value="☁"/>
+          <Setter TargetName="CloudBadge" Property="Text" Value="&#xE753;"/>
+          <Setter TargetName="CloudBadge" Property="Visibility" Value="Visible"/>
           <Setter TargetName="CloudBadge" Property="Foreground" Value="{DynamicResource FinderCloudBlueBrush}"/>
+          <Setter TargetName="CloudBadge" Property="AutomationProperties.Name" Value="Iba online"/>
+          <Setter TargetName="CloudBadge" Property="ToolTip" Value="Iba online"/>
         </DataTrigger>
         <DataTrigger Binding="{Binding Cloud}" Value="AvailableLocally">
-          <Setter TargetName="CloudBadge" Property="Text" Value="✓"/>
+          <Setter TargetName="CloudBadge" Property="Text" Value="&#xE930;"/>
+          <Setter TargetName="CloudBadge" Property="Visibility" Value="Visible"/>
           <Setter TargetName="CloudBadge" Property="Foreground" Value="{DynamicResource FinderCloudGreenBrush}"/>
+          <Setter TargetName="CloudBadge" Property="AutomationProperties.Name" Value="Dostupné v zariadení"/>
+          <Setter TargetName="CloudBadge" Property="ToolTip" Value="Dostupné v zariadení"/>
         </DataTrigger>
         <DataTrigger Binding="{Binding Cloud}" Value="AlwaysKeep">
-          <Setter TargetName="CloudBadge" Property="Text" Value="✔"/>
+          <Setter TargetName="CloudBadge" Property="Text" Value="&#xEC61;"/>
+          <Setter TargetName="CloudBadge" Property="Visibility" Value="Visible"/>
           <Setter TargetName="CloudBadge" Property="Foreground" Value="{DynamicResource FinderCloudGreenBrush}"/>
+          <Setter TargetName="CloudBadge" Property="AutomationProperties.Name" Value="Vždy uchovať v zariadení"/>
+          <Setter TargetName="CloudBadge" Property="ToolTip" Value="Vždy uchovať v zariadení"/>
         </DataTrigger>
         <DataTrigger Binding="{Binding Cloud}" Value="Syncing">
-          <Setter TargetName="CloudBadge" Property="Text" Value="⟳"/>
+          <Setter TargetName="CloudBadge" Property="Text" Value="&#xE895;"/>
+          <Setter TargetName="CloudBadge" Property="Visibility" Value="Visible"/>
           <Setter TargetName="CloudBadge" Property="Foreground" Value="{DynamicResource FinderCloudBlueBrush}"/>
+          <Setter TargetName="CloudBadge" Property="AutomationProperties.Name" Value="Synchronizuje sa"/>
+          <Setter TargetName="CloudBadge" Property="ToolTip" Value="Synchronizuje sa"/>
         </DataTrigger>
+        <!-- Pri súboroch v cloude ikonka nahrádza šípku; pri priečinkoch môžu byť obe -->
       </DataTemplate.Triggers>
     </DataTemplate>
   </Window.Resources>
 
+  <Border x:Name="RootBorder">
   <Grid>
     <Grid.RowDefinitions>
+      <RowDefinition Height="40"/>
       <RowDefinition Height="48"/>
       <RowDefinition Height="*"/>
       <RowDefinition Height="36"/>
     </Grid.RowDefinitions>
 
+    <!-- ============ Titulný riadok s kartami ============ -->
+    <Border Grid.Row="0" Background="{DynamicResource FinderTitleBarBrush}">
+      <DockPanel LastChildFill="False">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" ToolTip="Minimalizovať"
+                  WindowChrome.IsHitTestVisibleInChrome="True" Click="OnMinimizeClick"/>
+          <Button x:Name="MaximizeButton" Style="{StaticResource CaptionButton}" Content="&#xE922;" ToolTip="Maximalizovať"
+                  WindowChrome.IsHitTestVisibleInChrome="True" Click="OnMaximizeClick"/>
+          <Button Style="{StaticResource CaptionCloseButton}" Content="&#xE8BB;" ToolTip="Zavrieť"
+                  WindowChrome.IsHitTestVisibleInChrome="True" Click="OnCloseClick"/>
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="10,0,0,0">
+          <!-- Aktívna karta (zatiaľ jediná; ďalšie karty sú úloha P1) -->
+          <Border Height="34" MinWidth="160" MaxWidth="240" CornerRadius="8,8,0,0" Padding="12,0,6,0"
+                  Background="{DynamicResource FinderToolbarBrush}">
+            <DockPanel VerticalAlignment="Center">
+              <Button DockPanel.Dock="Right" Style="{StaticResource FlatButton}" MinWidth="24" Width="24" Height="24" Padding="0"
+                      Margin="12,0,0,0" ToolTip="Zavrieť kartu" WindowChrome.IsHitTestVisibleInChrome="True" Click="OnCloseClick">
+                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE711;" FontSize="10"/>
+              </Button>
+              <Path DockPanel.Dock="Left" Width="16" Height="14" Margin="0,0,9,0" Stretch="Uniform"
+                    Data="{StaticResource FolderGeometry}" Fill="{DynamicResource FinderFolderBrush}"/>
+              <TextBlock x:Name="TabTitle" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+          </Border>
+          <Button Style="{StaticResource FlatButton}" Height="30" MinWidth="30" Padding="0" Margin="6,0,0,2"
+                  ToolTip="Nová karta (pripravuje sa)" WindowChrome.IsHitTestVisibleInChrome="True">
+            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE710;" FontSize="11"/>
+          </Button>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
     <!-- ============ Horná lišta ============ -->
-    <DockPanel Grid.Row="0" Margin="10,0" LastChildFill="True">
+    <DockPanel Grid.Row="1" Margin="8,0" LastChildFill="True">
       <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
         <Button x:Name="BackButton" Style="{StaticResource FlatButton}" ToolTip="Späť" Click="OnBackClick">
-          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE72B;"/>
+          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE72B;" FontSize="14"/>
         </Button>
         <Button x:Name="ForwardButton" Style="{StaticResource FlatButton}" ToolTip="Dopredu" Click="OnForwardClick">
-          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE72A;"/>
+          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE72A;" FontSize="14"/>
         </Button>
         <Button x:Name="UpButton" Style="{StaticResource FlatButton}" ToolTip="Nadradený priečinok" Click="OnUpClick">
-          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE74A;"/>
+          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE74A;" FontSize="14"/>
         </Button>
       </StackPanel>
 
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-        <ToggleButton x:Name="AddressToggle" Style="{StaticResource FlatToggle}" IsChecked="True"
+        <!-- Prepínač zobrazení: zatiaľ len Stĺpce (ostatné zobrazenia sú P2) -->
+        <Border CornerRadius="6" Padding="2" Margin="0,0,8,0" Background="{DynamicResource FinderHoverBrush}">
+          <StackPanel Orientation="Horizontal">
+            <RadioButton Style="{StaticResource ViewSegment}" GroupName="View" ToolTip="Ikony (pripravuje sa)" IsEnabled="False">
+              <Path Style="{StaticResource ViewIcon}" Data="{StaticResource ViewIconsGeometry}"/>
+            </RadioButton>
+            <RadioButton Style="{StaticResource ViewSegment}" GroupName="View" ToolTip="Zoznam (pripravuje sa)" IsEnabled="False">
+              <Path Style="{StaticResource ViewIcon}" Data="{StaticResource ViewListGeometry}"/>
+            </RadioButton>
+            <RadioButton Style="{StaticResource ViewSegment}" GroupName="View" ToolTip="Stĺpce" IsChecked="True">
+              <Path Style="{StaticResource ViewIcon}" Data="{StaticResource ViewColumnsGeometry}"/>
+            </RadioButton>
+            <RadioButton Style="{StaticResource ViewSegment}" GroupName="View" ToolTip="Galéria (pripravuje sa)" IsEnabled="False">
+              <Path Style="{StaticResource ViewIcon}" Data="{StaticResource ViewGalleryGeometry}"/>
+            </RadioButton>
+          </StackPanel>
+        </Border>
+        <Button Style="{StaticResource FlatButton}" ToolTip="Zoradiť (pripravuje sa)">
+          <TextBlock><Run Text="Zoradiť"/><Run Text=" ▾" FontSize="10"/></TextBlock>
+        </Button>
+        <Button Style="{StaticResource FlatButton}" ToolTip="Štítky (pripravuje sa)">
+          <TextBlock><Run Text="Štítky"/><Run Text=" ▾" FontSize="10"/></TextBlock>
+        </Button>
+        <Button Style="{StaticResource FlatButton}" ToolTip="Zdieľať (pripravuje sa)" Content="Zdieľať"/>
+        <ToggleButton x:Name="AddressToggle" Style="{StaticResource FlatToggle}" IsChecked="True" Margin="4,0,0,0"
                       ToolTip="Adresný riadok" Click="OnAddressToggleClick">
-          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE71B;"/>
+          <Path Width="16" Height="16" Data="{StaticResource AddressBarGeometry}" StrokeThickness="1.3"
+                Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"/>
         </ToggleButton>
         <ToggleButton x:Name="HiddenToggle" Style="{StaticResource FlatToggle}"
                       ToolTip="Zobraziť skryté položky" Click="OnHiddenToggleClick">
-          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE7B3;"/>
+          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE7B3;" FontSize="15"/>
         </ToggleButton>
         <Button Style="{StaticResource FlatButton}" ToolTip="Svetlá / tmavá téma" Click="OnThemeClick">
-          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE706;"/>
+          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE706;" FontSize="14"/>
         </Button>
         <!-- Vyhľadávanie: zatiaľ len vzhľad (fáza 3) -->
-        <Border Width="160" Height="32" CornerRadius="6" Margin="6,0,0,0" BorderThickness="1"
-                BorderBrush="{DynamicResource FinderBorderBrush}" Background="{DynamicResource FinderFieldBrush}">
+        <Border Width="160" Height="32" CornerRadius="6" Margin="6,0,0,0" BorderThickness="1,1,1,2"
+                BorderBrush="{DynamicResource FinderBorderBrush}" Background="{DynamicResource FinderFieldBrush}"
+                ToolTip="Hľadanie (pripravuje sa)">
           <StackPanel Orientation="Horizontal" Margin="10,0" VerticalAlignment="Center">
             <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE721;" FontSize="12"
                        Foreground="{DynamicResource FinderTextSecondaryBrush}" VerticalAlignment="Center"/>
@@ -94,36 +178,53 @@
         </Border>
       </StackPanel>
 
-      <Grid Margin="10,0" VerticalAlignment="Center">
-        <Border x:Name="AddressHost" Height="32" CornerRadius="6" BorderThickness="1"
-                BorderBrush="{DynamicResource FinderBorderBrush}" Background="{DynamicResource FinderFieldBrush}">
-          <TextBox x:Name="AddressBox" BorderThickness="0" Background="Transparent" Padding="8,0"
-                   VerticalContentAlignment="Center" Foreground="{DynamicResource FinderTextBrush}"
-                   CaretBrush="{DynamicResource FinderTextBrush}" KeyDown="OnAddressKeyDown"/>
+      <Grid Margin="8,0,10,0" VerticalAlignment="Center">
+        <!-- Adresný riadok: breadcrumby; klik na voľné miesto prepne na písanie cesty -->
+        <Border x:Name="AddressHost" Height="32" CornerRadius="6" BorderThickness="1,1,1,2" Cursor="IBeam"
+                BorderBrush="{DynamicResource FinderBorderBrush}" Background="{DynamicResource FinderFieldBrush}"
+                MouseLeftButtonUp="OnAddressHostClick">
+          <DockPanel LastChildFill="True">
+            <Button DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Height="26" MinWidth="28" Padding="0" Margin="0,0,3,0"
+                    ToolTip="Obnoviť" Click="OnRefreshClick" Cursor="Arrow">
+              <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE72C;" FontSize="12"
+                         Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+            </Button>
+            <Path DockPanel.Dock="Left" Width="11" Height="14" Margin="10,0,4,0" Stretch="Uniform" VerticalAlignment="Center"
+                  Data="{StaticResource FileGeometry}" Stroke="{DynamicResource FinderAccentBrush}" StrokeThickness="1.2"/>
+            <Grid>
+              <StackPanel x:Name="AddressCrumbs" Orientation="Horizontal" VerticalAlignment="Center" Cursor="Arrow"
+                          HorizontalAlignment="Left" ClipToBounds="True"/>
+              <TextBox x:Name="AddressBox" BorderThickness="0" Background="Transparent" Padding="2,0"
+                       VerticalContentAlignment="Center" Foreground="{DynamicResource FinderTextBrush}"
+                       CaretBrush="{DynamicResource FinderTextBrush}" Visibility="Collapsed"
+                       KeyDown="OnAddressKeyDown" LostKeyboardFocus="OnAddressLostFocus"/>
+            </Grid>
+          </DockPanel>
         </Border>
         <TextBlock x:Name="FolderNameText" Visibility="Collapsed" FontSize="15" FontWeight="SemiBold"
-                   VerticalAlignment="Center" Margin="6,0" TextTrimming="CharacterEllipsis"/>
+                   VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis"/>
       </Grid>
     </DockPanel>
 
     <!-- ============ Telo ============ -->
-    <Grid Grid.Row="1">
+    <Grid Grid.Row="2">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="200"/>
         <ColumnDefinition Width="*"/>
         <ColumnDefinition Width="280"/>
       </Grid.ColumnDefinitions>
 
-      <Border Grid.Column="0" Background="{DynamicResource FinderSidebarBrush}">
+      <Border Grid.Column="0" Background="{DynamicResource FinderSidebarBrush}" BorderThickness="0,1,0,0"
+              BorderBrush="{DynamicResource FinderBorderBrush}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-          <StackPanel x:Name="SidebarPanel" Margin="0,4"/>
+          <StackPanel x:Name="SidebarPanel" Margin="0,4,0,8"/>
         </ScrollViewer>
       </Border>
 
       <Border Grid.Column="1" Background="{DynamicResource FinderContentBrush}" BorderThickness="1,1,0,0"
-              BorderBrush="{DynamicResource FinderBorderBrush}" CornerRadius="8,0,0,0">
+              BorderBrush="{DynamicResource FinderBorderBrush}">
         <ScrollViewer x:Name="ColumnsScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-          <ItemsControl x:Name="ColumnsHost">
+          <ItemsControl x:Name="ColumnsHost" Focusable="False">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <StackPanel Orientation="Horizontal"/>
@@ -132,12 +233,17 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate>
                 <Border Width="230" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource FinderBorderBrush}">
-                  <ListBox Tag="{Binding}" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected, Mode=TwoWay}"
+                  <!-- Výber NIE je viazaný (žiadne TwoWay): riadi ho MainWindow podľa ColumnNavigatora -->
+                  <ListBox Tag="{Binding}" ItemsSource="{Binding Items}"
                            BorderThickness="0" Background="Transparent" Padding="0,6"
+                           Foreground="{DynamicResource FinderTextBrush}"
                            ItemContainerStyle="{StaticResource ColumnItemStyle}"
                            ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                            VirtualizingPanel.IsVirtualizing="True"
+                           VirtualizingPanel.VirtualizationMode="Recycling"
+                           Loaded="OnColumnListLoaded"
                            SelectionChanged="OnColumnSelectionChanged"
+                           GotKeyboardFocus="OnColumnGotFocus"
                            PreviewKeyDown="OnColumnKeyDown"
                            MouseDoubleClick="OnItemDoubleClick"/>
                 </Border>
@@ -147,48 +253,55 @@
         </ScrollViewer>
       </Border>
 
+      <!-- ============ Náhľadový panel ============ -->
       <Border Grid.Column="2" Background="{DynamicResource FinderContentBrush}" BorderThickness="1,1,0,0"
               BorderBrush="{DynamicResource FinderBorderBrush}">
-        <StackPanel x:Name="PreviewContent" Margin="22,22" Visibility="Collapsed">
-          <Border Height="170" CornerRadius="8" Background="{DynamicResource FinderSidebarBrush}"
-                  BorderThickness="1" BorderBrush="{DynamicResource FinderBorderBrush}">
-            <TextBlock x:Name="PreviewGlyph" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="64"
-                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                       Foreground="{DynamicResource FinderAccentBrush}"/>
-          </Border>
-          <TextBlock x:Name="PreviewName" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,16,0,2"/>
-          <TextBlock x:Name="PreviewKind" Foreground="{DynamicResource FinderTextSecondaryBrush}" Margin="0,0,0,12"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel x:Name="PreviewContent" Margin="20,20,20,16" Visibility="Collapsed">
+            <Border Height="200" CornerRadius="8" Background="{DynamicResource FinderPreviewBackgroundBrush}"
+                    BorderThickness="1" BorderBrush="{DynamicResource FinderBorderBrush}" ClipToBounds="True">
+              <Grid>
+                <Path x:Name="PreviewFolderIcon" Width="96" Height="84" Stretch="Uniform" Visibility="Collapsed"
+                      Data="{StaticResource FolderGeometry}" Fill="{DynamicResource FinderFolderBrush}"/>
+                <Path x:Name="PreviewFileIcon" Width="64" Height="80" Stretch="Uniform" Visibility="Collapsed"
+                      Data="{StaticResource FileGeometry}" Fill="{DynamicResource FinderContentBrush}"
+                      Stroke="{DynamicResource FinderTextSecondaryBrush}" StrokeThickness="1"/>
+                <Image x:Name="PreviewImage" Margin="14" Stretch="Uniform" StretchDirection="DownOnly"
+                       RenderOptions.BitmapScalingMode="HighQuality" Visibility="Collapsed"/>
+                <TextBlock x:Name="PreviewText" Margin="14,12" FontFamily="Cascadia Mono, Consolas" FontSize="11"
+                           TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Visibility="Collapsed"
+                           Foreground="{DynamicResource FinderTextBrush}"/>
+              </Grid>
+            </Border>
 
-          <Grid Margin="0,6">
-            <TextBlock Text="Veľkosť" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
-            <TextBlock x:Name="PreviewSize" HorizontalAlignment="Right"/>
-          </Grid>
-          <Grid Margin="0,6">
-            <TextBlock Text="Zmenené" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
-            <TextBlock x:Name="PreviewModified" HorizontalAlignment="Right"/>
-          </Grid>
-          <Grid x:Name="PreviewCloudRow" Margin="0,6">
-            <TextBlock Text="OneDrive" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
-            <TextBlock x:Name="PreviewCloud" HorizontalAlignment="Right"/>
-          </Grid>
-          <TextBlock Text="Cesta" Foreground="{DynamicResource FinderTextSecondaryBrush}" Margin="0,12,0,2"/>
-          <TextBlock x:Name="PreviewPath" TextWrapping="Wrap" FontSize="12"/>
-          <Button x:Name="OpenButton" Content="Otvoriť" Margin="0,16,0,0" Padding="14,6" HorizontalAlignment="Left"
-                  Click="OnOpenClick"/>
-        </StackPanel>
+            <TextBlock x:Name="PreviewName" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,18,0,2"/>
+            <TextBlock x:Name="PreviewKind" Foreground="{DynamicResource FinderTextSecondaryBrush}" Margin="0,0,0,10"
+                       TextWrapping="Wrap"/>
+
+            <StackPanel x:Name="PreviewRows"/>
+
+            <WrapPanel Margin="0,16,0,0">
+              <Button x:Name="OpenButton" Style="{StaticResource AccentButton}" Content="Otvoriť" Margin="0,0,8,8"
+                      Click="OnOpenClick"/>
+              <Button Style="{StaticResource OutlineButton}" Content="Quick Look · Medzerník" Margin="0,0,0,8"
+                      ToolTip="Quick Look (pripravuje sa)"/>
+            </WrapPanel>
+          </StackPanel>
+        </ScrollViewer>
       </Border>
     </Grid>
 
     <!-- ============ Dolná cestná lišta ============ -->
-    <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource FinderBorderBrush}"
+    <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource FinderBorderBrush}"
             Background="{DynamicResource FinderToolbarBrush}">
-      <DockPanel Margin="10,0" LastChildFill="True">
-        <TextBlock x:Name="StatusText" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="12"
+      <DockPanel Margin="8,0,14,0" LastChildFill="True">
+        <TextBlock x:Name="StatusText" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="12" Margin="12,0,0,0"
                    Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
-        <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+        <ScrollViewer x:Name="PathBarScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
           <StackPanel x:Name="PathBar" Orientation="Horizontal" VerticalAlignment="Center"/>
         </ScrollViewer>
       </DockPanel>
     </Border>
   </Grid>
+  </Border>
 </Window>

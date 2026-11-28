@@ -17,4 +17,5 @@ public sealed record FileSystemItem(
     long Size,
     DateTimeOffset Modified,
     bool IsHidden = false,
-    CloudState Cloud = CloudState.None);
+    CloudState Cloud = CloudState.None,
+    DateTimeOffset? Created = null);

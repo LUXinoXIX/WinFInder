@@ -5,6 +5,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write   # zverejnenie screenshotov do vetvy screenshots/<vetva>
+
 jobs:
   build:
     runs-on: windows-latest
@@ -34,3 +37,20 @@ jobs:
           name: screenshots
           path: artifacts/screenshots/*.png
           if-no-files-found: ignore
+
+      # Screenshoty aj ako samostatná vetva screenshots/<vetva> (jeden commit, prepisuje sa).
+      # Dajú sa pozrieť priamo na GitHube bez sťahovania artifactu a Claude Code ich vie stiahnuť cez git.
+      - name: Publish screenshots to branch
+        if: always() && github.event_name == 'push' && hashFiles('artifacts/screenshots/*.png') != ''
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $branch = "screenshots/${{ github.ref_name }}"
+          Copy-Item design/png -Destination artifacts/screenshots/design -Recurse
+          Set-Location artifacts/screenshots
+          git init -q -b main
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Screenshots for ${{ github.sha }} (${{ github.ref_name }})"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "HEAD:refs/heads/$branch"

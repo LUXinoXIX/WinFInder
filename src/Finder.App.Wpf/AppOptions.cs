@@ -2,15 +2,19 @@ namespace FinderApp;
 
 /// <summary>
 /// Parametre príkazového riadka (hlavne pre CI a automatické screenshoty):
-///   --open &lt;priečinok&gt;   --select &lt;názov položky v poslednom stĺpci&gt;
-///   --theme light|dark   --screenshot &lt;súbor.png&gt; (uloží okno do PNG a skončí)
+///   --open &lt;priečinok&gt;     otvorí priečinok, ten je prvý stĺpec
+///   --select &lt;cesta&gt;       vyberie položku; relatívna cesta vo vnútri otvoreného priečinka,
+///                         napr. "Projekty\Finder pre Windows\logo.png" (otvorí stĺpce po ceste)
+///   --theme light|dark   --no-address (vypne adresný riadok)
+///   --screenshot &lt;súbor.png&gt; (uloží okno do PNG a skončí)
 /// </summary>
 public sealed class AppOptions
 {
     public string? StartPath { get; init; }
-    public string? SelectName { get; init; }
+    public string? SelectPath { get; init; }
     public string? ScreenshotPath { get; init; }
     public string? Theme { get; init; }
+    public bool NoAddressBar { get; init; }
 
     public static AppOptions Parse(string[] args)
     {
@@ -24,9 +28,10 @@ public sealed class AppOptions
         return new AppOptions
         {
             StartPath = Get("--open"),
-            SelectName = Get("--select"),
+            SelectPath = Get("--select"),
             ScreenshotPath = Get("--screenshot"),
             Theme = Get("--theme")?.ToLowerInvariant(),
+            NoAddressBar = args.Any(a => a.Equals("--no-address", StringComparison.OrdinalIgnoreCase)),
         };
     }
 }

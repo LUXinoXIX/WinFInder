@@ -8,74 +8,214 @@ public class ColumnNavigatorTests
         .Add(@"C:\Users", true)
         .Add(@"C:\Users\luky", true)
         .Add(@"C:\Users\luky\a.txt")
+        .Add(@"C:\Users\luky\.hidden", hidden: true)
         .Add(@"C:\Users\luky\Docs", true)
-        .Add(@"C:\Users\luky\Docs\b.txt");
+        .Add(@"C:\Users\luky\Docs\b.txt")
+        .Add(@"C:\Users\luky\Docs\Projekty", true)
+        .Add(@"C:\Users\luky\Docs\Projekty\c.txt")
+        .Add(@"C:\Users\luky\Music", true);
 
     [Fact]
-    public async Task Open_builds_a_column_per_segment_with_selected_ancestors()
+    public async Task Open_without_root_shows_the_opened_place_as_the_first_column()
     {
         var nav = new ColumnNavigator(Tree());
-        await nav.OpenAsync(@"C:\Users\luky");
+        await nav.OpenAsync(@"C:\Users\luky\Docs");
+
+        Assert.Single(nav.Columns);
+        Assert.Equal(@"C:\Users\luky\Docs", nav.RootPath);
+        Assert.Equal(@"C:\Users\luky\Docs", nav.CurrentPath);
+        Assert.Null(nav.Columns[0].Selected);
+        Assert.Null(nav.PreviewItem);
+    }
+
+    [Fact]
+    public async Task Open_with_root_builds_columns_from_the_root_with_selected_ancestors()
+    {
+        var nav = new ColumnNavigator(Tree());
+        await nav.OpenAsync(@"C:\Users\luky\Docs\Projekty", root: @"C:\Users\luky");
+
+        Assert.Equal(3, nav.Columns.Count);
+        Assert.Equal(@"C:\Users\luky", nav.RootPath);
+        Assert.Equal("Docs", nav.Columns[0].Selected?.Name);
+        Assert.Equal("Projekty", nav.Columns[1].Selected?.Name);
+        Assert.Null(nav.Columns[2].Selected);
+    }
+
+    [Fact]
+    public async Task Open_with_drive_root_builds_a_column_per_segment()
+    {
+        var nav = new ColumnNavigator(Tree());
+        await nav.OpenAsync(@"C:\Users\luky", root: @"C:\");
 
         Assert.Equal(3, nav.Columns.Count);
         Assert.Equal("Users", nav.Columns[0].Selected?.Name);
         Assert.Equal("luky", nav.Columns[1].Selected?.Name);
-        Assert.Null(nav.Columns[2].Selected);
-        Assert.Equal(@"C:\Users\luky", nav.CurrentPath);
     }
 
     [Fact]
-    public async Task Items_are_sorted_folders_first()
+    public async Task Root_that_is_not_an_ancestor_is_ignored()
+    {
+        var nav = new ColumnNavigator(Tree());
+        await nav.OpenAsync(@"C:\Users\luky\Docs", root: @"C:\Users\luky\Music");
+
+        Assert.Single(nav.Columns);
+        Assert.Equal(@"C:\Users\luky\Docs", nav.RootPath);
+    }
+
+    [Fact]
+    public async Task Items_are_sorted_folders_first_and_hidden_items_are_skipped()
     {
         var nav = new ColumnNavigator(Tree());
         await nav.OpenAsync(@"C:\Users\luky");
 
-        Assert.Equal(new[] { "Docs", "a.txt" }, nav.Columns[2].Items.Select(i => i.Name));
+        Assert.Equal(new[] { "Docs", "Music", "a.txt" }, nav.Columns[0].Items.Select(i => i.Name));
+
+        nav.IncludeHidden = true;
+        await nav.RefreshAsync();
+        Assert.Contains(nav.Columns[0].Items, i => i.Name == ".hidden");
     }
 
     [Fact]
-    public async Task Selecting_a_folder_appends_a_column()
+    public async Task Selecting_a_folder_appends_a_column_and_keeps_the_root()
     {
         var nav = new ColumnNavigator(Tree());
         await nav.OpenAsync(@"C:\Users\luky");
-        var docs = nav.Columns[2].Items.Single(i => i.Name == "Docs");
+        var docs = nav.Columns[0].Items.Single(i => i.Name == "Docs");
 
-        await nav.SelectAsync(2, docs);
+        await nav.SelectAsync(0, docs);
 
-        Assert.Equal(4, nav.Columns.Count);
+        Assert.Equal(2, nav.Columns.Count);
+        Assert.Equal(@"C:\Users\luky", nav.RootPath);
         Assert.Equal(@"C:\Users\luky\Docs", nav.CurrentPath);
         Assert.Equal(docs, nav.PreviewItem);
     }
 
     [Fact]
-    public async Task Selecting_a_file_in_an_earlier_column_truncates_later_columns()
+    public async Task Selecting_a_file_does_not_add_a_column()
     {
         var nav = new ColumnNavigator(Tree());
         await nav.OpenAsync(@"C:\Users\luky");
-        await nav.SelectAsync(2, nav.Columns[2].Items.Single(i => i.Name == "Docs"));
-        var file = nav.Columns[2].Items.Single(i => i.Name == "a.txt");
+        var file = nav.Columns[0].Items.Single(i => i.Name == "a.txt");
 
-        await nav.SelectAsync(2, file);
+        await nav.SelectAsync(0, file);
 
-        Assert.Equal(3, nav.Columns.Count);
+        Assert.Single(nav.Columns);
         Assert.Equal(file, nav.PreviewItem);
-        Assert.Equal(@"C:\Users\luky", nav.CurrentPath);
     }
 
     [Fact]
-    public async Task Back_forward_and_up_navigate_between_folders()
+    public async Task Selecting_another_item_in_an_earlier_column_truncates_later_columns()
     {
         var nav = new ColumnNavigator(Tree());
         await nav.OpenAsync(@"C:\Users\luky");
+        await nav.SelectAsync(0, nav.Columns[0].Items.Single(i => i.Name == "Docs"));
+        await nav.SelectAsync(1, nav.Columns[1].Items.Single(i => i.Name == "Projekty"));
+        Assert.Equal(3, nav.Columns.Count);
+
+        var music = nav.Columns[0].Items.Single(i => i.Name == "Music");
+        await nav.SelectAsync(0, music);
+
+        Assert.Equal(2, nav.Columns.Count);
+        Assert.Equal(@"C:\Users\luky\Music", nav.CurrentPath);
+    }
+
+    [Fact]
+    public async Task Reselecting_the_selected_folder_keeps_its_column_and_clears_deeper_selection()
+    {
+        var nav = new ColumnNavigator(Tree());
+        await nav.OpenAsync(@"C:\Users\luky");
+        var docs = nav.Columns[0].Items.Single(i => i.Name == "Docs");
+        await nav.SelectAsync(0, docs);
+        await nav.SelectAsync(1, nav.Columns[1].Items.Single(i => i.Name == "Projekty"));
+        var docsColumn = nav.Columns[1];
+
+        await nav.SelectAsync(0, docs);
+
+        Assert.Equal(2, nav.Columns.Count);
+        Assert.Same(docsColumn, nav.Columns[1]);
+        Assert.Null(nav.Columns[1].Selected);
+        Assert.Equal(docs, nav.PreviewItem);
+    }
+
+    [Fact]
+    public async Task A_newer_selection_wins_over_a_slower_older_one()
+    {
+        var tree = Tree();
+        var nav = new ColumnNavigator(tree);
+        await nav.OpenAsync(@"C:\Users\luky");
+        var docs = nav.Columns[0].Items.Single(i => i.Name == "Docs");
+        var music = nav.Columns[0].Items.Single(i => i.Name == "Music");
+
+        tree.Hold(@"C:\Users\luky\Docs");
+        var slow = nav.SelectAsync(0, docs);
+        await nav.SelectAsync(0, music);
+        tree.Release(@"C:\Users\luky\Docs");
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => slow);
+        Assert.Equal(2, nav.Columns.Count);
+        Assert.Equal(music, nav.Columns[0].Selected);
+        Assert.Equal(@"C:\Users\luky\Music", nav.CurrentPath);
+    }
+
+    [Fact]
+    public async Task A_selection_after_a_slow_open_cancels_the_open()
+    {
+        var tree = Tree();
+        var nav = new ColumnNavigator(tree);
+        await nav.OpenAsync(@"C:\Users\luky");
+
+        tree.Hold(@"C:\Users");
+        var slowOpen = nav.OpenAsync(@"C:\Users");
+        await nav.SelectAsync(0, nav.Columns[0].Items.Single(i => i.Name == "a.txt"));
+        tree.Release(@"C:\Users");
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => slowOpen);
+        Assert.Equal(@"C:\Users\luky", nav.RootPath);
+        Assert.Equal("a.txt", nav.PreviewItem?.Name);
+    }
+
+    [Fact]
+    public async Task Back_and_forward_restore_the_root()
+    {
+        var nav = new ColumnNavigator(Tree());
+        await nav.OpenAsync(@"C:\Users\luky");
+        await nav.SelectAsync(0, nav.Columns[0].Items.Single(i => i.Name == "Docs"));
         await nav.OpenAsync(@"C:\Users");
 
         Assert.True(nav.CanGoBack);
         await nav.GoBackAsync();
-        Assert.Equal(@"C:\Users\luky", nav.CurrentPath);
+        Assert.Equal(@"C:\Users\luky\Docs", nav.CurrentPath);
+        Assert.Equal(@"C:\Users\luky", nav.RootPath);
+        Assert.Equal(2, nav.Columns.Count);
 
         Assert.True(nav.CanGoForward);
         await nav.GoForwardAsync();
         Assert.Equal(@"C:\Users", nav.CurrentPath);
+        Assert.Equal(@"C:\Users", nav.RootPath);
+    }
+
+    [Fact]
+    public async Task Up_inside_the_root_drops_the_last_column()
+    {
+        var nav = new ColumnNavigator(Tree());
+        await nav.OpenAsync(@"C:\Users\luky\Docs\Projekty", root: @"C:\Users\luky");
+
+        await nav.GoUpAsync();
+
+        Assert.Equal(@"C:\Users\luky", nav.RootPath);
+        Assert.Equal(@"C:\Users\luky\Docs", nav.CurrentPath);
+        Assert.Equal(2, nav.Columns.Count);
+    }
+
+    [Fact]
+    public async Task Up_at_the_root_moves_the_root_one_level_up()
+    {
+        var nav = new ColumnNavigator(Tree());
+        await nav.OpenAsync(@"C:\Users\luky");
+
+        await nav.GoUpAsync();
+        Assert.Equal(@"C:\Users", nav.RootPath);
+        Assert.Single(nav.Columns);
 
         await nav.GoUpAsync();
         Assert.Equal(@"C:\", nav.CurrentPath);
@@ -91,6 +231,6 @@ public class ColumnNavigatorTests
         await Assert.ThrowsAsync<DirectoryNotFoundException>(() => nav.OpenAsync(@"C:\Users\neexistuje"));
 
         Assert.Equal(@"C:\Users\luky", nav.CurrentPath);
-        Assert.Equal(3, nav.Columns.Count);
+        Assert.Single(nav.Columns);
     }
 }
