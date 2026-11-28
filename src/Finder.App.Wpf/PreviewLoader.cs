@@ -32,6 +32,9 @@ public static class PreviewLoader
         ".reg", ".inf", ".toml", ".gitignore", ".props", ".targets", ".sln",
     };
 
+    /// <summary>Webové stránky: Quick Look ich vykreslí (preview handler), panel náhľadu ukáže začiatok kódu.</summary>
+    public static readonly HashSet<string> WebExtensions = new(StringComparer.OrdinalIgnoreCase) { ".html", ".htm", ".mht", ".mhtml", ".xhtml", ".svg" };
+
     private const long MaxImageBytes = 64L * 1024 * 1024;
 
     /// <param name="maxPixels">Najväčší rozmer dekódovaného obrázka (panel ~480, Quick Look ~1600).</param>
