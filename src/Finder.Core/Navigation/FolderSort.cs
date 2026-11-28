@@ -18,23 +18,24 @@ public sealed record SortChoice(SortField Field, bool Descending)
 
 /// <summary>
 /// Radenie podľa priečinka (ako vo Finderi, kde si každý priečinok pamätá zobrazenie):
-/// Stiahnuté predvolene od najnovších, ostatné podľa abecedy; ručná zmena sa zapamätá pre daný priečinok.
+/// Stiahnuté a Nedávne predvolene od najnovších, ostatné podľa abecedy; ručná zmena sa zapamätá pre daný priečinok.
 /// </summary>
 public static class FolderSort
 {
-    public static SortChoice Default(string? folder, string? downloads) =>
-        folder is not null && downloads is not null && NavigationHistory.Same(folder, downloads) ? SortChoice.NewestFirst : SortChoice.ByName;
+    /// <param name="newestFirst">Priečinky, ktoré sa predvolene radia od najnovších (Stiahnuté, Nedávne).</param>
+    public static SortChoice Default(string? folder, IEnumerable<string?> newestFirst) =>
+        folder is not null && newestFirst.Any(f => f is not null && NavigationHistory.Same(folder, f)) ? SortChoice.NewestFirst : SortChoice.ByName;
 
-    public static SortChoice For(string? folder, IReadOnlyDictionary<string, string> saved, string? downloads)
+    public static SortChoice For(string? folder, IReadOnlyDictionary<string, string> saved, IEnumerable<string?> newestFirst)
     {
         if (folder is not null && saved.TryGetValue(Key(folder), out var text) && SortChoice.Parse(text) is { } choice) return choice;
-        return Default(folder, downloads);
+        return Default(folder, newestFirst);
     }
 
     /// <summary>Zapamätá voľbu; ak sa rovná predvolenej, záznam sa zmaže (nastavenia ostanú malé).</summary>
-    public static void Remember(IDictionary<string, string> saved, string folder, SortChoice choice, string? downloads)
+    public static void Remember(IDictionary<string, string> saved, string folder, SortChoice choice, IEnumerable<string?> newestFirst)
     {
-        if (choice == Default(folder, downloads)) saved.Remove(Key(folder));
+        if (choice == Default(folder, newestFirst)) saved.Remove(Key(folder));
         else saved[Key(folder)] = choice.Serialize();
     }
 
