@@ -60,6 +60,15 @@ public partial class MainWindow : Window
     private async Task OnLoadedAsync()
     {
         var options = App.Options;
+        if (options.ScreenshotPath is not null)
+        {
+            // CI beží na malej obrazovke (1024 × 768) a okno by sa zmenšilo. Obsah má preto pevný
+            // rozmer dizajnu (1200 × 760); RenderTargetBitmap vykreslí celý prvok, aj keď presahuje okno.
+            RootBorder.Width = 1200;
+            RootBorder.Height = 760;
+            RootBorder.HorizontalAlignment = HorizontalAlignment.Left;
+            RootBorder.VerticalAlignment = VerticalAlignment.Top;
+        }
         if (options.NoAddressBar)
         {
             AddressToggle.IsChecked = false;
@@ -729,20 +738,14 @@ public partial class MainWindow : Window
         try
         {
             await Task.Delay(3000);   // počkať na rozloženie, náhľad a miniatúry
-            if (Content is not FrameworkElement root) return;
-
-            // CI beží na malej obrazovke (1024 × 768), okno by sa zmenšilo. Obsah sa preto rozloží
-            // presne na rozmer dizajnu (1200 × 760) bez ohľadu na veľkosť obrazovky.
-            var size = new Size(1200, 760);
-            root.Measure(size);
-            root.Arrange(new Rect(size));
-            root.UpdateLayout();
+            // Vnútorný Grid (nie okno): má celý rozmer 1200 × 760, okno by ho orezalo.
+            var root = RootGrid;
+            var size = new Size(RootBorder.Width, RootBorder.Height);
+            UpdateLayout();
             ColumnsScroll.ScrollToRightEnd();
             PathBarScroll.ScrollToRightEnd();
-            await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded);
-            root.Measure(size);
-            root.Arrange(new Rect(size));
-            root.UpdateLayout();
+            await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+            UpdateLayout();
 
             const double scale = 2.0;
             var width = (int)Math.Ceiling(size.Width * scale);
