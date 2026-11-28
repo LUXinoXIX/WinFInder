@@ -363,3 +363,4 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - Obnoviť (tlačidlo, F5, menu): otočí ikonu, obnoví aj hľadanie a disky v paneli.
 - Vyprázdniť kôš: modré (AccentButton).
 - Neoverené na Windows: Sieť (rýchlosť, ďalšie zariadenia). Položky Siete bez cesty (routery, médiá „::{…}") sa stále nezobrazujú.
+- **Quick Look (28. 11. večer):** okno sa v Parallels vykreslilo čierne → softvérové vykresľovanie pre okno Quick Look. PDF, Word, Excel, video… cez preview handler Windows (`Finder.Shell/PreviewHandlers.cs`, mimo procesu cez `CLSCTX_LOCAL_SERVER`, vlákno `ShellThread.Preview`; v UI `PreviewHandlerHost` = HwndHost). Obrázky a text ostávajú vlastným kódom, súbory „len online" handler nedostanú. `--quicklook` + screenshoty 27/28 (screenshot z obrazovky, lebo handler kreslí do cudzieho okna). Word/Excel treba overiť s nainštalovaným Office.

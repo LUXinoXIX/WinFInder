@@ -117,6 +117,7 @@ public partial class MainWindow : Window
         }
 
         if (options.About) AboutDialog.Show(RootGrid);
+        if (options.QuickLook) ToggleQuickLook();
         if (options.ScreenshotPath is { } screenshot) await SaveScreenshotAsync(screenshot);
     }
 
@@ -1020,6 +1021,15 @@ public partial class MainWindow : Window
         try
         {
             await Task.Delay(3000);   // počkať na rozloženie, náhľad a miniatúry
+            if (_quickLook is not null)
+            {
+                _quickLook.Left = 0;   // celé okno na (malej) obrazovke CI
+                _quickLook.Top = 0;
+                _quickLook.Topmost = true;
+                await Task.Delay(4000);   // preview handler (prevhost.exe) sa spúšťa dlhšie
+                SaveScreenRegion(_quickLook, path);
+                return;
+            }
             // Vnútorný Grid (nie okno): má celý rozmer 1200 × 760, okno by ho orezalo.
             var root = RootGrid;
             var size = new Size(RootBorder.Width, RootBorder.Height);
@@ -1048,6 +1058,58 @@ public partial class MainWindow : Window
             Application.Current.Shutdown();
         }
     }
+
+    /// <summary>
+    /// Screenshot okna priamo z obrazovky: preview handler kreslí do natívneho okna iného procesu,
+    /// ktoré RenderTargetBitmap nevidí.
+    /// </summary>
+    private static void SaveScreenRegion(Window window, string path)
+    {
+        window.Topmost = true;
+        window.UpdateLayout();
+        var hwnd = new WindowInteropHelper(window).Handle;
+        GetWindowRect(hwnd, out var rect);
+        var width = rect.Right - rect.Left;
+        var height = rect.Bottom - rect.Top;
+        var screen = GetDC(IntPtr.Zero);
+        var memory = CreateCompatibleDC(screen);
+        var bitmap = CreateCompatibleBitmap(screen, width, height);
+        var old = SelectObject(memory, bitmap);
+        try
+        {
+            BitBlt(memory, 0, 0, width, height, screen, rect.Left, rect.Top, 0x00CC0020 /* SRCCOPY */);
+            SelectObject(memory, old);
+            var source = Imaging.CreateBitmapSourceFromHBitmap(bitmap, IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(source));
+            var full = Path.GetFullPath(path);
+            Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+            using var stream = File.Create(full);
+            encoder.Save(stream);
+        }
+        finally
+        {
+            DeleteObject(bitmap);
+            DeleteDC(memory);
+            ReleaseDC(IntPtr.Zero, screen);
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ScreenRect
+    {
+        public int Left, Top, Right, Bottom;
+    }
+
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out ScreenRect rect);
+    [DllImport("user32.dll")] private static extern IntPtr GetDC(IntPtr hwnd);
+    [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr hwnd, IntPtr dc);
+    [DllImport("gdi32.dll")] private static extern IntPtr CreateCompatibleDC(IntPtr dc);
+    [DllImport("gdi32.dll")] private static extern IntPtr CreateCompatibleBitmap(IntPtr dc, int width, int height);
+    [DllImport("gdi32.dll")] private static extern IntPtr SelectObject(IntPtr dc, IntPtr obj);
+    [DllImport("gdi32.dll")] private static extern bool BitBlt(IntPtr dest, int x, int y, int width, int height, IntPtr src, int sx, int sy, int rop);
+    [DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr obj);
+    [DllImport("gdi32.dll")] private static extern bool DeleteDC(IntPtr dc);
 
     // ---------------------------------------------------------------- vzhľad okna (DWM)
 
