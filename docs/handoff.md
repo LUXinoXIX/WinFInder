@@ -324,7 +324,7 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - Zobrazenie Ikony: `VirtualizingWrapPanel` (vytvára len viditeľné položky; predtým pri veľkých priečinkoch zamŕzalo),
   miniatúry len zo Shellu (LIFO fronta, zrušenie pri odscrollovaní), ikony cez `IShellItemImageFactory` (ako Prieskumník,
   podľa priradeného programu, v správnej veľkosti a DPI).
-- „O aplikácii" (ikonka vpravo dole): LUKY.EU & Claude & Gemini.
+- „O aplikácii" (ikonka vpravo dole): viaimagia.com & Claude & Gemini (pôvodne LUKY.EU).
 
 ### 8.4 Disky v bočnom paneli (28. 11. 2026)
 - Skupiny ako vo Finderi: **Tento počítač** (interné disky), **Sieť** (namapované jednotky + UNC shary známych priečinkov, napr. `\\Mac\Home`; klik na „Sieť" otvorí sieťové okolie v Prieskumníkovi), **Vysúvateľné médiá** (USB, CD/DVD, karty, externé SSD; len keď je niečo pripojené).

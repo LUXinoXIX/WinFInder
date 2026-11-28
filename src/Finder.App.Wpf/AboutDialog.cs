@@ -60,7 +60,7 @@ internal static class AboutDialog
         panel.Children.Add(header);
 
         panel.Children.Add(Text("Autori", 11, FontWeights.SemiBold, secondary: true, top: 18, center: false));
-        panel.Children.Add(Text("LUKY.EU & Claude & Gemini", 14, FontWeights.Normal, center: false));
+        panel.Children.Add(Text("viaimagia.com & Claude & Gemini", 14, FontWeights.Normal, center: false));
 
         var divider = new Border { Height = 1, Margin = new Thickness(0, 16, 0, 14) };
         divider.SetResourceReference(Border.BackgroundProperty, "FinderBorderBrush");
