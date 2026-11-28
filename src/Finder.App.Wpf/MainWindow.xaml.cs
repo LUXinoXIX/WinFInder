@@ -78,7 +78,14 @@ public partial class MainWindow : Window
         InitSearch();
         InitRename();
 
-        SourceInitialized += (_, _) => ApplyWindowTheme();
+        SourceInitialized += (_, _) =>
+        {
+            ApplyWindowTheme();
+            // Ďalšie okno (Ctrl+N, vytrhnutá karta): v Parallels sa druhé okno s WindowChrome vykreslilo len po kúskoch
+            // (rovnako ako Quick Look). Softvérové vykresľovanie to rieši; prvé okno ostáva na GPU.
+            if (_windowRequest is not null && PresentationSource.FromVisual(this) is System.Windows.Interop.HwndSource source)
+                source.CompositionTarget.RenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
+        };
         StateChanged += (_, _) => OnWindowStateChanged();
         // Disky sa pri aktivovaní okna len skontrolujú; panel sa prestavia iba keď sa zmenia
         // (prestavanie pri každom aktivovaní zahodilo prvý klik do ľavého panela).

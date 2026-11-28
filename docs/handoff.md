@@ -440,3 +440,4 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - Pri otvorení priečinka (raz za reláciu) sa štítky z prúdov načítajú (`TagStore.Import` + testy): položka presunutá mimo aplikácie si štítok zachová. `tags.json` má prednosť.
 - **Obmedzenie:** len lokálne NTFS disky mimo OneDrive. Na sieti (aj `\\Mac\Home` v Parallels), FAT/exFAT a v OneDrive ostávajú štítky len v `tags.json` (OneDrive prúdy nesynchronizuje a zápis by mohol súbor stiahnuť).
 - Neoverené na Windows.
+- **Oprava (28. 11. večer):** nové okno (Ctrl+N) sa v Parallels vykreslilo len po kúskoch (biele, viditeľná len zvýraznená položka panela). Ďalšie okná (`_windowRequest != null`) používajú softvérové vykresľovanie ako Quick Look. Neoverené v Parallels.
