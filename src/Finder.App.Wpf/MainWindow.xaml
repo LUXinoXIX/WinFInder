@@ -130,7 +130,7 @@
     <!-- ============ Titulný riadok s kartami ============ -->
     <Border Grid.Row="0" Background="{DynamicResource FinderTabBarBrush}" ContextMenuOpening="OnTabBarContextMenuOpening">
       <Border.ContextMenu><ContextMenu/></Border.ContextMenu>
-      <DockPanel LastChildFill="False">
+      <DockPanel LastChildFill="True">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
           <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" ToolTip="Minimalizovať"
                   WindowChrome.IsHitTestVisibleInChrome="True" Click="OnMinimizeClick"/>
@@ -139,10 +139,13 @@
           <Button Style="{StaticResource CaptionCloseButton}" Content="&#xE8BB;" ToolTip="Zavrieť"
                   WindowChrome.IsHitTestVisibleInChrome="True" Click="OnCloseClick"/>
         </StackPanel>
+        <!-- Voľné miesto pred tlačidlami okna: za neho sa dá okno chytiť a posunúť aj pri veľa kartách -->
+        <Border DockPanel.Dock="Right" Width="72" Background="Transparent" ToolTip="{x:Null}"/>
 
         <Image DockPanel.Dock="Left" Source="/Assets/AppIcon.png" Width="18" Height="18" Margin="12,0,4,0"
                VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" ToolTip="Finder pre Windows"/>
-        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="6,0,0,0">
+        <StackPanel x:Name="TabArea" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="6,0,0,0" ClipToBounds="True"
+                    HorizontalAlignment="Left">
           <!-- Karty (Ctrl+T nová, Ctrl+W zavrieť, Ctrl+Tab ďalšia); tlačidlá kariet vytvára MainWindow.Tabs.cs -->
           <StackPanel x:Name="TabStrip" Orientation="Horizontal"/>
           <Button Style="{StaticResource FlatButton}" Height="30" MinWidth="30" Padding="0" Margin="6,0,0,2"
