@@ -98,6 +98,13 @@ public static class ShellThumbnails
         return RunStaAsync(() => Get(path, size, flags) ?? Get(path, size, Siigbf.IconOnly), cancellationToken);
     }
 
+    /// <summary>Len skutočná miniatúra (obsah súboru). Null, ak typ súboru miniatúru nemá – vtedy použiť ikonu.</summary>
+    public static Task<ShellBitmap?> GetThumbnailOnlyAsync(string path, int size, bool cacheOnly, CancellationToken cancellationToken = default)
+    {
+        var flags = Siigbf.ThumbnailOnly | Siigbf.BiggerSizeOk | (cacheOnly ? Siigbf.InCacheOnly : 0);
+        return RunStaAsync(() => Get(path, size, flags), cancellationToken);
+    }
+
     /// <summary>Len ikona súboru alebo priečinka (nikdy nečíta obsah súboru).</summary>
     public static Task<ShellBitmap?> GetIconAsync(string path, int size, CancellationToken cancellationToken = default) =>
         RunStaAsync(() => Get(path, size, Siigbf.IconOnly), cancellationToken);

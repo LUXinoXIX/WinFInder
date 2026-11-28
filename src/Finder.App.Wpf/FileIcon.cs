@@ -47,10 +47,15 @@ public sealed class FileIcon : Image
         if (Thumbnail)
         {
             if (Thumbnails.Count > 2000) Thumbnails.Clear();
-            var thumbTask = Thumbnails.GetOrAdd($"{item.FullPath}|{item.Modified.Ticks}", _ => LoadThumbnailAsync(item.FullPath, online));
+            var thumbTask = Thumbnails.GetOrAdd($"{item.FullPath}|{item.Modified.Ticks}", _ => LoadThumbnailAsync(item));
             var thumb = thumbTask.IsCompleted ? thumbTask.Result : await thumbTask;
-            if (ReferenceEquals(DataContext, item)) Source = thumb;
-            return;
+            if (!ReferenceEquals(DataContext, item)) return;
+            if (thumb is not null)
+            {
+                Source = thumb;
+                return;
+            }
+            // Typ bez miniatúry: systémová ikona (32 px), zväčšená.
         }
         var key = ShellIcons.CacheKey(item.FullPath, online);
         var task = Cache.GetOrAdd(key, _ => LoadIconAsync(item.FullPath, online));
@@ -58,14 +63,17 @@ public sealed class FileIcon : Image
         if (ReferenceEquals(DataContext, item)) Source = source;
     }
 
-    private static async Task<ImageSource?> LoadThumbnailAsync(string path, bool online)
+    private static async Task<ImageSource?> LoadThumbnailAsync(FileSystemItem item)
     {
         try
         {
-            var bitmap = await ShellThumbnails.GetThumbnailAsync(path, 128, cacheOnly: online);
+            // Obrázky priamo (rýchlejšie a funguje aj bez miniatúr Shellu), ostatné len skutočná miniatúra zo Shellu.
+            if (PreviewLoader.ImageExtensions.Contains(System.IO.Path.GetExtension(item.Name)) && item.Cloud != CloudState.OnlineOnly)
+                return (await PreviewLoader.LoadAsync(item, maxPixels: 160, maxTextChars: 1, CancellationToken.None))?.Image;
+            var bitmap = await ShellThumbnails.GetThumbnailOnlyAsync(item.FullPath, 128, cacheOnly: item.Cloud == CloudState.OnlineOnly);
             return bitmap is null ? null : PreviewLoader.ToBitmapSource(bitmap);
         }
-        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or ArgumentException)
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or ArgumentException or System.IO.IOException)
         {
             return null;
         }
