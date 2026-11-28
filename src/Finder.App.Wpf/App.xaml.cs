@@ -1,0 +1,48 @@
+using System.Windows;
+using Microsoft.Win32;
+
+namespace FinderApp;
+
+public partial class App : Application
+{
+    public static bool IsDark { get; private set; }
+    public static AppOptions Options { get; private set; } = new();
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        Options = AppOptions.Parse(e.Args);
+        SetTheme(Options.Theme switch
+        {
+            "dark" => true,
+            "light" => false,
+            _ => IsSystemDark(),
+        });
+        base.OnStartup(e);
+    }
+
+    /// <summary>Prepne farebnú tému výmenou slovníka so štetcami (DynamicResource ich okamžite prekreslí).</summary>
+    public static void SetTheme(bool dark)
+    {
+        IsDark = dark;
+        var dictionary = new ResourceDictionary
+        {
+            Source = new Uri(dark ? "Themes/Dark.xaml" : "Themes/Light.xaml", UriKind.Relative),
+        };
+        var merged = Current.Resources.MergedDictionaries;
+        merged.Clear();
+        merged.Add(dictionary);
+    }
+
+    private static bool IsSystemDark()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+            return key?.GetValue("AppsUseLightTheme") is int value && value == 0;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+}

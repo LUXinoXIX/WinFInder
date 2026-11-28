@@ -1,0 +1,17 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <SolidColorBrush x:Key="FinderToolbarBrush" Color="#202020"/>
+  <SolidColorBrush x:Key="FinderSidebarBrush" Color="#292929"/>
+  <SolidColorBrush x:Key="FinderContentBrush" Color="#1C1C1C"/>
+  <SolidColorBrush x:Key="FinderAccentBrush" Color="#60CDFF"/>
+  <SolidColorBrush x:Key="FinderSelectionActiveBrush" Color="#0C3B5E"/>
+  <SolidColorBrush x:Key="FinderSelectionInactiveBrush" Color="#17FFFFFF"/>
+  <SolidColorBrush x:Key="FinderTextBrush" Color="#F2F2F2"/>
+  <SolidColorBrush x:Key="FinderTextSecondaryBrush" Color="#A0A0A0"/>
+  <SolidColorBrush x:Key="FinderBorderBrush" Color="#1AFFFFFF"/>
+  <SolidColorBrush x:Key="FinderHoverBrush" Color="#0FFFFFFF"/>
+  <SolidColorBrush x:Key="FinderCloudBlueBrush" Color="#60CDFF"/>
+  <SolidColorBrush x:Key="FinderCloudGreenBrush" Color="#6CCB5F"/>
+  <SolidColorBrush x:Key="FinderFieldBrush" Color="#2D2D2D"/>
+  <SolidColorBrush x:Key="FinderFolderBrush" Color="#F7C948"/>
+</ResourceDictionary>
