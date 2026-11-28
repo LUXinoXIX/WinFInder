@@ -301,4 +301,33 @@ public partial class MainWindow
             offset += 24;
         }
     }
+
+    // ---------------------------------------------------------------- štítky pri súbore
+
+    /// <summary>Priečinky, ktorých štítky zo súborov sa už v tejto relácii načítali.</summary>
+    private static readonly HashSet<string> TagScannedFolders = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Načíta štítky uložené pri súboroch (prúd NTFS) v zobrazených priečinkoch, raz za reláciu: položka presunutá
+    /// mimo aplikácie si tak štítok zachová. Na pozadí, len lokálne NTFS mimo OneDrive.
+    /// </summary>
+    private void ImportFileTags()
+    {
+        if (App.Options.ScreenshotPath is not null) return;
+        foreach (var column in _nav.Columns)
+        {
+            if (column.Items.Count == 0 || column.Items.Count > 3000 || !TagScannedFolders.Add(column.Path)) continue;
+            var items = column.Items.Select(i => i.FullPath).ToList();
+            var folder = column.Path;
+            _ = Task.Run(() =>
+            {
+                if (!TagStreams.IsSupported(folder)) return new List<(string, IReadOnlyList<string>)>();
+                return items.Select(p => (p, TagStreams.Read(p))).Where(t => t.Item2.Count > 0).ToList();
+            }).ContinueWith(task =>
+            {
+                if (task.Status != TaskStatus.RanToCompletion) return;
+                foreach (var (path, names) in task.Result) App.Tags.Import(path, names);
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+    }
 }

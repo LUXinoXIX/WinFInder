@@ -72,6 +72,13 @@ public partial class App : Application
         Finder.Shell.VirtualFolderProvider.KnownUncPaths = () => Settings.Favorites?.ToArray() ?? Array.Empty<string>();
         foreach (var (path, tag) in Options.Tags) Tags.Toggle(System.IO.Path.GetFullPath(path, System.IO.Path.GetFullPath(Options.StartPath ?? ".")), tag);
         Tags.Changed += (_, _) => AppSettings.SaveTags(Tags);
+        // Štítky aj pri súbore (prúd NTFS), aby prežili presun mimo aplikácie. V režime screenshotu nie.
+        if (Options.ScreenshotPath is null)
+            Tags.ItemTagsChanged += (_, path) =>
+            {
+                var names = Tags.NamesOf(path);
+                _ = Task.Run(() => Finder.Shell.TagStreams.Write(path, names));
+            };
         SetTheme(Options.Theme switch
         {
             "dark" => true,

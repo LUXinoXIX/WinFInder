@@ -434,3 +434,9 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 ### 8.19 Okno Informácie (28. 11. 2026)
 - **Ctrl+I** (a „Informácie" v menu, aj pre viac položiek, najviac 10 okien): `InfoWindow` ako vo Finderi – ikona, názov, štítky, Všeobecné (druh, veľkosť – pri priečinku spočíta súbory a priečinky na pozadí –, umiestnenie s odkazom, dátumy, OneDrive, **Zamknuté** = atribút len na čítanie), Viac informácií (`ShellProperties`), Názov a prípona (Enter premenuje cez `IFileOperation`), Otvoriť v aplikácii (`ShellInfo.GetDefaultAppName`, Zmeniť…), Náhľad, Zdieľanie a povolenia → pôvodné Vlastnosti Windowsu. **Alt+Enter** ostáva pôvodné Vlastnosti.
 - Samostatné okno so softvérovým vykresľovaním (ako Quick Look, kvôli Parallels). Screenshot 37 (`--info`). Neoverené na Windows.
+
+### 8.20 Štítky uložené pri súbore (28. 11. 2026)
+- Okrem `tags.json` sa štítky zapisujú aj do alternatívneho prúdu NTFS `súbor:Finder.Tags` (`Finder.Shell/TagStreams.cs`), dátum zmeny súboru sa zachová. Prúd ide so súborom pri presune a premenovaní aj v Prieskumníkovi a pri kopírovaní na NTFS.
+- Pri otvorení priečinka (raz za reláciu) sa štítky z prúdov načítajú (`TagStore.Import` + testy): položka presunutá mimo aplikácie si štítok zachová. `tags.json` má prednosť.
+- **Obmedzenie:** len lokálne NTFS disky mimo OneDrive. Na sieti (aj `\\Mac\Home` v Parallels), FAT/exFAT a v OneDrive ostávajú štítky len v `tags.json` (OneDrive prúdy nesynchronizuje a zápis by mohol súbor stiahnuť).
+- Neoverené na Windows.
