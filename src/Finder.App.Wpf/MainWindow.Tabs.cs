@@ -26,6 +26,7 @@ public partial class MainWindow
     }
 
     private readonly TabList<TabState> _tabs = new();
+    private bool _tabStripHooked;
     private TabState _tab = null!;
 
     private TabState CreateTab()
@@ -113,8 +114,22 @@ public partial class MainWindow
         OnNavigatorChanged();
     }
 
+    /// <summary>Šírka karty: ako v prehliadači sa karty zužujú, aby sa zmestili (miesto pred tlačidlami okna ostane voľné).</summary>
+    private double TabWidth()
+    {
+        var host = (FrameworkElement?)TabArea.Parent;
+        var available = (host?.ActualWidth ?? 0) - 18 /* ikona */ - 22 - 48 /* tlačidlo + */ - 72 /* voľné miesto */ - 140 /* tlačidlá okna */;
+        if (available <= 0 || _tabs.Count == 0) return 240;
+        return Math.Clamp(available / _tabs.Count - 2, 72, 240);
+    }
+
     private void UpdateTabStrip()
     {
+        if (!_tabStripHooked && TabArea.Parent is FrameworkElement bar)
+        {
+            _tabStripHooked = true;
+            bar.SizeChanged += (_, _) => UpdateTabStrip();
+        }
         TabStrip.Children.Clear();
         for (var i = 0; i < _tabs.Count; i++) TabStrip.Children.Add(TabButton(_tabs.Tabs[i], i, i == _tabs.ActiveIndex));
     }
@@ -180,8 +195,7 @@ public partial class MainWindow
         var border = new Border
         {
             Height = 34,
-            MinWidth = 150,
-            MaxWidth = 240,
+            Width = TabWidth(),
             CornerRadius = new CornerRadius(8, 8, 0, 0),
             Margin = new Thickness(0, 0, 2, 0),
             Child = content,

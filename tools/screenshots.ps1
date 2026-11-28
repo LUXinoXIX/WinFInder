@@ -44,7 +44,7 @@ Shot '13-search-dark-tags' 'dark'  $logo "--search `"poznamky`" $tags"
 # Ukážky vzhľadu na schválenie (ľavý panel a karty)
 Shot '14-sidebar-blue'        'light' $logo '--sidebar blue --tabs 2 --tab-style accent'
 Shot '15-sidebar-blue-dark'   'dark'  $logo '--sidebar blue --tabs 2 --tab-style accent'
-Shot '16-tabs-dark-bar'       'light' $logo '--tabs 3 --tab-style dark'
+Shot '16-tabs-dark-bar'       'light' $logo '--tabs 8 --tab-style dark'
 Shot '17-tabs-both'           'light' $logo '--tabs 3 --tab-style both --sidebar gray-blue'
 
 # Zoradenie podľa dátumu: ukážkovým položkám sa nastavia rôzne dátumy (oddeľovače Dnes, Včera, …)
