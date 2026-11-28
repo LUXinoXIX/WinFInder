@@ -8,23 +8,24 @@ namespace FinderApp;
 /// <summary>Premenovanie (F2). Označí názov bez prípony, ako Prieskumník. TODO: premenovanie priamo v riadku.</summary>
 internal static class RenameDialog
 {
-    public static string? Ask(Window owner, string currentName, bool isDirectory)
+    public static string? Ask(Window owner, string currentName, bool isDirectory, string title = "Premenovať",
+        string label = "Nový názov:", string okText = "Premenovať")
     {
         var box = new TextBox { Text = currentName, Margin = new Thickness(0, 8, 0, 14), Padding = new Thickness(6, 4, 6, 4) };
-        var ok = new Button { Content = "Premenovať", IsDefault = true, MinWidth = 96, Margin = new Thickness(0, 0, 8, 0), Style = (Style)owner.FindResource("AccentButton") };
+        var ok = new Button { Content = okText, IsDefault = true, MinWidth = 96, Margin = new Thickness(0, 0, 8, 0), Style = (Style)owner.FindResource("AccentButton") };
         var cancel = new Button { Content = "Zrušiť", IsCancel = true, MinWidth = 80, Style = (Style)owner.FindResource("OutlineButton") };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         buttons.Children.Add(ok);
         buttons.Children.Add(cancel);
 
         var panel = new StackPanel { Margin = new Thickness(18) };
-        panel.Children.Add(new TextBlock { Text = "Nový názov:" });
+        panel.Children.Add(new TextBlock { Text = label });
         panel.Children.Add(box);
         panel.Children.Add(buttons);
 
         var dialog = new Window
         {
-            Title = "Premenovať",
+            Title = title,
             Owner = owner,
             Content = panel,
             Width = 380,
@@ -49,7 +50,7 @@ internal static class RenameDialog
         var name = box.Text.Trim();
         if (name.Length == 0 || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
         {
-            MessageBox.Show(owner, "Názov nesmie byť prázdny ani obsahovať znaky \\ / : * ? \" < > |", "Premenovať",
+            MessageBox.Show(owner, "Názov nesmie byť prázdny ani obsahovať znaky \\ / : * ? \" < > |", title,
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return null;
         }

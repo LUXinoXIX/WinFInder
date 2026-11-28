@@ -40,6 +40,7 @@ $tags = '--tag "Projekty\Finder pre Windows\logo.png=Červená" --tag "Projekty\
 Shot '11-tabs-tags-blue-sidebar' 'light' $logo "--tabs 3 --sidebar-accent $tags"
 Shot '12-search'           'light' $logo '--search "a"'
 Shot '13-search-dark-tags' 'dark'  $logo "--search `"poznamky`" $tags"
+Shot '33-search-contents'    'light' '' '--search "Ukážkový" --search-contents'
 
 # Ukážky vzhľadu na schválenie (ľavý panel a karty)
 Shot '14-sidebar-blue'        'light' $logo '--sidebar blue --tabs 2 --tab-style accent'
