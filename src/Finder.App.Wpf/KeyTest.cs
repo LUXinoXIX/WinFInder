@@ -1,0 +1,108 @@
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
+
+namespace FinderApp;
+
+/// <summary>
+/// Test skratiek v CI (--send-keys): pošle skutočné stlačenia klávesov cez SendInput, takže prejdú celou cestou
+/// Windows → WPF ako od používateľa, a zapíše, koľko je okien a kariet. Výsledok: &lt;screenshot&gt;.keys.txt.
+/// </summary>
+internal static class KeyTest
+{
+    public static async Task RunAsync(MainWindow window, string keys, string screenshot)
+    {
+        var log = new List<string>();
+        await Task.Delay(1500);
+        window.Activate();
+        SetForegroundWindow(new WindowInteropHelper(window).Handle);
+        await Task.Delay(500);
+        log.Add($"start: windows={Windows()} {window.DescribeForKeyTest()}");
+        foreach (var chord in keys.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (!Send(chord)) { log.Add($"{chord}: neznámy kláves"); continue; }
+            await Task.Delay(1200);
+            log.Add($"{chord}: windows={Windows()} {window.DescribeForKeyTest()}");
+        }
+        // Nové okná (Ctrl+N) zavrieť, aby screenshot a koniec procesu ostali ako predtým.
+        foreach (var other in Application.Current.Windows.OfType<MainWindow>().Where(w => w != window).ToList()) other.Close();
+        window.Activate();
+        try
+        {
+            File.WriteAllLines(Path.ChangeExtension(screenshot, ".keys.txt"), log);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+        foreach (var line in log) Console.Error.WriteLine("keys: " + line);
+    }
+
+    private static int Windows() => Application.Current.Windows.OfType<MainWindow>().Count();
+
+    /// <summary>„ctrl+shift+N" → stlačí modifikátory, kláves, pustí v opačnom poradí.</summary>
+    private static bool Send(string chord)
+    {
+        var parts = chord.Split('+');
+        var codes = new List<ushort>();
+        foreach (var part in parts)
+        {
+            ushort? vk = part.ToLowerInvariant() switch
+            {
+                "ctrl" => 0x11,
+                "shift" => 0x10,
+                "alt" => 0x12,
+                "tab" => 0x09,
+                "esc" => 0x1B,
+                "enter" => 0x0D,
+                var s when s.Length == 1 && char.IsLetterOrDigit(s[0]) => char.ToUpperInvariant(s[0]),
+                _ => null,
+            };
+            if (vk is null) return false;
+            codes.Add(vk.Value);
+        }
+        var inputs = new List<Input>();
+        foreach (var code in codes) inputs.Add(Key(code, up: false));
+        for (var i = codes.Count - 1; i >= 0; i--) inputs.Add(Key(codes[i], up: true));
+        var array = inputs.ToArray();
+        return SendInput((uint)array.Length, array, Marshal.SizeOf<Input>()) == array.Length;
+    }
+
+    private static Input Key(ushort vk, bool up) => new()
+    {
+        Type = 1,
+        Keyboard = new KeyboardInput { Vk = vk, Flags = up ? 0x2u : 0u },
+    };
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct KeyboardInput
+    {
+        public ushort Vk;
+        public ushort Scan;
+        public uint Flags;
+        public uint Time;
+        public IntPtr ExtraInfo;
+    }
+
+    [StructLayout(LayoutKind.Explicit)]
+    private struct Input
+    {
+        [FieldOffset(0)] public uint Type;
+        [FieldOffset(8)] public KeyboardInput Keyboard;
+        [FieldOffset(8)] private MouseInputPadding _padding;   // union má veľkosť MOUSEINPUT
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MouseInputPadding
+    {
+        public int X, Y;
+        public uint Data, Flags, Time;
+        public IntPtr ExtraInfo;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern uint SendInput(uint count, Input[] inputs, int size);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hwnd);
+}

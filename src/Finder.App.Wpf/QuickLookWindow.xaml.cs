@@ -22,13 +22,14 @@ public partial class QuickLookWindow : Window
         };
         PreviewKeyDown += (_, e) =>
         {
-            if (e.Key is Key.Space or Key.Escape)
+            if (e.Key is Key.Space or Key.Escape || (e.Key == Key.W && Keyboard.Modifiers == ModifierKeys.Control))
             {
                 e.Handled = true;
                 if (e.Key == Key.Escape && _fullScreen) ToggleFullScreen();
                 else Close();
             }
             else if (HandleKey(e.Key)) e.Handled = true;
+            else if (Owner is MainWindow main && main.TryWindowCommand(e)) e.Handled = true;   // Ctrl+T, Ctrl+N aj z Quick Look
         };
     }
 
