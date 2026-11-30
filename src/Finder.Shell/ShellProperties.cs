@@ -76,7 +76,7 @@ public static class ShellProperties
                 }
             }
         }
-        catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException)
+        catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException or NotImplementedException)
         {
         }
         finally

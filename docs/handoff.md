@@ -472,3 +472,4 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - Staré .doc/.xls/.ppt a iné formáty cez vlastnosti Shellu (`ShellProperties.Wanted` doplnené o Predmet, Naposledy uložil, Naposledy uložené, Čas úprav, Revízia, Firma, Kľúčové slová, Komentáre, Snímky).
 - Ukážkový `Špecifikácia.docx` je teraz skutočný dokument s vlastnosťami; screenshoty 42–44.
 - Neoverené: hodnoty Shellu pre staré .doc (CI nemá také súbory); dátum „Naposledy uložené" uloží Office, pri súboroch z iných programov môže chýbať.
+- Oprava (hlásené používateľom): náhľad Wordu hlásil „The method or operation is not implemented". Preview handler Office vráti E_NOTIMPL (v .NET NotImplementedException) pri niektorom spôsobe inicializácie; `PreviewHandlerSession` teraz skúša stream → položku → súbor a NotImplementedException zachytáva; `PreviewHandlerHost.ShowAsync` akúkoľvek chybu cudzieho handlera zapíše do error.log a ukáže náhradný náhľad. V CI neoveriteľné (nie je tam Office).
