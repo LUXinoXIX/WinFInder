@@ -74,6 +74,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        if (Loc.IsRightToLeft) FlowDirection = FlowDirection.RightToLeft;
         ColumnsHost.ItemsSource = _vms;
         InitTabs();
         InitSearch();
