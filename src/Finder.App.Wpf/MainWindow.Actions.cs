@@ -311,6 +311,8 @@ public partial class MainWindow
             openWith.Items.Add(Item(T("Vybrať aplikáciu…"), null, () => ShellOperations.ShowOpenWith(Hwnd, item.FullPath)));
             menu.Items.Add(openWith);
         }
+        if (TerminalSubmenu(item.IsDirectory ? item.FullPath : Path.GetDirectoryName(item.FullPath) ?? folder) is { } terminal)
+            menu.Items.Add(terminal);
         menu.Items.Add(Item("Quick Look", T("Medzerník"), () =>
         {
             if (_quickLook is null) ToggleQuickLook();
@@ -343,6 +345,7 @@ public partial class MainWindow
                 return true;
             })));
         if (sendTo.Items.Count == 0) sendTo.IsEnabled = false;
+        foreach (var copyMove in CopyMoveSubmenus(new[] { item })) menu.Items.Add(copyMove);
         menu.Items.Add(sendTo);
         menu.Items.Add(new Separator());
 
@@ -361,6 +364,7 @@ public partial class MainWindow
         menu.Items.Add(Item(T("Nový priečinok"), "Ctrl+Shift+N", () => _ = NewFolderAsync(folder), ""));
         menu.Items.Add(NewSubmenu(folder));
         menu.Items.Add(Item(T("Nové okno"), "Ctrl+N", () => OpenWindow(new Finder.Core.Integration.LaunchRequest(folder, null), this), "\uE737"));
+        if (TerminalSubmenu(folder) is { } terminal) menu.Items.Add(terminal);
         var paste = Item(T("Vložiť"), "Ctrl+V", () => _ = PasteAsync(folder), "");
         paste.IsEnabled = ClipboardHasFiles();
         menu.Items.Add(paste);

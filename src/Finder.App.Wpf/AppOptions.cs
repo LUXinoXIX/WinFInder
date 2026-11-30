@@ -28,6 +28,8 @@ public sealed class AppOptions
     public string? Search { get; init; }
     /// <summary>--info: okno Informácie pre vybranú položku (screenshot).</summary>
     public bool Info { get; init; }
+    /// <summary>--context-menu "Podmenu": kontextové menu vybranej položky s otvoreným podmenu (screenshot).</summary>
+    public string? ContextMenu { get; init; }
     /// <summary>--icon-size N: veľkosť ikon v zobrazení Ikony (screenshot).</summary>
     public double? IconSize { get; init; }
     /// <summary>--group Kind|Size|Date|None (screenshot).</summary>
@@ -77,6 +79,7 @@ public sealed class AppOptions
             SidebarAccent = args.Any(a => a.Equals("--sidebar-accent", StringComparison.OrdinalIgnoreCase)),
             Search = Get("--search"),
             Info = args.Any(a => a.Equals("--info", StringComparison.OrdinalIgnoreCase)),
+            ContextMenu = Get("--context-menu"),
             IconSize = double.TryParse(Get("--icon-size"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var iconSize) ? iconSize : null,
             GroupBy = Get("--group"),
             FolderSizes = args.Any(a => a.Equals("--folder-sizes", StringComparison.OrdinalIgnoreCase)),

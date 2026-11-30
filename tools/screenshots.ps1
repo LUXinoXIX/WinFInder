@@ -144,6 +144,9 @@ Shot '37-info'                'light' 'Projekty\Finder pre Windows\logo.png' '--
 # Dokument Word: údaje z docProps (autor, naposledy uložil, uložené s časom, strany, čas úprav)
 Shot '42-docx-preview'        'light' 'Projekty\Finder pre Windows\Špecifikácia.docx'
 Shot '43-docx-info'           'light' 'Projekty\Finder pre Windows\Špecifikácia.docx' '--info'
+Shot '45-menu-terminal'       'light' 'Projekty' '--context-menu "Otvoriť v termináli"'
+Shot '46-menu-copy-to'        'light' 'Projekty\Finder pre Windows\Špecifikácia.docx' '--context-menu "Kopírovať do"'
+Shot '47-menu-move-to-multi'  'dark'  'Fotky|Hudba|Zoznam úloh.txt' '--context-menu "Presunúť do"'
 Shot '44-docx-info-en'        'dark'  'Projekty\Finder pre Windows\Špecifikácia.docx' '--info --lang en'
 
 # Nastavenia (Finder namiesto Prieskumníka, história)

@@ -31,6 +31,9 @@ public sealed class AppSettings
     /// <summary>Obľúbené v ľavom paneli (cesty v poradí). Null = predvolené (Nedávne, Plocha, Dokumenty, Stiahnuté).</summary>
     public List<string>? Favorites { get; set; }
 
+    /// <summary>Naposledy použité ciele pre „Kopírovať do" a „Presunúť do".</summary>
+    public List<string> RecentDestinations { get; set; } = new();
+
     /// <summary>Poradie položiek ostatných skupín panela (pc, net, rem, tags), ako ich používateľ potiahol.</summary>
     public Dictionary<string, List<string>> SidebarOrder { get; set; } = new();
 
