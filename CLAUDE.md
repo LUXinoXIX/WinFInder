@@ -39,7 +39,8 @@ Moje hypotézy (nepotvrdené):
 - Žiadna práca so súbormi na UI vlákne; všetko dlhšie je asynchrónne a zrušiteľné.
 - Operácie so súbormi iba cez `IFileOperation`, virtuálne miesta iba cez Shell API, cudzí kód (shell rozšírenia) v samostatnom procese.
 - Nikdy nestiahnuť obsah z OneDrive len kvôli ikonke alebo náhľadu.
-- Texty pre používateľa po slovensky (neskôr `.resw`), identifikátory po anglicky.
+- Texty pre používateľa píš po slovensky cez `T("…")`, `F("… {0}", x)`, `Plural(n, "{0} položka", "{0} položky", "{0} položiek")` (v XAML `{local:T '…'}`); slovenský text je kľúč. Preklady (EN, CS, DE, HU, PL, UK, HE, AR) sú v `src/Finder.Core/Localization/strings.<jazyk>.json` a **každý nový text treba doplniť do všetkých**, inak zlyhá test `LocalizationTests`. Identifikátory po anglicky.
+- Hebrejčina a arabčina zrkadlia okno (sprava doľava): obrázky a video ostávajú, šípky sa otáčajú (`App.ApplyLanguage`).
 - WPF v tomto projekte **nemá implicitné `using System.IO`**; pridávať ho ručne.
 - Ku každej dodávke patrí skript na zostavenie; ak je v PowerShelli, aj `.cmd` verzia (funguje bez ExecutionPolicy). Pri novom projekte aktualizovať `setup.*`, `build.*`, `run.*`, CI.
 

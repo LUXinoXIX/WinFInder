@@ -111,7 +111,7 @@ public partial class MainWindow
             .FirstOrDefault(t => t.Path.EndsWith(".ZFSendToTarget", StringComparison.OrdinalIgnoreCase));
         if (zipTarget is null)
         {
-            ShowError("Komprimovaný priečinok (ZIP) sa v systéme nenašiel.");
+            ShowError(T("Komprimovaný priečinok (ZIP) sa v systéme nenašiel."));
             return Task.CompletedTask;
         }
         var paths = items.Select(i => i.FullPath).ToList();
@@ -181,28 +181,28 @@ public partial class MainWindow
         var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2, 2, 2, 4) };
         if (!inBin)
         {
-            row.Children.Add(IconButton(menu, "", "Vystrihnúť (Ctrl+X)", () => SetClipboard(items, cut: true)));
-            row.Children.Add(IconButton(menu, "", "Kopírovať (Ctrl+C)", () => SetClipboard(items, cut: false)));
-            row.Children.Add(IconButton(menu, "", $"Premenovať {count}… (F2)", () => _ = RenameManyAsync(items)));
+            row.Children.Add(IconButton(menu, "", T("Vystrihnúť (Ctrl+X)"), () => SetClipboard(items, cut: true)));
+            row.Children.Add(IconButton(menu, "", T("Kopírovať (Ctrl+C)"), () => SetClipboard(items, cut: false)));
+            row.Children.Add(IconButton(menu, "", F("Premenovať {0}… (F2)", count), () => _ = RenameManyAsync(items)));
         }
-        row.Children.Add(IconButton(menu, "", inBin ? "Zmazať natrvalo" : "Zmazať (Delete)", () => _ = DeleteAsync(items)));
+        row.Children.Add(IconButton(menu, "", inBin ? T("Zmazať natrvalo") : T("Zmazať (Delete)"), () => _ = DeleteAsync(items)));
         menu.Items.Add(row);
         menu.Items.Add(new Separator());
 
         var files = items.Where(i => !i.IsDirectory).ToList();
         if (!inBin && files.Count > 0 && files.Count <= 20)
-            menu.Items.Add(Item(files.Count == items.Count ? $"Otvoriť {count}" : $"Otvoriť súbory ({files.Count})", "Enter",
+            menu.Items.Add(Item(files.Count == items.Count ? F("Otvoriť {0}", count) : F("Otvoriť súbory ({0})", files.Count), "Enter",
                 () => { foreach (var file in files) OpenItem(file); }, ""));
-        menu.Items.Add(Item($"Quick Look ({items.Count})", "Medzerník", () =>
+        menu.Items.Add(Item(F("Quick Look ({0})", items.Count), T("Medzerník"), () =>
         {
             if (_quickLook is null) ToggleQuickLook();
         }, ""));
         menu.Items.Add(new Separator());
         if (!inBin)
         {
-            menu.Items.Add(Item($"Premenovať {count}…", "F2", () => _ = RenameManyAsync(items), ""));
-            menu.Items.Add(Item($"Komprimovať {count}", null, () => _ = CompressAsync(items), ""));
-            var sendTo = Item("Odoslať na", null, null, "");
+            menu.Items.Add(Item(F("Premenovať {0}…", count), "F2", () => _ = RenameManyAsync(items), ""));
+            menu.Items.Add(Item(F("Komprimovať {0}", count), null, () => _ = CompressAsync(items), ""));
+            var sendTo = Item(T("Odoslať na"), null, null, "");
             var paths = items.Select(i => i.FullPath).ToList();
             foreach (var target in ShellOperations.GetSendToTargets())
                 sendTo.Items.Add(Item(target.Name, null, () => _ = RunShellAsync(async () =>
@@ -214,8 +214,8 @@ public partial class MainWindow
             menu.Items.Add(sendTo);
             menu.Items.Add(new Separator());
         }
-        if (!inBin) menu.Items.Add(Item($"Informácie ({items.Count})", "Ctrl+I", () => ShowInfoWindows(items), "\uE946"));
-        menu.Items.Add(Item("Kopírovať ako cesty", "Ctrl+Shift+C", () => CopyAsPath(items), ""));
+        if (!inBin) menu.Items.Add(Item(F("Informácie ({0})", items.Count), "Ctrl+I", () => ShowInfoWindows(items), "\uE946"));
+        menu.Items.Add(Item(T("Kopírovať ako cesty"), "Ctrl+Shift+C", () => CopyAsPath(items), ""));
         if (!inBin)
         {
             menu.Items.Add(new Separator());
@@ -227,7 +227,7 @@ public partial class MainWindow
     private FrameworkElement MultiTagRow(ContextMenu menu, IReadOnlyList<FileSystemItem> items)
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 2, 8, 2) };
-        row.Children.Add(new TextBlock { Text = "Štítky", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) });
+        row.Children.Add(new TextBlock { Text = T("Štítky"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) });
         foreach (var tag in App.Tags.Tags)
         {
             var all = items.All(i => App.Tags.Has(i.FullPath, tag.Name));
@@ -242,7 +242,7 @@ public partial class MainWindow
                 Height = 26,
                 Padding = new Thickness(0),
                 Content = dot,
-                ToolTip = all ? $"Odstrániť štítok {tag.Name}" : $"Štítok {tag.Name}",
+                ToolTip = all ? F("Odstrániť štítok {0}", T(tag.Name)) : F("Štítok {0}", T(tag.Name)),
             };
             var name = tag.Name;
             button.Click += (_, _) =>
@@ -271,15 +271,15 @@ public partial class MainWindow
         var files = items.Where(i => !i.IsDirectory).ToList();
         var folders = items.Count - files.Count;
         var parts = new List<string>();
-        if (files.Count > 0) parts.Add($"{files.Count} {(files.Count == 1 ? "súbor" : files.Count < 5 ? "súbory" : "súborov")} · {FormatSize(files.Sum(f => f.Size))}");
-        if (folders > 0) parts.Add($"{folders} {(folders == 1 ? "priečinok" : folders < 5 ? "priečinky" : "priečinkov")}");
+        if (files.Count > 0) parts.Add(Plural(files.Count, "{0} súbor", "{0} súbory", "{0} súborov") + " · " + FormatSize(files.Sum(f => f.Size)));
+        if (folders > 0) parts.Add(Plural(folders, "{0} priečinok", "{0} priečinky", "{0} priečinkov"));
         PreviewKind.Text = string.Join(", ", parts);
         var modified = items.Where(i => i.Modified.Year >= 1980).Select(i => i.Modified).DefaultIfEmpty().ToList();
         if (modified.Count > 0 && modified[0] != default)
         {
             var first = modified.Min();
             var last = modified.Max();
-            AddPreviewRow("Zmenené", first.Date == last.Date ? FormatDate(last) : $"{first.LocalDateTime:d. M. yyyy} – {last.LocalDateTime:d. M. yyyy}");
+            AddPreviewRow(T("Zmenené"), first.Date == last.Date ? FormatDate(last) : string.Format(Sk, "{0:d} – {1:d}", first.LocalDateTime, last.LocalDateTime));
         }
         return true;
     }

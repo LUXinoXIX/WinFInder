@@ -118,7 +118,7 @@ public sealed class ColumnNavigator
             {
                 // Ako Finder: priečinok ostane vybraný a vpravo je prázdny stĺpec so správou, nie dialóg.
                 child = new Column(item.FullPath, Array.Empty<FileSystemItem>(), ex is UnauthorizedAccessException
-                    ? "Nemáte povolenie na zobrazenie obsahu tohto priečinka."
+                    ? T("Nemáte povolenie na zobrazenie obsahu tohto priečinka.")
                     : ex.Message);
             }
         }

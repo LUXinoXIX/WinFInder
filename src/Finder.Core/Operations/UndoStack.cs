@@ -10,25 +10,25 @@ public abstract record FileChange
 /// <summary>Presun (aj ťahaním): <c>From</c> → <c>To</c> (plná nová cesta).</summary>
 public sealed record Moved(IReadOnlyList<(string From, string To)> Items) : FileChange
 {
-    public override string Title => Items.Count == 1 ? $"Presunúť „{Name(Items[0].From)}“" : $"Presunúť {Items.Count} položky";
+    public override string Title => Items.Count == 1 ? F("Presunúť „{0}“", Name(Items[0].From)) : Plural(Items.Count, "Presunúť {0} položku", "Presunúť {0} položky", "Presunúť {0} položiek");
     internal static string Name(string path) => path.TrimEnd('\\').Split('\\')[^1];
 }
 
 /// <summary>Nové položky (kópia, duplikát, nový priečinok / súbor, odkaz). Späť = do Koša.</summary>
 public sealed record Created(IReadOnlyList<string> Paths, string Verb) : FileChange
 {
-    public override string Title => Paths.Count == 1 ? $"{Verb} „{Moved.Name(Paths[0])}“" : $"{Verb} {Paths.Count} položky";
+    public override string Title => Paths.Count == 1 ? $"{Verb} „{Moved.Name(Paths[0])}“" : Plural(Paths.Count, "{1} {0} položku", "{1} {0} položky", "{1} {0} položiek", Verb);
 }
 
 public sealed record Renamed(string From, string To) : FileChange
 {
-    public override string Title => $"Premenovať „{Moved.Name(To)}“";
+    public override string Title => F("Premenovať „{0}“", Moved.Name(To));
 }
 
 /// <summary>Do Koša. Späť = obnoviť z Koša na pôvodné miesto.</summary>
 public sealed record Recycled(IReadOnlyList<string> OriginalPaths) : FileChange
 {
-    public override string Title => OriginalPaths.Count == 1 ? $"Zmazať „{Moved.Name(OriginalPaths[0])}“" : $"Zmazať {OriginalPaths.Count} položky";
+    public override string Title => OriginalPaths.Count == 1 ? F("Zmazať „{0}“", Moved.Name(OriginalPaths[0])) : Plural(OriginalPaths.Count, "Zmazať {0} položku", "Zmazať {0} položky", "Zmazať {0} položiek");
 }
 
 /// <summary>Zásobník Späť (posledných 50 operácií, len v tejto relácii, ako vo Finderi).</summary>
@@ -61,7 +61,7 @@ public sealed class UndoStack
         Moved m => new Moved(m.Items.Select(i => (i.To, i.From)).ToList()),
         Renamed r => new Renamed(r.To, r.From),
         Created c => new Recycled(c.Paths),
-        Recycled r => new Created(r.OriginalPaths, "Obnoviť"),
+        Recycled r => new Created(r.OriginalPaths, T("Obnoviť")),
         _ => throw new ArgumentOutOfRangeException(nameof(change)),
     };
 

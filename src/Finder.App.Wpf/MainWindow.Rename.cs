@@ -132,7 +132,7 @@ public partial class MainWindow
         if (!commit || item is null || name.Length == 0 || name == item.Name) return;
         if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
         {
-            ShowError("Názov nesmie obsahovať znaky \\ / : * ? \" < > |");
+            ShowError(T("Názov nesmie obsahovať znaky \\ / : * ? \" < > |"));
             return;
         }
         _ = CommitRenameAsync(item, name);

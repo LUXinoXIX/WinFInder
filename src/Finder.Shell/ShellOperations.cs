@@ -79,8 +79,8 @@ public static class ShellOperations
         var isDir = Directory.Exists(path);
         var stem = isDir ? Path.GetFileName(path) : Path.GetFileNameWithoutExtension(path);
         var ext = isDir ? "" : Path.GetExtension(path);
-        var candidate = $"{stem} – kópia{ext}";
-        for (var i = 2; Path.Exists(Path.Combine(folder, candidate)); i++) candidate = $"{stem} – kópia ({i}){ext}";
+        var candidate = F("{0} – kópia{1}", stem, ext);
+        for (var i = 2; Path.Exists(Path.Combine(folder, candidate)); i++) candidate = F("{0} – kópia ({1}){2}", stem, i, ext);
         return candidate;
     }
 
@@ -126,8 +126,8 @@ public static class ShellOperations
             folder ??= Path.GetDirectoryName(target)!;
             var stem = Path.GetFileName(target.TrimEnd('\\'));
             if (stem.Length == 0) stem = target.TrimEnd('\\', ':');
-            var name = $"{stem} – odkaz.lnk";
-            for (var i = 2; File.Exists(Path.Combine(folder, name)); i++) name = $"{stem} – odkaz ({i}).lnk";
+            var name = F("{0} – odkaz.lnk", stem);
+            for (var i = 2; File.Exists(Path.Combine(folder, name)); i++) name = F("{0} – odkaz ({1}).lnk", stem, i);
 
             var link = (IShellLinkW)new ShellLinkCoClass();
             try

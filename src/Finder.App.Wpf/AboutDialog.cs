@@ -55,11 +55,11 @@ internal static class AboutDialog
         header.Children.Add(icon);
         var titles = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         titles.Children.Add(Text("Finder pre Windows", 17, FontWeights.SemiBold, center: false));
-        if (version.Length > 0) titles.Children.Add(Text($"Verzia {version}", 12, FontWeights.Normal, secondary: true, center: false));
+        if (version.Length > 0) titles.Children.Add(Text(F("Verzia {0}", version), 12, FontWeights.Normal, secondary: true, center: false));
         header.Children.Add(titles);
         panel.Children.Add(header);
 
-        panel.Children.Add(Text("Autori", 11, FontWeights.SemiBold, secondary: true, top: 18, center: false));
+        panel.Children.Add(Text(T("Autori"), 11, FontWeights.SemiBold, secondary: true, top: 18, center: false));
         panel.Children.Add(Text("viaimagia.com & Claude & Gemini", 14, FontWeights.Normal, center: false));
 
         var divider = new Border { Height = 1, Margin = new Thickness(0, 16, 0, 14) };
@@ -81,14 +81,14 @@ internal static class AboutDialog
         DockPanel.SetDock(qrFrame, Dock.Left);
         support.Children.Add(qrFrame);
         var supportText = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
-        supportText.Children.Add(Text("Páči sa vám aplikácia?", 14, FontWeights.SemiBold, center: false));
-        var hint = Text("Podporte vývoj kávou – naskenujte QR kód alebo kliknite:", 12, FontWeights.Normal, secondary: true, top: 4, center: false);
+        supportText.Children.Add(Text(T("Páči sa vám aplikácia?"), 14, FontWeights.SemiBold, center: false));
+        var hint = Text(T("Podporte vývoj kávou – naskenujte QR kód alebo kliknite:"), 12, FontWeights.Normal, secondary: true, top: 4, center: false);
         hint.TextWrapping = TextWrapping.Wrap;
         supportText.Children.Add(hint);
         var link = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run(SupportLink.Replace("https://", "")))
         {
             NavigateUri = new Uri(SupportLink),
-            ToolTip = "Otvoriť v prehliadači",
+            ToolTip = T("Otvoriť v prehliadači"),
         };
         link.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "FinderAccentBrush");
         link.RequestNavigate += (_, e) =>
@@ -102,7 +102,7 @@ internal static class AboutDialog
 
         var close = new Button
         {
-            Content = "Zavrieť",
+            Content = T("Zavrieť"),
             MinWidth = 96,
             Margin = new Thickness(0, 20, 0, 0),
             HorizontalAlignment = HorizontalAlignment.Right,

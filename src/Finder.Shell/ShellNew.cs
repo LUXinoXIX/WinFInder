@@ -46,7 +46,7 @@ public static class ShellNew
         }
         // Textový dokument ponúka Windows vždy; ak ho registre nemajú (iný editor), doplniť.
         if (!result.Any(i => i.Extension.Equals(".txt", StringComparison.OrdinalIgnoreCase)))
-            result.Add(new ShellNewItem(".txt", "Textový dokument", ShellNewKind.Empty, null, null));
+            result.Add(new ShellNewItem(".txt", T("Textový dokument"), ShellNewKind.Empty, null, null));
         result.Sort((a, b) => string.Compare(a.TypeName, b.TypeName, StringComparison.CurrentCultureIgnoreCase));
         return _cache = result;
     }
@@ -123,7 +123,7 @@ public static class ShellNew
     {
         var type = item.TypeName;
         if (type.Length > 1 && char.IsUpper(type[0]) && char.IsLower(type[1])) type = char.ToLower(type[0]) + type[1..];
-        return UniqueName(folder, $"Nový {type}", item.Extension);
+        return UniqueName(folder, F("Nový {0}", type), item.Extension);
     }
 
     public static string UniqueName(string folder, string stem, string ext)

@@ -57,18 +57,18 @@ public static class FileKinds
     /// <summary>Slovenský názov druhu (množné číslo, pre filter a nadpisy skupín).</summary>
     public static string Title(FileKind kind) => kind switch
     {
-        FileKind.Folder => "Priečinky",
-        FileKind.Image => "Obrázky",
-        FileKind.Video => "Videá",
-        FileKind.Audio => "Hudba a zvuk",
-        FileKind.Pdf => "Dokumenty PDF",
-        FileKind.Document => "Dokumenty",
-        FileKind.Spreadsheet => "Tabuľky",
-        FileKind.Presentation => "Prezentácie",
-        FileKind.Text => "Text",
-        FileKind.Archive => "Archívy",
-        FileKind.Application => "Aplikácie",
-        _ => "Ostatné",
+        FileKind.Folder => T("Priečinky"),
+        FileKind.Image => T("Obrázky"),
+        FileKind.Video => T("Videá"),
+        FileKind.Audio => T("Hudba a zvuk"),
+        FileKind.Pdf => T("Dokumenty PDF"),
+        FileKind.Document => T("Dokumenty"),
+        FileKind.Spreadsheet => T("Tabuľky"),
+        FileKind.Presentation => T("Prezentácie"),
+        FileKind.Text => T("Text"),
+        FileKind.Archive => T("Archívy"),
+        FileKind.Application => T("Aplikácie"),
+        _ => T("Ostatné"),
     };
 
     /// <summary>Slová pre filter v texte hľadania (druh:obrázok, kind:pdf…), bez diakritiky, malými písmenami.</summary>

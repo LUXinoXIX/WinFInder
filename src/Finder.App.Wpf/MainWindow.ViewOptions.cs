@@ -68,22 +68,22 @@ public partial class MainWindow
 
         var name = folder is null ? "" : DisplayName(PathSegments.Split(folder)[^1]);
         var panel = new StackPanel { Margin = new Thickness(12, 8, 12, 8), Width = 260 };
-        panel.Children.Add(new TextBlock { Text = $"Možnosti zobrazenia: {name}", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 10), TextTrimming = TextTrimming.CharacterEllipsis });
+        panel.Children.Add(new TextBlock { Text = F("Možnosti zobrazenia: {0}", name), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 10), TextTrimming = TextTrimming.CharacterEllipsis });
 
-        var iconLabel = new TextBlock { Text = $"Veľkosť ikon: {current.IconSize:0} px" };
+        var iconLabel = new TextBlock { Text = F("Veľkosť ikon: {0:0} px", current.IconSize) };
         var iconSlider = new Slider { Minimum = 32, Maximum = 256, Value = current.IconSize, TickFrequency = 16, IsSnapToTickEnabled = true, Margin = new Thickness(0, 4, 0, 10) };
         panel.Children.Add(iconLabel);
         panel.Children.Add(iconSlider);
 
-        panel.Children.Add(new TextBlock { Text = "Veľkosť písma:" });
+        panel.Children.Add(new TextBlock { Text = T("Veľkosť písma:") });
         var textSize = new ComboBox { Margin = new Thickness(0, 4, 0, 12), HorizontalAlignment = HorizontalAlignment.Left, MinWidth = 90 };
         foreach (var size in new[] { 10, 11, 12, 13, 14, 15, 16, 18 }) textSize.Items.Add(size);
         textSize.SelectedItem = (int)current.TextSize;
         panel.Children.Add(textSize);
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal };
-        var asDefault = new Button { Content = "Použiť ako predvolené", Style = (Style)FindResource("OutlineButton"), Margin = new Thickness(0, 0, 8, 0) };
-        var close = new Button { Content = "Hotovo", Style = (Style)FindResource("AccentButton"), MinWidth = 70 };
+        var asDefault = new Button { Content = T("Použiť ako predvolené"), Style = (Style)FindResource("OutlineButton"), Margin = new Thickness(0, 0, 8, 0) };
+        var close = new Button { Content = T("Hotovo"), Style = (Style)FindResource("AccentButton"), MinWidth = 70 };
         buttons.Children.Add(asDefault);
         buttons.Children.Add(close);
         panel.Children.Add(buttons);
@@ -98,7 +98,7 @@ public partial class MainWindow
         }
         iconSlider.ValueChanged += (_, _) =>
         {
-            iconLabel.Text = $"Veľkosť ikon: {iconSlider.Value:0} px";
+            iconLabel.Text = F("Veľkosť ikon: {0:0} px", iconSlider.Value);
             if (folder is not null) Save(ViewKey(folder));
         };
         textSize.SelectionChanged += (_, _) =>
@@ -129,8 +129,8 @@ public partial class MainWindow
             return;
         }
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        var text = RenameDialog.Ask(this, _nav.CurrentPath ?? home, isDirectory: true, title: "Prejsť na priečinok",
-            label: "Cesta (~ = domovský priečinok):", okText: "Prejsť", validateName: false);
+        var text = RenameDialog.Ask(this, _nav.CurrentPath ?? home, isDirectory: true, title: T("Prejsť na priečinok"),
+            label: T("Cesta (~ = domovský priečinok):"), okText: T("Prejsť"), validateName: false);
         if (text is null) return;
         var path = Environment.ExpandEnvironmentVariables(GoToPath.Expand(text, home));
         Navigate(() => _nav.OpenAsync(path));

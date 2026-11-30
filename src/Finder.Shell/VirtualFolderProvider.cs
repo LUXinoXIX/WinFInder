@@ -46,9 +46,7 @@ public sealed class VirtualFolderProvider : IFolderProvider
     /// <summary>Ďalšie známe sieťové cesty (Obľúbené na \\server\share…), z ktorých sa doplnia počítače do Siete.</summary>
     public static Func<IEnumerable<string>>? KnownUncPaths { get; set; }
 
-    private const string NoComputersMessage =
-        "V sieti sa nenašli žiadne počítače. Skontrolujte, či je v Nastaveniach Windows zapnuté Zisťovanie siete "
-        + "(Sieť a internet → Rozšírené nastavenia siete → Rozšírené nastavenia zdieľania), alebo zadajte do adresného riadka \\\\počítač.";
+    private static string NoComputersMessage => T("V sieti sa nenašli žiadne počítače. Skontrolujte, či je v Nastaveniach Windows zapnuté Zisťovanie siete (Sieť a internet → Rozšírené nastavenia siete → Rozšírené nastavenia zdieľania), alebo zadajte do adresného riadka \\\\počítač.");
 
     /// <summary>Sieť: počítače zo Shellu (s časovým limitom) + počítače zo sieťových jednotiek a známych zdieľaných priečinkov.</summary>
     private static async Task<IReadOnlyList<FileSystemItem>> NetworkItemsAsync(CancellationToken cancellationToken)
@@ -134,7 +132,7 @@ public sealed class VirtualFolderProvider : IFolderProvider
                 if (!drive.IsReady) continue;
                 var root = drive.RootDirectory.FullName;
                 var label = Drives.DisplayName(root)
-                            ?? $"{(string.IsNullOrWhiteSpace(drive.VolumeLabel) ? "Miestny disk" : drive.VolumeLabel)} ({root.TrimEnd('\\')})";
+                            ?? F("{0} ({1})", (string.IsNullOrWhiteSpace(drive.VolumeLabel) ? T("Miestny disk") : drive.VolumeLabel), root.TrimEnd('\\'));
                 list.Add(new FileSystemItem(label, root, true, 0, drive.RootDirectory.LastWriteTimeUtc));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

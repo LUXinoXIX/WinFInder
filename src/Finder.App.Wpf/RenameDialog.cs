@@ -8,12 +8,15 @@ namespace FinderApp;
 /// <summary>Premenovanie (F2). Označí názov bez prípony, ako Prieskumník. TODO: premenovanie priamo v riadku.</summary>
 internal static class RenameDialog
 {
-    public static string? Ask(Window owner, string currentName, bool isDirectory, string title = "Premenovať",
-        string label = "Nový názov:", string okText = "Premenovať", bool validateName = true)
+    public static string? Ask(Window owner, string currentName, bool isDirectory, string? title = null,
+        string? label = null, string? okText = null, bool validateName = true)
     {
+        title ??= T("Premenovať");
+        label ??= T("Nový názov:");
+        okText ??= T("Premenovať");
         var box = new TextBox { Text = currentName, Margin = new Thickness(0, 8, 0, 14), Padding = new Thickness(6, 4, 6, 4) };
         var ok = new Button { Content = okText, IsDefault = true, MinWidth = 96, Margin = new Thickness(0, 0, 8, 0), Style = (Style)owner.FindResource("AccentButton") };
-        var cancel = new Button { Content = "Zrušiť", IsCancel = true, MinWidth = 80, Style = (Style)owner.FindResource("OutlineButton") };
+        var cancel = new Button { Content = T("Zrušiť"), IsCancel = true, MinWidth = 80, Style = (Style)owner.FindResource("OutlineButton") };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         buttons.Children.Add(ok);
         buttons.Children.Add(cancel);
@@ -50,7 +53,7 @@ internal static class RenameDialog
         var name = box.Text.Trim();
         if (name.Length == 0 || (validateName && name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0))
         {
-            MessageBox.Show(owner, "Názov nesmie byť prázdny ani obsahovať znaky \\ / : * ? \" < > |", title,
+            MessageBox.Show(owner, T("Názov nesmie byť prázdny ani obsahovať znaky \\ / : * ? \" < > |"), title,
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return null;
         }

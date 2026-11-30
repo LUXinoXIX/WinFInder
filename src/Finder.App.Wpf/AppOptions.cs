@@ -50,6 +50,9 @@ public sealed class AppOptions
 
     /// <summary>--send-keys "ctrl+L ctrl+T": pred screenshotom pošle skutočné stlačenia klávesov (SendInput) a zapíše výsledok do &lt;screenshot&gt;.keys.txt (test skratiek v CI).</summary>
     public string? SendKeys { get; init; }
+
+    /// <summary>--lang sk|en|cs|de|hu|pl|uk|he|ar: jazyk len pre toto spustenie (screenshoty).</summary>
+    public string? Language { get; init; }
     public bool Settings { get; init; }
     public IReadOnlyList<string> Favorites { get; init; } = Array.Empty<string>();
     public IReadOnlyList<(string Path, string Tag)> Tags { get; init; } = Array.Empty<(string, string)>();
@@ -87,6 +90,7 @@ public sealed class AppOptions
                 .Select(p => args[p.i + 1]).ToList(),
             About = args.Any(a => a.Equals("--about", StringComparison.OrdinalIgnoreCase)),
             SendKeys = Get("--send-keys"),
+            Language = Get("--lang")?.ToLowerInvariant(),
             QuickLook = args.Any(a => a.Equals("--quicklook", StringComparison.OrdinalIgnoreCase)),
             Settings = args.Any(a => a.Equals("--settings", StringComparison.OrdinalIgnoreCase)),
             DemoDrives = args.Any(a => a.Equals("--demo-drives", StringComparison.OrdinalIgnoreCase)),

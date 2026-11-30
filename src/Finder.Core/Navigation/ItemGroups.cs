@@ -32,26 +32,26 @@ public static class ItemGroups
     /// <summary>Skupiny veľkosti od najväčších (ako Finder): priečinky na konci.</summary>
     public static DateGroup SizeGroup(FileSystemItem item)
     {
-        if (item.IsDirectory) return new DateGroup(10, "Priečinky");
+        if (item.IsDirectory) return new DateGroup(10, T("Priečinky"));
         return item.Size switch
         {
-            >= GB => new DateGroup(0, "Viac ako 1 GB"),
-            >= 100 * MB => new DateGroup(1, "100 MB – 1 GB"),
-            >= 10 * MB => new DateGroup(2, "10 MB – 100 MB"),
-            >= MB => new DateGroup(3, "1 MB – 10 MB"),
-            >= 100 * KB => new DateGroup(4, "100 kB – 1 MB"),
-            > 0 => new DateGroup(5, "Menej ako 100 kB"),
-            _ => new DateGroup(6, "Prázdne"),
+            >= GB => new DateGroup(0, T("Viac ako 1 GB")),
+            >= 100 * MB => new DateGroup(1, T("100 MB – 1 GB")),
+            >= 10 * MB => new DateGroup(2, T("10 MB – 100 MB")),
+            >= MB => new DateGroup(3, T("1 MB – 10 MB")),
+            >= 100 * KB => new DateGroup(4, T("100 kB – 1 MB")),
+            > 0 => new DateGroup(5, T("Menej ako 100 kB")),
+            _ => new DateGroup(6, T("Prázdne")),
         };
     }
 
     public static string Title(GroupMode mode) => mode switch
     {
-        GroupMode.Auto => "Automaticky (podľa dátumu pri radení podľa dátumu)",
-        GroupMode.None => "Bez skupín",
-        GroupMode.Date => "Dátumu zmeny",
-        GroupMode.Kind => "Druhu",
-        GroupMode.Size => "Veľkosti",
+        GroupMode.Auto => T("Automaticky (podľa dátumu pri radení podľa dátumu)"),
+        GroupMode.None => T("Bez skupín"),
+        GroupMode.Date => T("Dátumu zmeny"),
+        GroupMode.Kind => T("Druhu"),
+        GroupMode.Size => T("Veľkosti"),
         _ => "",
     };
 }

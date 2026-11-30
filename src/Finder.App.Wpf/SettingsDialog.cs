@@ -41,15 +41,16 @@ internal static class SettingsDialog
         card.SetResourceReference(Border.BorderBrushProperty, "FinderBorderBrush");
         card.MouseDown += (_, e) => e.Handled = true;
         var panel = new StackPanel { Margin = new Thickness(24, 22, 24, 20) };
-        card.Child = panel;
+        card.Child = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        if (host.ActualHeight > 0) card.MaxHeight = Math.Max(320, host.ActualHeight - 40);
 
-        panel.Children.Add(Text("Nastavenia", 17, FontWeights.SemiBold));
+        panel.Children.Add(Text(T("Nastavenia"), 17, FontWeights.SemiBold));
 
         // ---- Finder namiesto Prieskumníka
         var exe = Environment.ProcessPath ?? "";
         var replace = new CheckBox
         {
-            Content = "Otvárať priečinky vo Finderi namiesto Prieskumníka",
+            Content = T("Otvárať priečinky vo Finderi namiesto Prieskumníka"),
             IsChecked = SafeIsEnabled(exe),
             Margin = new Thickness(0, 18, 0, 0),
             FontSize = 14,
@@ -57,15 +58,14 @@ internal static class SettingsDialog
         replace.SetResourceReference(Control.ForegroundProperty, "FinderTextBrush");
         panel.Children.Add(replace);
         panel.Children.Add(Wrap(Text(
-            "Dvojklik na priečinok alebo disk (aj na ploche), Win+E a otvorenie priečinka z iných programov. "
-            + "Mení sa len pre vás, nie pre celý systém; panel úloh a plocha ostávajú. Vypnutím sa vráti Prieskumník.",
+            T("Dvojklik na priečinok alebo disk (aj na ploche), Win+E a otvorenie priečinka z iných programov. Mení sa len pre vás, nie pre celý systém; panel úloh a plocha ostávajú. Vypnutím sa vráti Prieskumník."),
             12, FontWeights.Normal, secondary: true, top: 4, left: 22)));
         var status = Wrap(Text("", 12, FontWeights.Normal, secondary: true, top: 6, left: 22));
         status.Visibility = Visibility.Collapsed;
         panel.Children.Add(status);
 
         var rescue = new TextBlock { Margin = new Thickness(22, 6, 0, 0), FontSize = 12, TextWrapping = TextWrapping.Wrap };
-        var rescueLink = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run("Uložiť záchranný skript „Vrátiť Prieskumníka.cmd“"));
+        var rescueLink = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run(T("Uložiť záchranný skript „Vrátiť Prieskumníka.cmd“")));
         rescueLink.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "FinderAccentBrush");
         rescueLink.Click += (_, _) =>
         {
@@ -75,7 +75,7 @@ internal static class SettingsDialog
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                ShowStatus(status, $"Skript sa nepodarilo uložiť: {ex.Message}");
+                ShowStatus(status, F("Skript sa nepodarilo uložiť: {0}", ex.Message));
             }
         };
         rescue.Inlines.Add(rescueLink);
@@ -90,20 +90,20 @@ internal static class SettingsDialog
                     ExplorerIntegration.Enable(exe);
                     ExplorerIntegration.WriteRestoreScript(LocalFolder);   // záchrana je pripravená vždy, keď je zapnuté
                     App.Settings.ReplaceExplorer = true;
-                    ShowStatus(status, "Zapnuté. Ak by niečo nefungovalo, spustite „Vrátiť Prieskumníka.cmd“ v %LOCALAPPDATA%\\FinderForWindows.");
+                    ShowStatus(status, T("Zapnuté. Ak by niečo nefungovalo, spustite „Vrátiť Prieskumníka.cmd“ v %LOCALAPPDATA%\\FinderForWindows."));
                 }
                 else
                 {
                     ExplorerIntegration.Disable();
                     App.Settings.ReplaceExplorer = false;
-                    ShowStatus(status, "Vypnuté. Priečinky sa znova otvárajú v Prieskumníkovi.");
+                    ShowStatus(status, T("Vypnuté. Priečinky sa znova otvárajú v Prieskumníkovi."));
                 }
                 App.Settings.Save();
             }
             catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
             {
                 replace.IsChecked = SafeIsEnabled(exe);
-                ShowStatus(status, $"Nepodarilo sa zmeniť: {ex.Message}");
+                ShowStatus(status, F("Nepodarilo sa zmeniť: {0}", ex.Message));
             }
         };
 
@@ -111,22 +111,45 @@ internal static class SettingsDialog
         divider.SetResourceReference(Border.BackgroundProperty, "FinderBorderBrush");
         panel.Children.Add(divider);
 
+        // ---- Jazyk
+        panel.Children.Add(Text(T("Jazyk"), 14, FontWeights.SemiBold));
+        var language = new ComboBox { Margin = new Thickness(0, 8, 0, 0), FontSize = 13, MinWidth = 260, HorizontalAlignment = HorizontalAlignment.Left };
+        var windowsLanguage = Loc.NativeName(Loc.Resolve(null, System.Globalization.CultureInfo.CurrentUICulture));
+        language.Items.Add(new ComboBoxItem { Content = F("Podľa Windowsu ({0})", windowsLanguage), Tag = "" });
+        foreach (var code in Loc.Languages) language.Items.Add(new ComboBoxItem { Content = Loc.NativeName(code), Tag = code });
+        language.SelectedIndex = App.Settings.Language is { } chosen && Loc.Languages.Contains(chosen) ? 1 + Loc.Languages.ToList().IndexOf(chosen) : 0;
+        panel.Children.Add(language);
+        var languageNote = Wrap(Text(T("Jazyk sa zmení po reštarte aplikácie."), 12, FontWeights.Normal, secondary: true, top: 4));
+        languageNote.Visibility = Visibility.Collapsed;
+        panel.Children.Add(languageNote);
+        language.SelectionChanged += (_, _) =>
+        {
+            if (language.SelectedItem is not ComboBoxItem { Tag: string code }) return;
+            App.Settings.Language = code.Length == 0 ? null : code;
+            App.Settings.Save();
+            languageNote.Visibility = Visibility.Visible;
+        };
+
+        var divider3 = new Border { Height = 1, Margin = new Thickness(0, 16, 0, 14) };
+        divider3.SetResourceReference(Border.BackgroundProperty, "FinderBorderBrush");
+        panel.Children.Add(divider3);
+
         // ---- Karty
-        panel.Children.Add(Text("Karty", 14, FontWeights.SemiBold));
+        panel.Children.Add(Text(T("Karty"), 14, FontWeights.SemiBold));
         var tabStyle = new ComboBox { Margin = new Thickness(0, 8, 0, 0), FontSize = 13, MinWidth = 260, HorizontalAlignment = HorizontalAlignment.Left };
         (string Title, string Style)[] styles =
         [
-            ("Bez zvýraznenia", "plain"),
-            ("Tmavší pruh kariet", "dark"),
-            ("Modrý pásik na aktívnej karte", "accent"),
-            ("Tmavší pruh a modrý pásik", "both"),
+            (T("Bez zvýraznenia"), "plain"),
+            (T("Tmavší pruh kariet"), "dark"),
+            (T("Modrý pásik na aktívnej karte"), "accent"),
+            (T("Tmavší pruh a modrý pásik"), "both"),
         ];
         foreach (var s in styles) tabStyle.Items.Add(new ComboBoxItem { Content = s.Title, Tag = s.Style });
         tabStyle.SelectedIndex = Math.Max(0, Array.FindIndex(styles, s => s.Style == App.Settings.EffectiveTabStyle));
         panel.Children.Add(tabStyle);
         var stripeBottom = new CheckBox
         {
-            Content = "Modrý pásik dole na karte (namiesto hore)",
+            Content = T("Modrý pásik dole na karte (namiesto hore)"),
             IsChecked = App.Settings.EffectiveTabStripeBottom,
             Margin = new Thickness(0, 10, 0, 0),
             FontSize = 14,
@@ -155,7 +178,7 @@ internal static class SettingsDialog
         panel.Children.Add(divider2);
 
         // ---- História
-        var history = new CheckBox { Content = "Zapisovať históriu otvárania", IsChecked = App.Settings.RecordHistory, FontSize = 14 };
+        var history = new CheckBox { Content = T("Zapisovať históriu otvárania"), IsChecked = App.Settings.RecordHistory, FontSize = 14 };
         history.SetResourceReference(Control.ForegroundProperty, "FinderTextBrush");
         history.Click += (_, _) =>
         {
@@ -163,12 +186,12 @@ internal static class SettingsDialog
             App.Settings.Save();
         };
         panel.Children.Add(history);
-        panel.Children.Add(Wrap(Text("Pre iné aplikácie: history.jsonl v %LOCALAPPDATA%\\FinderForWindows a Nedávne položky Windows.",
+        panel.Children.Add(Wrap(Text(T("Pre iné aplikácie: history.jsonl v %LOCALAPPDATA%\\FinderForWindows a Nedávne položky Windows."),
             12, FontWeights.Normal, secondary: true, top: 4, left: 22)));
 
         var close = new Button
         {
-            Content = "Hotovo",
+            Content = T("Hotovo"),
             MinWidth = 96,
             Margin = new Thickness(0, 20, 0, 0),
             HorizontalAlignment = HorizontalAlignment.Right,
