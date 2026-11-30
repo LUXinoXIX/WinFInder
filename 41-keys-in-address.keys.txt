@@ -1,0 +1,4 @@
+start: windows=1 tabs=1 focus=ListBoxItem
+ctrl+L: windows=1 tabs=1 focus=TextBox(AddressBox)
+ctrl+T: windows=1 tabs=2 focus=ListBox
+ctrl+N: windows=2 tabs=2 focus=ListBox

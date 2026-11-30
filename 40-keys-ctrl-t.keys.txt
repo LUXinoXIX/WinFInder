@@ -1,0 +1,3 @@
+start: windows=1 tabs=1 focus=ListBoxItem
+ctrl+T: windows=1 tabs=2 focus=ListBox
+ctrl+N: windows=2 tabs=2 focus=ListBox
