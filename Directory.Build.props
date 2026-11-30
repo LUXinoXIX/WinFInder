@@ -5,4 +5,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Deterministic>true</Deterministic>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Preklady: T("text"), F("text {0}", x), Plural(n, …) všade bez using (pozri Finder.Core/Localization/Loc.cs). -->
+    <Using Include="Finder.Core.Localization.Loc" Static="true" />
+    <Using Include="Finder.Core.Localization" />
+  </ItemGroup>
 </Project>

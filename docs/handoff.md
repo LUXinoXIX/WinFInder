@@ -454,3 +454,13 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - **Karty (28. 11. noc):** poloha modrého pásika je samostatné nastavenie `TabStripeBottom` (hore/dole), nezávislé od štýlu kariet. Mení sa v Nastaveniach (sekcia Karty: štýl + „Modrý pásik dole na karte") aj pravým klikom na pruh kariet (Pásik hore / Pásik dole). Starší štýl `both-bottom` sa číta ako `both` + dole. Prepínač `--tab-stripe top|bottom`. Zmena sa prejaví vo všetkých oknách. Predvolené ostáva hore.
 - **Oprava (30. 11.):** Ctrl+T / Ctrl+N (a ďalšie príkazy okna: Ctrl+W, Ctrl+Tab, Ctrl+1–9, Ctrl+J, Ctrl+L, Ctrl+F, Ctrl+Shift+M/G) prestali fungovať, keď mal fokus textový box (adresný riadok, hľadanie), aj **skrytý** – po Enter v adresnom riadku sa box schoval, ale fokus v ňom ostal a okno ignorovalo všetky skratky. Teraz: príkazy okna fungujú aj počas písania, skrytý box vráti fokus do stĺpca, Enter v adresnom riadku presunie fokus do stĺpca. Quick Look posiela Ctrl+T/N oknu Findra, Ctrl+W zavrie Quick Look.
 - Test skratiek v CI: `--send-keys "ctrl+L ctrl+T ctrl+N"` pošle skutočné klávesy (SendInput) a zapíše `<screenshot>.keys.txt` (počet okien, kariet, fokus). Screenshoty 40 a 41.
+
+### 8.22 Preklady a jazyk podľa Windowsu (30. 11. 2026)
+- Jazyky: slovenčina (zdroj), angličtina, čeština, nemčina, maďarčina, poľština, ukrajinčina, hebrejčina, arabčina. Jazyk sa volí podľa Windowsu (neznámy jazyk = angličtina), dá sa zmeniť v Nastaveniach → Jazyk (platí po reštarte). Prepínač `--lang <kód>` pre screenshoty.
+- `Finder.Core/Localization/Loc.cs`: `T`, `F`, `Plural` (pravidlá množného čísla pre sk/cs, pl, uk, ar, ostatné 1/viac), `N` (kľúč prekladaný až pri zobrazení: názvy štítkov sa ukladajú po slovensky). Kľúč = slovenský text z kódu; preklady sú vložené JSON súbory `strings.<jazyk>.json` (`WithCulture=false`, inak by MSBuild z nich spravil satelitné assembly).
+- XAML: `{local:T 'text'}` (`TExtension`). Dátumy a čísla podľa jazyka (`Loc.Culture`; ak sa jazyk zhoduje s regionálnymi nastaveniami Windowsu, použijú sa tie). Formát dlhého dátumu je súčasť prekladu (`d. MMMM yyyy`).
+- Sprava doľava (he, ar): `FlowDirection` pre všetky okná, obrázky/video/ikony súborov ostávajú nezrkadlené, šípky späť/dopredu a ‹ › sa otočia.
+- Test `LocalizationTests`: každý text z kódu a XAML má preklad v každom jazyku, rovnaké {0}, {1}…, preklady sa dajú naformátovať; pravidlá množného čísla a voľba jazyka.
+- Neprekladá sa: názvy súborov skriptov („Vrátiť Prieskumníka.cmd"), kľúčové slová hľadania (`druh:`, `zmenené:`), ukážkové dáta v `tests/fixtures`, inštalátor (zatiaľ SK/CZ).
+- Preklady urobil Claude; odporúčam, aby ich skontroloval rodený hovoriaci (hlavne HE, AR, UK, HU).
+- Screenshoty 50–61 (`--lang`).

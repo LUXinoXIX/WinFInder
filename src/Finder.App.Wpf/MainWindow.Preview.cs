@@ -40,19 +40,19 @@ public partial class MainWindow
         if (item.IsDirectory)
         {
             var column = _nav.Columns.FirstOrDefault(c => SamePath(c.Path, item.FullPath));
-            PreviewKind.Text = column is null ? "Priečinok" : $"Priečinok · {ItemCount(column.Items.Count)}";
+            PreviewKind.Text = column is null ? T("Priečinok") : F("Priečinok · {0}", ItemCount(column.Items.Count));
         }
         else
         {
             var type = ShellInfo.GetTypeName(item.FullPath, isDirectory: false) ?? FallbackTypeName(item.Name);
-            PreviewKind.Text = $"{type} · {FormatSize(item.Size)}";
+            PreviewKind.Text = F("{0} · {1}", type, FormatSize(item.Size));
         }
 
-        if (item.Created is { } created) AddPreviewRow("Vytvorené", FormatDate(created));
-        if (item.Modified.Year >= 1980) AddPreviewRow("Zmenené", FormatDate(item.Modified));
+        if (item.Created is { } created) AddPreviewRow(T("Vytvorené"), FormatDate(created));
+        if (item.Modified.Year >= 1980) AddPreviewRow(T("Zmenené"), FormatDate(item.Modified));
         if (CloudText(item.Cloud) is { } cloud) AddPreviewRow("OneDrive", cloud.Text, cloud.Glyph, cloud.BrushKey);
 
-        OpenButton.Content = "Otvoriť";
+        OpenButton.Content = T("Otvoriť");
         if (!item.IsDirectory) _ = LoadPreviewAsync(item, token);
         if (!item.IsDirectory && item.Cloud != CloudState.OnlineOnly && Path.IsPathRooted(item.FullPath)
             && !item.FullPath.StartsWith("shell:", StringComparison.OrdinalIgnoreCase))
@@ -75,7 +75,7 @@ public partial class MainWindow
         foreach (var row in PreviewRowsFrom(properties))
         {
             // Rozmery fotky pridáva aj načítanie obrázka: neopakovať.
-            if (row.Label == "Rozmery" && HasPreviewRow("Rozmery")) continue;
+            if (row.Label == "Rozmery" && HasPreviewRow(T("Rozmery"))) continue;
             AddPreviewRow(row.Label, row.Value);
         }
     }
@@ -89,7 +89,7 @@ public partial class MainWindow
         {
             if (p.Label == "Šírka videa")
             {
-                if (height is not null) yield return ("Rozlíšenie", $"{Digits(width)} × {Digits(height)}");
+                if (height is not null) yield return (T("Rozlíšenie"), F("{0} × {1}", Digits(width), Digits(height)));
                 continue;
             }
             if (p.Label == "Výška videa") continue;
@@ -111,8 +111,8 @@ public partial class MainWindow
         {
             PreviewImage.Source = image;
             PreviewImage.Visibility = Visibility.Visible;
-            if (result.IsPhoto && !HasPreviewRow("Rozmery"))
-                AddPreviewRow("Rozmery", $"{result.PixelWidth} × {result.PixelHeight}", insertAt: item.Created is null ? 1 : 2);
+            if (result.IsPhoto && !HasPreviewRow(T("Rozmery")))
+                AddPreviewRow(T("Rozmery"), F("{0} × {1}", result.PixelWidth, result.PixelHeight), insertAt: item.Created is null ? 1 : 2);
         }
         else if (result?.Text is { } text)
         {
@@ -161,10 +161,10 @@ public partial class MainWindow
 
     private static (string Text, string Glyph, string BrushKey)? CloudText(CloudState state) => state switch
     {
-        CloudState.OnlineOnly => ("Iba online", "", "FinderCloudBlueBrush"),
-        CloudState.AvailableLocally => ("Dostupné v zariadení", "", "FinderCloudGreenBrush"),
-        CloudState.AlwaysKeep => ("Vždy v tomto zariadení", "", "FinderCloudGreenBrush"),
-        CloudState.Syncing => ("Synchronizuje sa", "", "FinderCloudBlueBrush"),
+        CloudState.OnlineOnly => (T("Iba online"), "", "FinderCloudBlueBrush"),
+        CloudState.AvailableLocally => (T("Dostupné v zariadení"), "", "FinderCloudGreenBrush"),
+        CloudState.AlwaysKeep => (T("Vždy v tomto zariadení"), "", "FinderCloudGreenBrush"),
+        CloudState.Syncing => (T("Synchronizuje sa"), "", "FinderCloudBlueBrush"),
         _ => null,
     };
 
@@ -172,14 +172,14 @@ public partial class MainWindow
     {
         if (value.Year < 1980) return "–";   // neznámy dátum (počítač v sieti, disk)
         var local = value.ToLocalTime().DateTime;
-        if (local.Date == DateTime.Today) return $"Dnes {local:H:mm}";
-        if (local.Date == DateTime.Today.AddDays(-1)) return $"Včera {local:H:mm}";
-        return local.ToString("d. MMMM yyyy", Sk);
+        if (local.Date == DateTime.Today) return F("Dnes {0:H:mm}", local);
+        if (local.Date == DateTime.Today.AddDays(-1)) return F("Včera {0:H:mm}", local);
+        return local.ToString(T("d. MMMM yyyy"), Sk);   // formát dátumu je súčasť prekladu
     }
 
     internal static string FallbackTypeName(string name)
     {
         var ext = Path.GetExtension(name).TrimStart('.').ToUpperInvariant();
-        return ext.Length > 0 ? $"Súbor {ext}" : "Súbor";
+        return ext.Length > 0 ? F("Súbor {0}", ext) : T("Súbor");
     }
 }

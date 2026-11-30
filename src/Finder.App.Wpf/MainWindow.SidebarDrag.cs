@@ -41,13 +41,13 @@ public partial class MainWindow
     private static (string Glyph, string Title) FavoriteLook(string path)
     {
         bool Is(string? known) => known is not null && SidebarLists.Normalize(known).Equals(SidebarLists.Normalize(path), StringComparison.OrdinalIgnoreCase);
-        if (Is(KnownFolders.GetPath(KnownFolders.Recent)) || Is(Environment.GetFolderPath(Environment.SpecialFolder.Recent))) return ("", "Nedávne");
-        if (Is(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory))) return ("", "Plocha");
-        if (Is(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments))) return ("", "Dokumenty");
-        if (Is(KnownFolders.GetPath(KnownFolders.Downloads))) return ("", "Stiahnuté");
-        if (Is(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures))) return ("", "Obrázky");
-        if (Is(Environment.GetFolderPath(Environment.SpecialFolder.MyMusic))) return ("", "Hudba");
-        if (Is(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos))) return ("", "Videá");
+        if (Is(KnownFolders.GetPath(KnownFolders.Recent)) || Is(Environment.GetFolderPath(Environment.SpecialFolder.Recent))) return ("", T("Nedávne"));
+        if (Is(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory))) return ("", T("Plocha"));
+        if (Is(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments))) return ("", T("Dokumenty"));
+        if (Is(KnownFolders.GetPath(KnownFolders.Downloads))) return ("", T("Stiahnuté"));
+        if (Is(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures))) return ("", T("Obrázky"));
+        if (Is(Environment.GetFolderPath(Environment.SpecialFolder.MyMusic))) return ("", T("Hudba"));
+        if (Is(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos))) return ("", T("Videá"));
         var name = Path.GetFileName(SidebarLists.Normalize(path));
         if (string.IsNullOrEmpty(name)) return ("", DriveLabel(new DriveInfo(path)));   // koreň disku
         return ("", name);
@@ -67,9 +67,9 @@ public partial class MainWindow
         if (group == GroupFavorites)
         {
             var menu = new ContextMenu();
-            menu.Items.Add(Item("Otvoriť na novej karte", null, () => NewTab(key), ""));
+            menu.Items.Add(Item(T("Otvoriť na novej karte"), null, () => NewTab(key), ""));
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item("Odstrániť z Obľúbených", null, () => SetFavorites(SidebarLists.Remove(Favorites, key)), ""));
+            menu.Items.Add(Item(T("Odstrániť z Obľúbených"), null, () => SetFavorites(SidebarLists.Remove(Favorites, key)), ""));
             button.ContextMenu = menu;
         }
     }

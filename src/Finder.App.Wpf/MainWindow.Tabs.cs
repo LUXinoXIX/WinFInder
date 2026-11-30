@@ -138,7 +138,7 @@ public partial class MainWindow
     private FrameworkElement TabButton(TabState tab, int index, bool active)
     {
         var path = tab.Nav.CurrentPath;
-        var title = path is null ? "Nová karta" : DisplayName(PathSegments.Split(path)[^1]);
+        var title = path is null ? T("Nová karta") : DisplayName(PathSegments.Split(path)[^1]);
 
         var close = new Button
         {
@@ -148,7 +148,7 @@ public partial class MainWindow
             Height = 22,
             Padding = new Thickness(0),
             Margin = new Thickness(8, 0, 0, 0),
-            ToolTip = "Zavrieť kartu (Ctrl+W)",
+            ToolTip = T("Zavrieť kartu (Ctrl+W)"),
             Content = new TextBlock { Text = "", FontFamily = new FontFamily(GlyphFont), FontSize = 9 },
             Focusable = false,
         };
@@ -345,22 +345,22 @@ public partial class MainWindow
     private ContextMenu TabMenu(TabState tab)
     {
         var menu = new ContextMenu();
-        menu.Items.Add(Item("Nová karta", "Ctrl+T", () => NewTab(tab.Nav.CurrentPath, tab.Nav.RootPath), "\uE8A7"));
-        var move = Item("Presunúť kartu do nového okna", null, () => TearOffTabToNewWindow(tab), "\uE737");
+        menu.Items.Add(Item(T("Nová karta"), "Ctrl+T", () => NewTab(tab.Nav.CurrentPath, tab.Nav.RootPath), "\uE8A7"));
+        var move = Item(T("Presunúť kartu do nového okna"), null, () => TearOffTabToNewWindow(tab), "\uE737");
         move.IsEnabled = _tabs.Count > 1;
         menu.Items.Add(move);
-        var merge = Item("Zlúčiť všetky okná", null, MergeAllWindows, "\uE8A9");
+        var merge = Item(T("Zlúčiť všetky okná"), null, MergeAllWindows, "\uE8A9");
         merge.IsEnabled = Application.Current.Windows.OfType<MainWindow>().Count() > 1;
         menu.Items.Add(merge);
         menu.Items.Add(new Separator());
-        var closeOthers = Item("Zavrieť ostatné karty", null, () =>
+        var closeOthers = Item(T("Zavrieť ostatné karty"), null, () =>
         {
             for (var i = _tabs.Count - 1; i >= 0; i--)
                 if (!ReferenceEquals(_tabs.Tabs[i], tab)) CloseTab(i);
         });
         closeOthers.IsEnabled = _tabs.Count > 1;
         menu.Items.Add(closeOthers);
-        menu.Items.Add(Item("Zavrieť kartu", "Ctrl+W", () => CloseTab(_tabs.IndexOf(tab)), "\uE711"));
+        menu.Items.Add(Item(T("Zavrieť kartu"), "Ctrl+W", () => CloseTab(_tabs.IndexOf(tab)), "\uE711"));
         return menu;
     }
 

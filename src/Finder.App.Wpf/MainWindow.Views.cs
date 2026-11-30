@@ -206,13 +206,11 @@ public partial class MainWindow
     private void OnListHeaderClick(object sender, RoutedEventArgs e)
     {
         if (e.OriginalSource is not GridViewColumnHeader { Column.Header: string header }) return;
-        var field = header switch
-        {
-            "Dátum zmeny" => Finder.Core.Navigation.SortField.Modified,
-            "Veľkosť" => Finder.Core.Navigation.SortField.Size,
-            "Druh" => Finder.Core.Navigation.SortField.Kind,
-            _ => Finder.Core.Navigation.SortField.Name,
-        };
+        // Hlavičky sú preložené (XAML): porovnať s prekladom.
+        var field = header == T("Dátum zmeny") ? Finder.Core.Navigation.SortField.Modified
+            : header == T("Veľkosť") ? Finder.Core.Navigation.SortField.Size
+            : header == T("Druh") ? Finder.Core.Navigation.SortField.Kind
+            : Finder.Core.Navigation.SortField.Name;
         ApplySort(field, field == _sortField && !_sortDescending);
     }
 }

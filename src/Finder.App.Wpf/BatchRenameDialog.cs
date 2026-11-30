@@ -10,9 +10,9 @@ internal static class BatchRenameDialog
     public static IReadOnlyList<string>? Ask(Window owner, IReadOnlyList<string> names, IReadOnlyList<bool> isDirectory, IReadOnlyList<string> siblings)
     {
         var mode = new ComboBox { Margin = new Thickness(0, 0, 0, 10), MinWidth = 200, HorizontalAlignment = HorizontalAlignment.Left };
-        mode.Items.Add("Nahradiť text");
-        mode.Items.Add("Pridať text");
-        mode.Items.Add("Formát");
+        mode.Items.Add(T("Nahradiť text"));
+        mode.Items.Add(T("Pridať text"));
+        mode.Items.Add(T("Formát"));
         mode.SelectedIndex = 0;
 
         TextBox Box() => new() { Margin = new Thickness(0, 2, 0, 8), Padding = new Thickness(6, 4, 6, 4) };
@@ -22,32 +22,32 @@ internal static class BatchRenameDialog
         var find = Box();
         var replace = Box();
         var replacePanel = new StackPanel();
-        replacePanel.Children.Add(Label("Nájsť:"));
+        replacePanel.Children.Add(Label(T("Nájsť:")));
         replacePanel.Children.Add(find);
-        replacePanel.Children.Add(Label("Nahradiť za:"));
+        replacePanel.Children.Add(Label(T("Nahradiť za:")));
         replacePanel.Children.Add(replace);
 
         // Pridať
         var addText = Box();
         var addWhere = new ComboBox { Margin = new Thickness(0, 2, 0, 8), HorizontalAlignment = HorizontalAlignment.Left, MinWidth = 160 };
-        addWhere.Items.Add("za názov");
-        addWhere.Items.Add("pred názov");
+        addWhere.Items.Add(T("za názov"));
+        addWhere.Items.Add(T("pred názov"));
         addWhere.SelectedIndex = 0;
         var addPanel = new StackPanel { Visibility = Visibility.Collapsed };
-        addPanel.Children.Add(Label("Text:"));
+        addPanel.Children.Add(Label(T("Text:")));
         addPanel.Children.Add(addText);
         addPanel.Children.Add(addWhere);
 
         // Formát
         var baseName = Box();
-        baseName.Text = "Súbor";
+        baseName.Text = T("Súbor");
         var style = new ComboBox { Margin = new Thickness(0, 2, 8, 8), MinWidth = 150 };
-        style.Items.Add("Názov a číslo (1)");
-        style.Items.Add("Názov a počítadlo (00001)");
+        style.Items.Add(T("Názov a číslo (1)"));
+        style.Items.Add(T("Názov a počítadlo (00001)"));
         style.SelectedIndex = 0;
         var where = new ComboBox { Margin = new Thickness(0, 2, 0, 8), MinWidth = 120 };
-        where.Items.Add("číslo za názvom");
-        where.Items.Add("číslo pred názvom");
+        where.Items.Add(T("číslo za názvom"));
+        where.Items.Add(T("číslo pred názvom"));
         where.SelectedIndex = 0;
         var start = Box();
         start.Text = "1";
@@ -58,23 +58,23 @@ internal static class BatchRenameDialog
         formatRow.Children.Add(where);
         var formatPanel = new StackPanel { Visibility = Visibility.Collapsed };
         formatPanel.Children.Add(formatRow);
-        formatPanel.Children.Add(Label("Vlastný formát:"));
+        formatPanel.Children.Add(Label(T("Vlastný formát:")));
         formatPanel.Children.Add(baseName);
-        formatPanel.Children.Add(Label("Začať číslom:"));
+        formatPanel.Children.Add(Label(T("Začať číslom:")));
         formatPanel.Children.Add(start);
 
         var example = new TextBlock { Margin = new Thickness(0, 4, 0, 4), TextTrimming = TextTrimming.CharacterEllipsis };
         example.SetResourceReference(TextBlock.ForegroundProperty, "FinderTextSecondaryBrush");
         var error = new TextBlock { Margin = new Thickness(0, 0, 0, 10), TextWrapping = TextWrapping.Wrap, Foreground = System.Windows.Media.Brushes.IndianRed };
 
-        var ok = new Button { Content = "Premenovať", IsDefault = true, MinWidth = 96, Margin = new Thickness(0, 0, 8, 0), Style = (Style)owner.FindResource("AccentButton") };
-        var cancel = new Button { Content = "Zrušiť", IsCancel = true, MinWidth = 80, Style = (Style)owner.FindResource("OutlineButton") };
+        var ok = new Button { Content = T("Premenovať"), IsDefault = true, MinWidth = 96, Margin = new Thickness(0, 0, 8, 0), Style = (Style)owner.FindResource("AccentButton") };
+        var cancel = new Button { Content = T("Zrušiť"), IsCancel = true, MinWidth = 80, Style = (Style)owner.FindResource("OutlineButton") };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         buttons.Children.Add(ok);
         buttons.Children.Add(cancel);
 
         var panel = new StackPanel { Margin = new Thickness(18) };
-        panel.Children.Add(new TextBlock { Text = $"Premenovať {names.Count} položiek", FontWeight = FontWeights.SemiBold, FontSize = 15, Margin = new Thickness(0, 0, 0, 10) });
+        panel.Children.Add(new TextBlock { Text = Plural(names.Count, "Premenovať {0} položku", "Premenovať {0} položky", "Premenovať {0} položiek"), FontWeight = FontWeights.SemiBold, FontSize = 15, Margin = new Thickness(0, 0, 0, 10) });
         panel.Children.Add(mode);
         panel.Children.Add(replacePanel);
         panel.Children.Add(addPanel);
@@ -102,7 +102,7 @@ internal static class BatchRenameDialog
                 },
             };
             plan = BatchRename.Plan(names, isDirectory, options);
-            example.Text = $"Príklad: {plan[0]}";
+            example.Text = F("Príklad: {0}", plan[0]);
             var problem = BatchRename.Validate(names, plan, siblings);
             error.Text = problem ?? "";
             error.Visibility = problem is null ? Visibility.Collapsed : Visibility.Visible;
@@ -113,7 +113,7 @@ internal static class BatchRenameDialog
 
         var dialog = new Window
         {
-            Title = "Premenovať položky",
+            Title = T("Premenovať položky"),
             Owner = owner,
             Content = panel,
             Width = 440,

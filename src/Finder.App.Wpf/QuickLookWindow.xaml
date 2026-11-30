@@ -20,26 +20,26 @@
             BorderBrush="{DynamicResource FinderBorderBrush}">
       <DockPanel Margin="8,0,4,0">
         <Button DockPanel.Dock="Right" Style="{StaticResource CaptionCloseButton}" Height="44" Content="&#xE8BB;"
-                ToolTip="Zavrieť (medzerník)" WindowChrome.IsHitTestVisibleInChrome="True" Click="OnCloseClick"/>
+                ToolTip="{local:T 'Zavrieť (medzerník)'}" WindowChrome.IsHitTestVisibleInChrome="True" Click="OnCloseClick"/>
         <Button x:Name="FullScreenButton" DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Width="34" Height="30" MinWidth="0"
-                Padding="0" Margin="0,0,4,0" ToolTip="Celá obrazovka (F)" WindowChrome.IsHitTestVisibleInChrome="True"
+                Padding="0" Margin="0,0,4,0" ToolTip="{local:T 'Celá obrazovka (F)'}" WindowChrome.IsHitTestVisibleInChrome="True"
                 Click="OnFullScreenClick" Focusable="False">
           <TextBlock x:Name="FullScreenGlyph" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE740;" FontSize="14"/>
         </Button>
         <Button x:Name="RotateButton" DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Width="34" Height="30" MinWidth="0"
-                Padding="0" Margin="0,0,4,0" ToolTip="Otočiť doľava (R)" WindowChrome.IsHitTestVisibleInChrome="True"
+                Padding="0" Margin="0,0,4,0" ToolTip="{local:T 'Otočiť doľava (R)'}" WindowChrome.IsHitTestVisibleInChrome="True"
                 Click="OnRotateClick" Focusable="False" Visibility="Collapsed">
           <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE7AD;" FontSize="14"/>
         </Button>
         <Button x:Name="OpenButton" DockPanel.Dock="Right" Style="{StaticResource OutlineButton}" Margin="0,0,8,0"
-                WindowChrome.IsHitTestVisibleInChrome="True" Click="OnOpenClick" Content="Otvoriť"/>
+                WindowChrome.IsHitTestVisibleInChrome="True" Click="OnOpenClick" Content="{local:T 'Otvoriť'}"/>
         <StackPanel x:Name="SetNavigation" DockPanel.Dock="Left" Orientation="Horizontal" Visibility="Collapsed"
                     WindowChrome.IsHitTestVisibleInChrome="True">
-          <Button Style="{StaticResource FlatButton}" Width="30" Height="30" MinWidth="0" Padding="0" ToolTip="Predchádzajúca (←)"
+          <Button Style="{StaticResource FlatButton}" Width="30" Height="30" MinWidth="0" Padding="0" ToolTip="{local:T 'Predchádzajúca (←)'}"
                   Click="OnPreviousClick" Focusable="False">
             <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE76B;" FontSize="12"/>
           </Button>
-          <Button Style="{StaticResource FlatButton}" Width="30" Height="30" MinWidth="0" Padding="0" ToolTip="Ďalšia (→)"
+          <Button Style="{StaticResource FlatButton}" Width="30" Height="30" MinWidth="0" Padding="0" ToolTip="{local:T 'Ďalšia (→)'}"
                   Click="OnNextClick" Focusable="False">
             <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE76C;" FontSize="12"/>
           </Button>
@@ -72,7 +72,7 @@
                 BorderBrush="{DynamicResource FinderBorderBrush}" Padding="10,6">
           <DockPanel>
             <Button x:Name="PlayButton" DockPanel.Dock="Left" Style="{StaticResource FlatButton}" Width="32" Height="28" MinWidth="0" Padding="0"
-                    ToolTip="Prehrať / pozastaviť" Click="OnPlayClick" Focusable="False">
+                    ToolTip="{local:T 'Prehrať / pozastaviť'}" Click="OnPlayClick" Focusable="False">
               <TextBlock x:Name="PlayGlyph" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE769;" FontSize="14"/>
             </Button>
             <TextBlock x:Name="MediaTime" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="10,0,0,0" FontSize="12"
@@ -90,7 +90,7 @@
       </DockPanel>
       <!-- PDF, Word, Excel, video…: preview handler Windows (ako panel ukážky v Prieskumníkovi) -->
       <local:PreviewHandlerHost x:Name="HandlerHost" Visibility="Collapsed"/>
-      <TextBlock x:Name="LoadingText" Text="Načítava sa…" HorizontalAlignment="Center" VerticalAlignment="Center"
+      <TextBlock x:Name="LoadingText" Text="{local:T 'Načítava sa…'}" HorizontalAlignment="Center" VerticalAlignment="Center"
                  Foreground="{DynamicResource FinderTextSecondaryBrush}" Visibility="Collapsed"/>
     </Grid>
   </Grid>

@@ -85,6 +85,7 @@ public partial class App : Application
     {
         Options = AppOptions.Parse(e.Args);
         // Príkazy pre inštalátor (bez okna): zapnúť / vypnúť Finder namiesto Prieskumníka, uložiť záchranný skript.
+        Loc.SetLanguage(Loc.Resolve(null, System.Globalization.CultureInfo.CurrentUICulture), System.Globalization.CultureInfo.CurrentCulture);
         if (RunSetupCommand(e.Args) is { } exitCode)
         {
             Environment.Exit(exitCode);
@@ -100,6 +101,7 @@ public partial class App : Application
         DispatcherUnhandledException += OnUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += (_, args) => LogError(args.ExceptionObject as Exception);
         Settings = AppSettings.Load();
+        ApplyLanguage(Options.Language ?? Settings.Language);
         if (Options.SidebarAccent) Settings.SidebarStyle = "gray-blue";
         if (Options.SidebarStyle is { } sidebar) Settings.SidebarStyle = sidebar;
         if (Options.TabStyle is { } tabs)
@@ -154,7 +156,7 @@ public partial class App : Application
         LogError(e.Exception);
         e.Handled = true;
         if (Options.ScreenshotPath is not null) return;
-        MessageBox.Show($"Nastala neočakávaná chyba:\n{e.Exception.Message}\n\nPodrobnosti sú v súbore {ErrorLog}",
+        MessageBox.Show(F("Nastala neočakávaná chyba:\n{0}\n\nPodrobnosti sú v súbore {1}", e.Exception.Message, ErrorLog),
             "Finder", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
@@ -190,6 +192,46 @@ public partial class App : Application
     /// Voliteľný vzhľad: ľavý panel (sivý / sivý s modrým výberom / modrý s tmavšími modrými ikonami a výberom)
     /// a pruh kariet (tmavší). Kľúče sa nastavia nad slovníkom témy, takže fungujú vo svetlej aj tmavej.
     /// </summary>
+    /// <summary>
+    /// Jazyk aplikácie ("auto"/null = podľa Windowsu). Hebrejčina a arabčina zrkadlia všetky okná (sprava doľava).
+    /// Volá sa raz pri štarte pred vytvorením okien; zmena v Nastaveniach platí po reštarte.
+    /// </summary>
+    /// <summary>Šípky (Segoe Fluent Icons), ktoré pri písaní sprava doľava ukazujú opačne: späť, dopredu, ‹ › (tlačidlo prehrať ostáva).</summary>
+    private static readonly HashSet<char> DirectionalGlyphs = ['\uE72B', '\uE72A', '\uE76B', '\uE76C'];
+
+    private static void ApplyLanguage(string? setting)
+    {
+        var ui = System.Globalization.CultureInfo.CurrentUICulture;
+        Loc.SetLanguage(Loc.Resolve(setting, ui), System.Globalization.CultureInfo.CurrentCulture);
+        System.Threading.Thread.CurrentThread.CurrentUICulture = Loc.Culture;
+        if (!Loc.IsRightToLeft) return;
+        // Zrkadlené okno: obrázky, video a ikony súborov sa nesmú prevrátiť; šípky (späť, ďalej, ›) áno.
+        EventManager.RegisterClassHandler(typeof(System.Windows.Controls.Image), FrameworkElement.LoadedEvent,
+            new RoutedEventHandler((sender, _) => ((FrameworkElement)sender).FlowDirection = FlowDirection.LeftToRight));
+        EventManager.RegisterClassHandler(typeof(System.Windows.Controls.MediaElement), FrameworkElement.LoadedEvent,
+            new RoutedEventHandler((sender, _) => ((FrameworkElement)sender).FlowDirection = FlowDirection.LeftToRight));
+        EventManager.RegisterClassHandler(typeof(System.Windows.Controls.TextBlock), FrameworkElement.LoadedEvent,
+            new RoutedEventHandler((sender, _) =>
+            {
+                if (sender is System.Windows.Controls.TextBlock { Text: [var glyph] } block && DirectionalGlyphs.Contains(glyph))
+                {
+                    block.RenderTransformOrigin = new Point(0.5, 0.5);
+                    block.RenderTransform = new System.Windows.Media.ScaleTransform(-1, 1);
+                }
+            }));
+        try
+        {
+            FrameworkElement.FlowDirectionProperty.OverrideMetadata(typeof(Window),
+                new FrameworkPropertyMetadata(FlowDirection.RightToLeft, FrameworkPropertyMetadataOptions.Inherits | FrameworkPropertyMetadataOptions.AffectsArrange | FrameworkPropertyMetadataOptions.AffectsParentArrange));
+        }
+        catch (ArgumentException)
+        {
+            // Metadáta už existujú: nastaviť každé okno pri načítaní.
+            EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
+                new RoutedEventHandler((sender, _) => ((Window)sender).FlowDirection = FlowDirection.RightToLeft));
+        }
+    }
+
     public static void ApplyAppearance()
     {
         var theme = Current.Resources.MergedDictionaries[0];

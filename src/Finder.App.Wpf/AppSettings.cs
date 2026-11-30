@@ -20,6 +20,9 @@ public sealed class AppSettings
     /// <summary>Modrý pásik na aktívnej karte dole (true) alebo hore (false, null = predvolené hore).</summary>
     public bool? TabStripeBottom { get; set; }
 
+    /// <summary>Jazyk aplikácie: null = podľa Windowsu, inak kód z <see cref="Loc.Languages"/>.</summary>
+    public string? Language { get; set; }
+
     /// <summary>Štýl kariet bez polohy pásika; starší "both-bottom" sa číta ako "both".</summary>
     public string EffectiveTabStyle => TabStyle is "both-bottom" ? "both" : TabStyle ?? "both";   // schválené: tmavší pás + prúžok
 

@@ -15,7 +15,7 @@ public static class ZipExtractor
 
     public static string Extract(string zipPath, CancellationToken token = default)
     {
-        var parent = Path.GetDirectoryName(zipPath) ?? throw new ArgumentException("Archív nemá priečinok.", nameof(zipPath));
+        var parent = Path.GetDirectoryName(zipPath) ?? throw new ArgumentException(T("Archív nemá priečinok."), nameof(zipPath));
         using var archive = ZipFile.OpenRead(zipPath);
         var entries = archive.Entries.Where(e => !IsJunk(e.FullName)).ToList();
 

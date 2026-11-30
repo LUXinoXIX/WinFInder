@@ -54,6 +54,20 @@ Shot '39-tabs-stripe-bottom-dark' 'dark' $logo '--tabs 3 --tab-style both --tab-
 Shot '40-keys-ctrl-t'          'light' $logo '--send-keys "ctrl+T ctrl+N"'
 Shot '41-keys-in-address'      'light' $logo '--send-keys "ctrl+L ctrl+T ctrl+N"'
 
+# Jazyky (--lang): stĺpce v každom jazyku, hebrejčina a arabčina sprava doľava
+Shot '50-lang-en'              'light' $logo '--lang en'
+Shot '51-lang-cs'              'light' $logo '--lang cs'
+Shot '52-lang-de'              'light' $logo '--lang de --tabs 2'
+Shot '53-lang-hu'              'light' $logo '--lang hu'
+Shot '54-lang-pl'              'light' $logo '--lang pl --view list'
+Shot '55-lang-uk'              'dark'  $logo '--lang uk'
+Shot '56-lang-he'              'light' $logo '--lang he --tabs 2'
+Shot '57-lang-ar'              'light' $logo '--lang ar'
+Shot '58-lang-ar-list'         'dark'  $logo '--lang ar --view list'
+Shot '59-lang-he-settings'     'light' $logo '--lang he --settings'
+Shot '60-lang-en-search'       'light' $logo '--lang en --search "a"'
+Shot '61-lang-de-info'         'light' $logo '--lang de --info'
+
 # Zoradenie podľa dátumu: ukážkovým položkám sa nastavia rôzne dátumy (oddeľovače Dnes, Včera, …)
 $dates = @{ 'Fotky' = -1; 'Hudba' = -3; 'Školenia' = -12; 'Účtovníctvo' = -75; 'Zoznam úloh.txt' = -420 }
 foreach ($name in $dates.Keys) {
