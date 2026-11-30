@@ -197,7 +197,14 @@ public partial class App : Application
     /// Volá sa raz pri štarte pred vytvorením okien; zmena v Nastaveniach platí po reštarte.
     /// </summary>
     /// <summary>Šípky (Segoe Fluent Icons), ktoré pri písaní sprava doľava ukazujú opačne: späť, dopredu, ‹ › (tlačidlo prehrať ostáva).</summary>
-    private static readonly HashSet<char> DirectionalGlyphs = ['\uE72B', '\uE72A', '\uE76B', '\uE76C'];
+    private static readonly Dictionary<char, char> MirroredGlyphs = new()
+    {
+        ['\uE72B'] = '\uE72A', ['\uE72A'] = '\uE72B',   // späť ↔ dopredu
+        ['\uE76B'] = '\uE76C', ['\uE76C'] = '\uE76B',   // ‹ ↔ ›
+    };
+
+    /// <summary>Koľko šípok sa otočilo (kontrola v CI).</summary>
+    internal static int MirroredGlyphCount;
 
     private static void ApplyLanguage(string? setting)
     {
@@ -213,10 +220,13 @@ public partial class App : Application
         EventManager.RegisterClassHandler(typeof(System.Windows.Controls.TextBlock), FrameworkElement.LoadedEvent,
             new RoutedEventHandler((sender, _) =>
             {
-                if (sender is System.Windows.Controls.TextBlock { Text: [var glyph] } block && DirectionalGlyphs.Contains(glyph))
+                // Symboly písma sa pri písaní sprava doľava nezrkadlia: vymeniť za opačnú šípku.
+                if (sender is System.Windows.Controls.TextBlock { Text: [var glyph] } block
+                    && MirroredGlyphs.TryGetValue(glyph, out var mirrored)
+                    && !System.Windows.Data.BindingOperations.IsDataBound(block, System.Windows.Controls.TextBlock.TextProperty))
                 {
-                    block.RenderTransformOrigin = new Point(0.5, 0.5);
-                    block.RenderTransform = new System.Windows.Media.ScaleTransform(-1, 1);
+                    block.Text = mirrored.ToString();
+                    MirroredGlyphCount++;
                 }
             }));
         // Každé okno sprava doľava: hlavné okná si to nastavia v konštruktore (bez preblikávania), ostatné pri načítaní.

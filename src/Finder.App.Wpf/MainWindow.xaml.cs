@@ -1229,8 +1229,11 @@ public partial class MainWindow : Window
             var bitmap = new RenderTargetBitmap(width, height, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
             bitmap.Render(root);
 
+            // Sprava doľava: RenderTargetBitmap vykreslí zrkadlený obsah aj so zrkadlením okna, výsledok je prevrátený.
+            if (Loc.IsRightToLeft) Console.Error.WriteLine($"rtl: otočené šípky {App.MirroredGlyphCount}");
+            BitmapSource image = Loc.IsRightToLeft ? new TransformedBitmap(bitmap, new ScaleTransform(-1, 1)) : bitmap;
             var encoder = new PngBitmapEncoder();
-            encoder.Frames.Add(BitmapFrame.Create(bitmap));
+            encoder.Frames.Add(BitmapFrame.Create(image));
 
             var full = Path.GetFullPath(path);
             Directory.CreateDirectory(Path.GetDirectoryName(full)!);
