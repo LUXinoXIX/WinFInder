@@ -25,7 +25,7 @@ public partial class MainWindow
         {
             if (cache && DisplayNames.TryGetValue(path, out var cached)) return cached;
         }
-        var name = Drives.DisplayName(path) ?? fallback();
+        var name = Ltr(Drives.DisplayName(path) ?? fallback());
         lock (DisplayNames) DisplayNames[path] = name;
         return name;
     }

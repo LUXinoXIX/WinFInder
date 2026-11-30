@@ -131,8 +131,8 @@ public sealed class VirtualFolderProvider : IFolderProvider
             {
                 if (!drive.IsReady) continue;
                 var root = drive.RootDirectory.FullName;
-                var label = Drives.DisplayName(root)
-                            ?? F("{0} ({1})", (string.IsNullOrWhiteSpace(drive.VolumeLabel) ? T("Miestny disk") : drive.VolumeLabel), root.TrimEnd('\\'));
+                var label = Ltr(Drives.DisplayName(root)
+                            ?? F("{0} ({1})", (string.IsNullOrWhiteSpace(drive.VolumeLabel) ? T("Miestny disk") : drive.VolumeLabel), root.TrimEnd('\\')));
                 list.Add(new FileSystemItem(label, root, true, 0, drive.RootDirectory.LastWriteTimeUtc));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
