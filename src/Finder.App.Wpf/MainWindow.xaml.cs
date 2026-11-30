@@ -173,6 +173,11 @@ public partial class MainWindow : Window
         if (options.QuickLook) ToggleQuickLook();
         if (options.Info) ShowInfoWindows(SelectedItems);
         if (options.SendKeys is { } keys && options.ScreenshotPath is { } keysShot) await KeyTest.RunAsync(this, keys, keysShot);
+        if (options.ContextMenu is { } submenu && options.ScreenshotPath is { } menuShot)
+        {
+            await SaveContextMenuScreenshotAsync(submenu, menuShot);
+            return;
+        }
         if (options.ScreenshotPath is { } screenshot) await SaveScreenshotAsync(screenshot);
     }
 

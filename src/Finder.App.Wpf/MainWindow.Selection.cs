@@ -211,6 +211,7 @@ public partial class MainWindow
                     return true;
                 })));
             if (sendTo.Items.Count == 0) sendTo.IsEnabled = false;
+            foreach (var copyMove in CopyMoveSubmenus(items)) menu.Items.Add(copyMove);
             menu.Items.Add(sendTo);
             menu.Items.Add(new Separator());
         }

@@ -473,3 +473,9 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - Ukážkový `Špecifikácia.docx` je teraz skutočný dokument s vlastnosťami; screenshoty 42–44.
 - Neoverené: hodnoty Shellu pre staré .doc (CI nemá také súbory); dátum „Naposledy uložené" uloží Office, pri súboroch z iných programov môže chýbať.
 - Oprava (hlásené používateľom): náhľad Wordu hlásil „The method or operation is not implemented". Preview handler Office vráti E_NOTIMPL (v .NET NotImplementedException) pri niektorom spôsobe inicializácie; `PreviewHandlerSession` teraz skúša stream → položku → súbor a NotImplementedException zachytáva; `PreviewHandlerHost.ShowAsync` akúkoľvek chybu cudzieho handlera zapíše do error.log a ukáže náhradný náhľad. V CI neoveriteľné (nie je tam Office).
+
+### 8.24 Kontextové menu: terminál, Kopírovať do, Presunúť do (30. 11. 2026)
+- „Otvoriť v termináli ›" (položka aj prázdne miesto; pri súbore jeho priečinok): Windows Terminal (ak je alias `wt.exe`), PowerShell (pwsh 7, inak Windows PowerShell), Príkazový riadok, a PowerShell/Príkazový riadok ako správca (`runas`, priečinok sa nastaví príkazom, lebo zvýšený proces štartuje v System32). Nie pre virtuálne miesta.
+- „Kopírovať do ›" a „Presunúť do ›" (jedna aj viac položiek): naposledy použité ciele (`AppSettings.RecentDestinations`, logika `Finder.Core.Operations.RecentDestinations` s testami), obľúbené zo sidebaru (bez Nedávnych), „Vybrať priečinok…" (OpenFolderDialog). Vykonáva sa cez `CopyIntoAsync`/`MoveIntoAsync` (IFileOperation, Späť).
+- Screenshoty 45–47 cez nový prepínač `--context-menu "<podmenu>"` (okno + menu + podmenu vykreslené do jedného obrázka).
+- Neoverené v CI: skutočné spustenie terminálu a dialóg výberu priečinka.
