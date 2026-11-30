@@ -464,3 +464,11 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - Neprekladá sa: názvy súborov skriptov („Vrátiť Prieskumníka.cmd"), kľúčové slová hľadania (`druh:`, `zmenené:`), ukážkové dáta v `tests/fixtures`, inštalátor (zatiaľ SK/CZ).
 - Preklady urobil Claude; odporúčam, aby ich skontroloval rodený hovoriaci (hlavne HE, AR, UK, HU).
 - Screenshoty 50–61 (`--lang`).
+
+### 8.23 Dátum s časom a údaje z dokumentov Office (30. 11. 2026)
+- Náhľadový panel a okno Informácie ukazujú pri „Vytvorené" a „Zmenené" aj čas (`MainWindow.FormatDateTime`, formát je súčasť prekladu: „d. MMMM yyyy 'o' H:mm"). Stĺpce a zoznam ostávajú pri krátkom dátume.
+- `Finder.Core/Documents/OfficeDocument.cs`: číta docx/xlsx/pptx (aj makrá, šablóny, vsdx) priamo zo ZIP-u (docProps/core.xml, app.xml, xl/workbook.xml), bez Office. Údaje: názov, predmet, autor, naposledy uložil, naposledy uložené (dátum a čas z dokumentu), obsah vytvorený, revízia, celkový čas úprav, strany, slová, znaky, riadky, odseky, snímky (skryté, poznámky), hárky Excelu s názvami, firma, kľúčové slová, kategória, komentáre, šablóna (okrem Normal.dotm), naposledy vytlačené, aplikácia. Testy `OfficeDocumentTests`.
+- `DocumentDetails` (WPF) skladá riadky: náhľad ukazuje podstatné (autor, naposledy uložil ak je iný, uložené, strany/snímky/hárky, slová, čas úprav), Informácie všetko. Súbor „iba online" sa neotvára; pred otvorením sa znovu overia atribúty (RECALL_ON_DATA_ACCESS/RECALL_ON_OPEN/OFFLINE).
+- Staré .doc/.xls/.ppt a iné formáty cez vlastnosti Shellu (`ShellProperties.Wanted` doplnené o Predmet, Naposledy uložil, Naposledy uložené, Čas úprav, Revízia, Firma, Kľúčové slová, Komentáre, Snímky).
+- Ukážkový `Špecifikácia.docx` je teraz skutočný dokument s vlastnosťami; screenshoty 42–44.
+- Neoverené: hodnoty Shellu pre staré .doc (CI nemá také súbory); dátum „Naposledy uložené" uloží Office, pri súboroch z iných programov môže chýbať.

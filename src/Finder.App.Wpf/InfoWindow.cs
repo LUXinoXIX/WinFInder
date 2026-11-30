@@ -94,8 +94,8 @@ internal sealed class InfoWindow : Window
         where.SetResourceReference(TextBlock.ForegroundProperty, "FinderAccentBrush");
         where.MouseLeftButtonUp += (_, _) => _reveal(_item);
         Row(_general, T("Umiestnenie"), where);
-        if (_item.Created is { } created) Row(_general, T("Vytvorené"), MainWindow.FormatDate(created));
-        Row(_general, T("Zmenené"), MainWindow.FormatDate(_item.Modified));
+        if (_item.Created is { } created) Row(_general, T("Vytvorené"), MainWindow.FormatDateTime(created));
+        Row(_general, T("Zmenené"), MainWindow.FormatDateTime(_item.Modified));
         if (_item.Cloud != CloudState.None)
             Row(_general, "OneDrive", _item.Cloud switch
             {
@@ -188,11 +188,9 @@ internal sealed class InfoWindow : Window
                 var (bytes, files, folders) = await Task.Run(() => Measure(_item.FullPath, token), token);
                 SetRow("size", F("{0} na disku, {1:N0} súborov, {2:N0} priečinkov", MainWindow.FormatSize(bytes), files, folders));
             }
-            IReadOnlyList<(string Label, string Value)> properties = Array.Empty<(string, string)>();
-            if (_item.Cloud != CloudState.OnlineOnly && !_item.IsDirectory)
-                properties = await ShellProperties.GetAsync(_item.FullPath, token);
+            var properties = await DocumentDetails.GetAsync(_item, full: true, token);
             _more.Children.Clear();
-            foreach (var (label, value) in MainWindow.PreviewRowsFrom(properties)) Row(_more, label, value);
+            foreach (var (label, value) in properties) Row(_more, label, value);
             if (_more.Children.Count == 0) _more.Children.Add(Secondary(T("Žiadne ďalšie údaje.")));
 
             if (!_item.IsDirectory)

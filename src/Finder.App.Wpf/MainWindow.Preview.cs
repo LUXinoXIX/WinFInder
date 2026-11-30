@@ -48,8 +48,8 @@ public partial class MainWindow
             PreviewKind.Text = F("{0} · {1}", type, FormatSize(item.Size));
         }
 
-        if (item.Created is { } created) AddPreviewRow(T("Vytvorené"), FormatDate(created));
-        if (item.Modified.Year >= 1980) AddPreviewRow(T("Zmenené"), FormatDate(item.Modified));
+        if (item.Created is { } created) AddPreviewRow(T("Vytvorené"), FormatDateTime(created));
+        if (item.Modified.Year >= 1980) AddPreviewRow(T("Zmenené"), FormatDateTime(item.Modified));
         if (CloudText(item.Cloud) is { } cloud) AddPreviewRow("OneDrive", cloud.Text, cloud.Glyph, cloud.BrushKey);
 
         OpenButton.Content = T("Otvoriť");
@@ -59,44 +59,25 @@ public partial class MainWindow
             _ = LoadPropertiesAsync(item, token);
     }
 
-    /// <summary>Viac údajov ako vo Finderi: fotka (odfotené, fotoaparát, clona…), video a zvuk (dĺžka…), dokument (strany, autor).</summary>
+    /// <summary>Viac údajov ako vo Finderi: dokument Office (autor, naposledy uložené, strany…), fotka, video, zvuk.</summary>
     private async Task LoadPropertiesAsync(FileSystemItem item, CancellationToken token)
     {
         IReadOnlyList<(string Label, string Value)> properties;
         try
         {
-            properties = await ShellProperties.GetAsync(item.FullPath, token);
+            properties = await DocumentDetails.GetAsync(item, full: false, token);
         }
         catch (OperationCanceledException)
         {
             return;
         }
         if (token.IsCancellationRequested) return;
-        foreach (var row in PreviewRowsFrom(properties))
+        foreach (var row in properties)
         {
             // Rozmery fotky pridáva aj načítanie obrázka: neopakovať.
-            if (row.Label == "Rozmery" && HasPreviewRow(T("Rozmery"))) continue;
+            if (row.Label == T("Rozmery") && HasPreviewRow(T("Rozmery"))) continue;
             AddPreviewRow(row.Label, row.Value);
         }
-    }
-
-    /// <summary>Šírka a výška videa spolu ako „Rozlíšenie"; ostatné ako sú.</summary>
-    internal static IEnumerable<(string Label, string Value)> PreviewRowsFrom(IReadOnlyList<(string Label, string Value)> properties)
-    {
-        var width = properties.FirstOrDefault(p => p.Label == "Šírka videa").Value;
-        var height = properties.FirstOrDefault(p => p.Label == "Výška videa").Value;
-        foreach (var p in properties)
-        {
-            if (p.Label == "Šírka videa")
-            {
-                if (height is not null) yield return (T("Rozlíšenie"), F("{0} × {1}", Digits(width), Digits(height)));
-                continue;
-            }
-            if (p.Label == "Výška videa") continue;
-            yield return p;
-        }
-
-        static string Digits(string? text) => new((text ?? "").Where(char.IsDigit).ToArray());
     }
 
     private bool HasPreviewRow(string label) =>
@@ -175,6 +156,15 @@ public partial class MainWindow
         if (local.Date == DateTime.Today) return F("Dnes {0:H:mm}", local);
         if (local.Date == DateTime.Today.AddDays(-1)) return F("Včera {0:H:mm}", local);
         return local.ToString(T("d. MMMM yyyy"), Sk);   // formát dátumu je súčasť prekladu
+    }
+
+    /// <summary>Dátum aj s časom (náhľad, Informácie): „24. novembra 2026 o 14:32", dnes a včera ako pri <see cref="FormatDate"/>.</summary>
+    internal static string FormatDateTime(DateTimeOffset value)
+    {
+        if (value.Year < 1980) return "–";
+        var local = value.ToLocalTime().DateTime;
+        if (local.Date == DateTime.Today || local.Date == DateTime.Today.AddDays(-1)) return FormatDate(value);
+        return local.ToString(T("d. MMMM yyyy 'o' H:mm"), Sk);
     }
 
     internal static string FallbackTypeName(string name)
