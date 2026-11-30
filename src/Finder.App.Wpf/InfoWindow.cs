@@ -280,9 +280,10 @@ internal sealed class InfoWindow : Window
     private void Row(StackPanel host, string label, object value, string? name = null)
     {
         var grid = new Grid { Margin = new Thickness(0, 2, 0, 2) };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(96) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var key = new TextBlock { Text = label + ":", HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 8, 0) };
+        // Dlhé popisy (napr. „Znaky (s medzerami)", v nemčine…) sa zalomia, neorežú.
+        var key = new TextBlock { Text = label + ":", TextAlignment = TextAlignment.Right, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 8, 0) };
         key.SetResourceReference(TextBlock.ForegroundProperty, "FinderTextSecondaryBrush");
         grid.Children.Add(key);
         var element = value as UIElement ?? new TextBlock { Text = value.ToString(), TextWrapping = TextWrapping.Wrap };
