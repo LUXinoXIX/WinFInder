@@ -37,11 +37,11 @@
                     WindowChrome.IsHitTestVisibleInChrome="True">
           <Button Style="{StaticResource FlatButton}" Width="30" Height="30" MinWidth="0" Padding="0" ToolTip="{local:T 'Predchádzajúca (←)'}"
                   Click="OnPreviousClick" Focusable="False">
-            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE76B;" FontSize="12"/>
+            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="{x:Static local:Glyphs.Backward}" FontSize="12"/>
           </Button>
           <Button Style="{StaticResource FlatButton}" Width="30" Height="30" MinWidth="0" Padding="0" ToolTip="{local:T 'Ďalšia (→)'}"
                   Click="OnNextClick" Focusable="False">
-            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE76C;" FontSize="12"/>
+            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="{x:Static local:Glyphs.Forward}" FontSize="12"/>
           </Button>
           <TextBlock x:Name="SetCounter" VerticalAlignment="Center" Margin="6,0,0,0" FontSize="12"
                      Foreground="{DynamicResource FinderTextSecondaryBrush}"/>

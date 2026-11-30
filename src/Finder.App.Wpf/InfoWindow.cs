@@ -28,6 +28,7 @@ internal sealed class InfoWindow : Window
 
     public InfoWindow(Window owner, FileSystemItem item, Action<FileSystemItem, string> rename, Action<FileSystemItem> reveal)
     {
+        if (Loc.IsRightToLeft) FlowDirection = FlowDirection.RightToLeft;
         _item = item;
         _rename = rename;
         _reveal = reveal;

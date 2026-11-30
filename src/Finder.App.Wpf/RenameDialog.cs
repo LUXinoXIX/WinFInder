@@ -28,6 +28,7 @@ internal static class RenameDialog
 
         var dialog = new Window
         {
+            FlowDirection = Loc.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
             Title = title,
             Owner = owner,
             Content = panel,
