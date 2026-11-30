@@ -170,8 +170,14 @@ public partial class MainWindow : Window
         if (options.Settings) ShowSettings();
         if (options.QuickLook) ToggleQuickLook();
         if (options.Info) ShowInfoWindows(SelectedItems);
+        if (options.SendKeys is { } keys && options.ScreenshotPath is { } keysShot) await KeyTest.RunAsync(this, keys, keysShot);
         if (options.ScreenshotPath is { } screenshot) await SaveScreenshotAsync(screenshot);
     }
+
+    /// <summary>Stav pre test skratiek: počet kariet a čo má fokus.</summary>
+    internal string DescribeForKeyTest() =>
+        $"tabs={_tabs.Count} focus={Keyboard.FocusedElement?.GetType().Name ?? "none"}"
+        + (Keyboard.FocusedElement is FrameworkElement { Name: { Length: > 0 } name } ? $"({name})" : "");
 
     /// <summary>Ďalšie spustenie Findra (dvojklik na priečinok, Win+E…): nová karta a okno do popredia.</summary>
     /// <summary>Ďalšie spustenie Findra (Win+E, priečinok z plochy, „Otvoriť priečinok"): nové okno, ako v Prieskumníkovi.</summary>
@@ -473,7 +479,9 @@ public partial class MainWindow : Window
         {
             e.Handled = true;
             var text = Environment.ExpandEnvironmentVariables(GoToPath.Expand(AddressBox.Text, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)));
+            FocusColumn(_activeIndex);
             EndAddressEdit();
+            _focusActiveAfterChange = true;
             Navigate(() => _nav.OpenAsync(text));
         }
     }
@@ -545,8 +553,38 @@ public partial class MainWindow : Window
             e.Handled = e.Key != Key.Tab;
             return;
         }
-        if (Keyboard.FocusedElement is TextBox) return;   // písanie cesty v adresnom riadku
+        if (Keyboard.FocusedElement is TextBox box)
+        {
+            if (box.IsVisible)
+            {
+                // Písanie v adresnom riadku, hľadaní alebo pri premenovaní: kláves patrí textu,
+                // okrem príkazov okna (nová karta, nové okno…), ktoré vo Finderi fungujú vždy.
+                if (IsWindowCommand(e) && HandleShortcut(e)) e.Handled = true;
+                return;
+            }
+            // Skrytý textový box (zavretý adresný riadok) si nechal fokus: vrátiť ho do stĺpca.
+            FocusColumn(_activeIndex);
+        }
         if (HandleShortcut(e)) e.Handled = true;
+    }
+
+    /// <summary>Príkaz okna z Quick Look (Ctrl+T, Ctrl+N…): vykoná ho okno Findra.</summary>
+    internal bool TryWindowCommand(KeyEventArgs e) => IsWindowCommand(e) && HandleShortcut(e);
+
+    /// <summary>Skratky, ktoré fungujú aj počas písania textu: karty, okná, Ctrl+J, Ctrl+L, Ctrl+F.</summary>
+    private static bool IsWindowCommand(KeyEventArgs e)
+    {
+        var mods = Keyboard.Modifiers;
+        if (!mods.HasFlag(ModifierKeys.Control) || mods.HasFlag(ModifierKeys.Alt)) return false;
+        var shift = mods.HasFlag(ModifierKeys.Shift);
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        return key switch
+        {
+            Key.T or Key.N or Key.W or Key.Tab or Key.J or Key.L or Key.F => true,
+            Key.M or Key.G => shift,
+            >= Key.D1 and <= Key.D9 => !shift,
+            _ => false,
+        };
     }
 
     /// <summary>Šípka → : fokus do otvoreného stĺpca a výber prvej položky.</summary>

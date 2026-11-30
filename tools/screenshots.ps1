@@ -50,6 +50,10 @@ Shot '17-tabs-both'           'light' $logo '--tabs 3 --tab-style both --sidebar
 Shot '38-tabs-stripe-bottom'  'light' $logo '--tabs 3 --tab-style both --tab-stripe bottom'
 Shot '39-tabs-stripe-bottom-dark' 'dark' $logo '--tabs 3 --tab-style both --tab-stripe bottom'
 
+# Test skratiek skutočnými stlačeniami (SendInput); výsledok v 40-*.keys.txt / 41-*.keys.txt
+Shot '40-keys-ctrl-t'          'light' $logo '--send-keys "ctrl+T ctrl+N"'
+Shot '41-keys-in-address'      'light' $logo '--send-keys "ctrl+L ctrl+T ctrl+N"'
+
 # Zoradenie podľa dátumu: ukážkovým položkám sa nastavia rôzne dátumy (oddeľovače Dnes, Včera, …)
 $dates = @{ 'Fotky' = -1; 'Hudba' = -3; 'Školenia' = -12; 'Účtovníctvo' = -75; 'Zoznam úloh.txt' = -420 }
 foreach ($name in $dates.Keys) {
