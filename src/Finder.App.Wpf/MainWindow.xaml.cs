@@ -732,7 +732,7 @@ public partial class MainWindow : Window
     {
         var chevron = new TextBlock
         {
-            Text = "",
+            Text = Glyphs.Forward,
             FontFamily = new FontFamily(GlyphFont),
             FontSize = size,
             Margin = new Thickness(3, 0, 3, 0),
@@ -1230,7 +1230,6 @@ public partial class MainWindow : Window
             bitmap.Render(root);
 
             // Sprava doľava: RenderTargetBitmap vykreslí zrkadlený obsah aj so zrkadlením okna, výsledok je prevrátený.
-            if (Loc.IsRightToLeft) Console.Error.WriteLine($"rtl: otočené šípky {App.MirroredGlyphCount}");
             BitmapSource image = Loc.IsRightToLeft ? new TransformedBitmap(bitmap, new ScaleTransform(-1, 1)) : bitmap;
             var encoder = new PngBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(image));

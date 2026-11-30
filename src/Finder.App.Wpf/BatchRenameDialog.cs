@@ -113,6 +113,7 @@ internal static class BatchRenameDialog
 
         var dialog = new Window
         {
+            FlowDirection = Loc.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
             Title = T("Premenovať položky"),
             Owner = owner,
             Content = panel,

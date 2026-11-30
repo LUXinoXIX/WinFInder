@@ -196,42 +196,13 @@ public partial class App : Application
     /// Jazyk aplikácie ("auto"/null = podľa Windowsu). Hebrejčina a arabčina zrkadlia všetky okná (sprava doľava).
     /// Volá sa raz pri štarte pred vytvorením okien; zmena v Nastaveniach platí po reštarte.
     /// </summary>
-    /// <summary>Šípky (Segoe Fluent Icons), ktoré pri písaní sprava doľava ukazujú opačne: späť, dopredu, ‹ › (tlačidlo prehrať ostáva).</summary>
-    private static readonly Dictionary<char, char> MirroredGlyphs = new()
-    {
-        ['\uE72B'] = '\uE72A', ['\uE72A'] = '\uE72B',   // späť ↔ dopredu
-        ['\uE76B'] = '\uE76C', ['\uE76C'] = '\uE76B',   // ‹ ↔ ›
-    };
-
-    /// <summary>Koľko šípok sa otočilo (kontrola v CI).</summary>
-    internal static int MirroredGlyphCount;
-
     private static void ApplyLanguage(string? setting)
     {
         var ui = System.Globalization.CultureInfo.CurrentUICulture;
         Loc.SetLanguage(Loc.Resolve(setting, ui), System.Globalization.CultureInfo.CurrentCulture);
         System.Threading.Thread.CurrentThread.CurrentUICulture = Loc.Culture;
-        if (!Loc.IsRightToLeft) return;
-        // Zrkadlené okno: obrázky, video a ikony súborov sa nesmú prevrátiť; šípky (späť, ďalej, ›) áno.
-        EventManager.RegisterClassHandler(typeof(System.Windows.Controls.Image), FrameworkElement.LoadedEvent,
-            new RoutedEventHandler((sender, _) => ((FrameworkElement)sender).FlowDirection = FlowDirection.LeftToRight));
-        EventManager.RegisterClassHandler(typeof(System.Windows.Controls.MediaElement), FrameworkElement.LoadedEvent,
-            new RoutedEventHandler((sender, _) => ((FrameworkElement)sender).FlowDirection = FlowDirection.LeftToRight));
-        EventManager.RegisterClassHandler(typeof(System.Windows.Controls.TextBlock), FrameworkElement.LoadedEvent,
-            new RoutedEventHandler((sender, _) =>
-            {
-                // Symboly písma sa pri písaní sprava doľava nezrkadlia: vymeniť za opačnú šípku.
-                if (sender is System.Windows.Controls.TextBlock { Text: [var glyph] } block
-                    && MirroredGlyphs.TryGetValue(glyph, out var mirrored)
-                    && !System.Windows.Data.BindingOperations.IsDataBound(block, System.Windows.Controls.TextBlock.TextProperty))
-                {
-                    block.Text = mirrored.ToString();
-                    MirroredGlyphCount++;
-                }
-            }));
-        // Každé okno sprava doľava: hlavné okná si to nastavia v konštruktore (bez preblikávania), ostatné pri načítaní.
-        EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
-            new RoutedEventHandler((sender, _) => ((Window)sender).FlowDirection = FlowDirection.RightToLeft));
+        // Sprava doľava: každé okno si nastaví FlowDirection v konštruktore; šípky vyberá Glyphs
+        // (symboly písma sa nezrkadlia), obrázky WPF pri zrkadlení neprevracia.
     }
 
     public static void ApplyAppearance()

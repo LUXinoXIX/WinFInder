@@ -19,7 +19,7 @@
     <!-- Riadok položky v stĺpci: ikona, názov, stav OneDrive, šípka › pri priečinkoch -->
     <DataTemplate DataType="{x:Type m:FileSystemItem}">
       <DockPanel LastChildFill="True">
-        <TextBlock x:Name="Chevron" DockPanel.Dock="Right" Text="&#xE76C;" FontSize="10" Margin="6,0,0,0"
+        <TextBlock x:Name="Chevron" DockPanel.Dock="Right" Text="{x:Static local:Glyphs.Forward}" FontSize="10" Margin="6,0,0,0"
                    FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
                    Foreground="{DynamicResource FinderTextSecondaryBrush}" Visibility="Collapsed" VerticalAlignment="Center"/>
         <TextBlock x:Name="CloudBadge" DockPanel.Dock="Right" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
@@ -160,10 +160,10 @@
     <DockPanel Grid.Row="1" Margin="8,0" LastChildFill="True">
       <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
         <Button x:Name="BackButton" Style="{StaticResource FlatButton}" ToolTip="{local:T 'Späť'}" Click="OnBackClick">
-          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE72B;" FontSize="14"/>
+          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="{x:Static local:Glyphs.BackArrow}" FontSize="14"/>
         </Button>
         <Button x:Name="ForwardButton" Style="{StaticResource FlatButton}" ToolTip="{local:T 'Dopredu'}" Click="OnForwardClick">
-          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE72A;" FontSize="14"/>
+          <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="{x:Static local:Glyphs.ForwardArrow}" FontSize="14"/>
         </Button>
         <Button x:Name="UpButton" Style="{StaticResource FlatButton}" ToolTip="{local:T 'Nadradený priečinok'}" Click="OnUpClick">
           <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE74A;" FontSize="14"/>
