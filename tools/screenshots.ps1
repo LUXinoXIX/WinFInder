@@ -18,12 +18,15 @@ function Shot([string]$name, [string]$theme, [string]$select, [string]$extra = '
     $argString = "--open `"$open`" --theme $theme --screenshot `"$png`""
     if ($select) { $argString += " --select `"$select`"" }
     if ($extra) { $argString += " $extra" }
-    $p = Start-Process -FilePath $exe.FullName -ArgumentList $argString -PassThru
+    $err = Join-Path $env:TEMP "$name.stderr.txt"
+    $p = Start-Process -FilePath $exe.FullName -ArgumentList $argString -PassThru -RedirectStandardError $err
     if (-not $p.WaitForExit(60000)) {
         $p.Kill()
         Write-Warning "${name}: aplikácia sa neukončila do 60 s"
     }
     if (Test-Path $png) { Write-Host "OK  $png" } else { Write-Warning "${name}: screenshot sa nevytvoril" }
+    # Chyby aplikácie (výnimky, test klávesov) do logu CI.
+    if ((Test-Path $err) -and (Get-Item $err).Length -gt 0) { Get-Content $err | Select-Object -First 40 | ForEach-Object { Write-Host "  [$name] $_" } }
 }
 
 $logo = 'Projekty\Finder pre Windows\logo.png'

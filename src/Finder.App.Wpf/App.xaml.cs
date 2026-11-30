@@ -219,17 +219,9 @@ public partial class App : Application
                     block.RenderTransform = new System.Windows.Media.ScaleTransform(-1, 1);
                 }
             }));
-        try
-        {
-            FrameworkElement.FlowDirectionProperty.OverrideMetadata(typeof(Window),
-                new FrameworkPropertyMetadata(FlowDirection.RightToLeft, FrameworkPropertyMetadataOptions.Inherits | FrameworkPropertyMetadataOptions.AffectsArrange | FrameworkPropertyMetadataOptions.AffectsParentArrange));
-        }
-        catch (ArgumentException)
-        {
-            // Metadáta už existujú: nastaviť každé okno pri načítaní.
-            EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
-                new RoutedEventHandler((sender, _) => ((Window)sender).FlowDirection = FlowDirection.RightToLeft));
-        }
+        // Každé okno sprava doľava: hlavné okná si to nastavia v konštruktore (bez preblikávania), ostatné pri načítaní.
+        EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
+            new RoutedEventHandler((sender, _) => ((Window)sender).FlowDirection = FlowDirection.RightToLeft));
     }
 
     public static void ApplyAppearance()

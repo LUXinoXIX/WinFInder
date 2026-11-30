@@ -12,6 +12,7 @@ public partial class QuickLookWindow : Window
     public QuickLookWindow()
     {
         InitializeComponent();
+        if (Loc.IsRightToLeft) FlowDirection = FlowDirection.RightToLeft;
         _mediaTimer.Tick += (_, _) => UpdateMediaTime();
         // V Parallels (a niektorých ovládačoch) sa druhé okno s WindowChrome, zobrazené bez aktivácie,
         // vykreslilo čierne. Softvérové vykresľovanie je pre náhľad dosť rýchle a spoľahlivé.
