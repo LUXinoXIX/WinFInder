@@ -32,6 +32,12 @@ public sealed class PreviewHandlerHost : HwndHost
         {
             return false;
         }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Cudzí handler (Office, PDF…) môže zlyhať čímkoľvek: ukázať náhradný náhľad, nie chybové okno.
+            App.LogError(ex);
+            return false;
+        }
         if (session is null) return false;
         if (version != _version || token.IsCancellationRequested)
         {

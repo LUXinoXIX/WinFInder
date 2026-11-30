@@ -160,7 +160,7 @@ public partial class App : Application
             "Finder", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
-    private static void LogError(Exception? ex)
+    internal static void LogError(Exception? ex)
     {
         if (ex is null) return;
         Console.Error.WriteLine(ex);
