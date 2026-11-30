@@ -1171,7 +1171,7 @@ public partial class MainWindow : Window
     {
         var letter = drive.Name.TrimEnd('\\');
         var label = drive.IsReady && !string.IsNullOrWhiteSpace(drive.VolumeLabel) ? drive.VolumeLabel : T("Miestny disk");
-        return $"{label} ({letter})";
+        return Ltr($"{label} ({letter})");
     }
 
     internal static string FormatSize(long bytes, bool decimals = true)
