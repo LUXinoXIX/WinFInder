@@ -141,6 +141,10 @@ Shot '36-icons-large'         'light' 'Projekty\Finder pre Windows' '--view icon
 
 # Okno Informácie (Ctrl+I)
 Shot '37-info'                'light' 'Projekty\Finder pre Windows\logo.png' '--info'
+# Dokument Word: údaje z docProps (autor, naposledy uložil, uložené s časom, strany, čas úprav)
+Shot '42-docx-preview'        'light' 'Projekty\Finder pre Windows\Špecifikácia.docx'
+Shot '43-docx-info'           'light' 'Projekty\Finder pre Windows\Špecifikácia.docx' '--info'
+Shot '44-docx-info-en'        'dark'  'Projekty\Finder pre Windows\Špecifikácia.docx' '--info --lang en'
 
 # Nastavenia (Finder namiesto Prieskumníka, história)
 Shot '29-settings'            'light' $logo '--settings'
