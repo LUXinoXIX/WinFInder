@@ -18,7 +18,8 @@ namespace FinderApp;
 /// </summary>
 public partial class MainWindow
 {
-    private readonly UndoStack _undo = new();
+    /// <summary>Späť je spoločné pre všetky okná (ako vo Finderi): Ctrl+Z v ktoromkoľvek okne vráti poslednú operáciu.</summary>
+    private static readonly UndoStack _undo = new();
     private FrameworkElement? _dropHighlight;
     private DropHighlightAdorner? _dropAdorner;
     private DispatcherTimer? _springTimer;

@@ -26,14 +26,30 @@ public sealed class AppOptions
     public bool NoAddressBar { get; init; }
     public string? View { get; init; }
     public string? Search { get; init; }
+    /// <summary>--info: okno Informácie pre vybranú položku (screenshot).</summary>
+    public bool Info { get; init; }
+    /// <summary>--icon-size N: veľkosť ikon v zobrazení Ikony (screenshot).</summary>
+    public double? IconSize { get; init; }
+    /// <summary>--group Kind|Size|Date|None (screenshot).</summary>
+    public string? GroupBy { get; init; }
+    /// <summary>--folder-sizes: počítať veľkosti priečinkov (screenshot).</summary>
+    public bool FolderSizes { get; init; }
+    /// <summary>--search-contents: hľadať aj v obsahu (screenshot).</summary>
+    public bool SearchContents { get; init; }
     public int Tabs { get; init; } = 1;
     public bool SidebarAccent { get; init; }
     public string? SidebarStyle { get; init; }
     public string? TabStyle { get; init; }
+
+    /// <summary>--tab-stripe top|bottom: poloha modrého pásika na aktívnej karte.</summary>
+    public string? TabStripe { get; init; }
     public bool SortByDate { get; init; }
     public bool DemoDrives { get; init; }
     public bool About { get; init; }
     public bool QuickLook { get; init; }
+
+    /// <summary>--send-keys "ctrl+L ctrl+T": pred screenshotom pošle skutočné stlačenia klávesov (SendInput) a zapíše výsledok do &lt;screenshot&gt;.keys.txt (test skratiek v CI).</summary>
+    public string? SendKeys { get; init; }
     public bool Settings { get; init; }
     public IReadOnlyList<string> Favorites { get; init; } = Array.Empty<string>();
     public IReadOnlyList<(string Path, string Tag)> Tags { get; init; } = Array.Empty<(string, string)>();
@@ -57,13 +73,20 @@ public sealed class AppOptions
             NoAddressBar = args.Any(a => a.Equals("--no-address", StringComparison.OrdinalIgnoreCase)),
             SidebarAccent = args.Any(a => a.Equals("--sidebar-accent", StringComparison.OrdinalIgnoreCase)),
             Search = Get("--search"),
+            Info = args.Any(a => a.Equals("--info", StringComparison.OrdinalIgnoreCase)),
+            IconSize = double.TryParse(Get("--icon-size"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var iconSize) ? iconSize : null,
+            GroupBy = Get("--group"),
+            FolderSizes = args.Any(a => a.Equals("--folder-sizes", StringComparison.OrdinalIgnoreCase)),
+            SearchContents = args.Any(a => a.Equals("--search-contents", StringComparison.OrdinalIgnoreCase)),
             SidebarStyle = Get("--sidebar")?.ToLowerInvariant(),
             TabStyle = Get("--tab-style")?.ToLowerInvariant(),
+            TabStripe = Get("--tab-stripe")?.ToLowerInvariant(),
             SortByDate = args.Any(a => a.Equals("--sort-date", StringComparison.OrdinalIgnoreCase)),
             Favorites = args.Select((a, i) => (a, i))
                 .Where(p => p.a.Equals("--favorite", StringComparison.OrdinalIgnoreCase) && p.i + 1 < args.Length)
                 .Select(p => args[p.i + 1]).ToList(),
             About = args.Any(a => a.Equals("--about", StringComparison.OrdinalIgnoreCase)),
+            SendKeys = Get("--send-keys"),
             QuickLook = args.Any(a => a.Equals("--quicklook", StringComparison.OrdinalIgnoreCase)),
             Settings = args.Any(a => a.Equals("--settings", StringComparison.OrdinalIgnoreCase)),
             DemoDrives = args.Any(a => a.Equals("--demo-drives", StringComparison.OrdinalIgnoreCase)),

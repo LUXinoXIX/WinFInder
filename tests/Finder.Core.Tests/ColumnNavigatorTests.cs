@@ -4,7 +4,7 @@ namespace Finder.Core.Tests;
 
 public class ColumnNavigatorTests
 {
-    private static FakeFolderProvider Tree() => new FakeFolderProvider()
+    internal static FakeFolderProvider Tree() => new FakeFolderProvider()
         .Add(@"C:\Users", true)
         .Add(@"C:\Users\luky", true)
         .Add(@"C:\Users\luky\a.txt")
@@ -267,5 +267,60 @@ public class ColumnNavigatorSortAndErrorTests
         Assert.Empty(nav.Columns[1].Items);
         Assert.NotNull(nav.Columns[1].Error);
         Assert.Equal("Locked", nav.Columns[0].Selected?.Name);
+    }
+
+    [Fact]
+    public async Task Select_many_removes_columns_to_the_right_and_keeps_column_order()
+    {
+        var nav = new ColumnNavigator(ColumnNavigatorTests.Tree());
+        await nav.OpenAsync(@"C:\Users\luky");
+        var docs = nav.Columns[0].Items.Single(x => x.Name == "Docs");
+        await nav.SelectAsync(0, docs);
+        Assert.Equal(2, nav.Columns.Count);
+
+        var music = nav.Columns[0].Items.Single(x => x.Name == "Music");
+        var a = nav.Columns[0].Items.Single(x => x.Name == "a.txt");
+        await nav.SelectManyAsync(0, new[] { music, a, docs }, primary: music);
+
+        Assert.Single(nav.Columns);
+        Assert.Equal(music, nav.Columns[0].Selected);
+        Assert.Equal(nav.Columns[0].Items.Where(x => x == music || x == a || x == docs), nav.Columns[0].SelectedItems);
+    }
+
+    [Fact]
+    public async Task Single_select_after_many_clears_the_multi_selection()
+    {
+        var nav = new ColumnNavigator(ColumnNavigatorTests.Tree());
+        await nav.OpenAsync(@"C:\Users\luky");
+        var items = nav.Columns[0].Items;
+        await nav.SelectManyAsync(0, items.ToList());
+        Assert.Equal(items.Count, nav.Columns[0].SelectedItems.Count);
+
+        await nav.SelectAsync(0, items.Single(x => x.Name == "Docs"));
+        Assert.Null(nav.Columns[0].MultiSelection);
+        Assert.Single(nav.Columns[0].SelectedItems);
+        Assert.Equal(2, nav.Columns.Count);
+    }
+
+    [Fact]
+    public async Task Select_many_with_one_item_is_a_normal_select()
+    {
+        var nav = new ColumnNavigator(ColumnNavigatorTests.Tree());
+        await nav.OpenAsync(@"C:\Users\luky");
+        await nav.SelectManyAsync(0, new[] { nav.Columns[0].Items.Single(x => x.Name == "Docs") });
+        Assert.Null(nav.Columns[0].MultiSelection);
+        Assert.Equal(2, nav.Columns.Count);
+    }
+
+    [Fact]
+    public async Task Refresh_keeps_the_multi_selection()
+    {
+        var nav = new ColumnNavigator(ColumnNavigatorTests.Tree());
+        await nav.OpenAsync(@"C:\Users\luky");
+        var items = nav.Columns[0].Items;
+        await nav.SelectManyAsync(0, new[] { items[0], items[1] });
+        await nav.RefreshAsync();
+        Assert.Equal(2, nav.Columns[0].SelectedItems.Count);
+        Assert.Single(nav.Columns);
     }
 }

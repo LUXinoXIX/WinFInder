@@ -19,6 +19,7 @@ public partial class MainWindow
         _previewCts = new CancellationTokenSource();
         var token = _previewCts.Token;
 
+        if (ShowMultiPreview()) return;
         var item = CurrentItem;
         if (item is null)
         {
@@ -53,7 +54,53 @@ public partial class MainWindow
 
         OpenButton.Content = "Otvoriť";
         if (!item.IsDirectory) _ = LoadPreviewAsync(item, token);
+        if (!item.IsDirectory && item.Cloud != CloudState.OnlineOnly && Path.IsPathRooted(item.FullPath)
+            && !item.FullPath.StartsWith("shell:", StringComparison.OrdinalIgnoreCase))
+            _ = LoadPropertiesAsync(item, token);
     }
+
+    /// <summary>Viac údajov ako vo Finderi: fotka (odfotené, fotoaparát, clona…), video a zvuk (dĺžka…), dokument (strany, autor).</summary>
+    private async Task LoadPropertiesAsync(FileSystemItem item, CancellationToken token)
+    {
+        IReadOnlyList<(string Label, string Value)> properties;
+        try
+        {
+            properties = await ShellProperties.GetAsync(item.FullPath, token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        if (token.IsCancellationRequested) return;
+        foreach (var row in PreviewRowsFrom(properties))
+        {
+            // Rozmery fotky pridáva aj načítanie obrázka: neopakovať.
+            if (row.Label == "Rozmery" && HasPreviewRow("Rozmery")) continue;
+            AddPreviewRow(row.Label, row.Value);
+        }
+    }
+
+    /// <summary>Šírka a výška videa spolu ako „Rozlíšenie"; ostatné ako sú.</summary>
+    internal static IEnumerable<(string Label, string Value)> PreviewRowsFrom(IReadOnlyList<(string Label, string Value)> properties)
+    {
+        var width = properties.FirstOrDefault(p => p.Label == "Šírka videa").Value;
+        var height = properties.FirstOrDefault(p => p.Label == "Výška videa").Value;
+        foreach (var p in properties)
+        {
+            if (p.Label == "Šírka videa")
+            {
+                if (height is not null) yield return ("Rozlíšenie", $"{Digits(width)} × {Digits(height)}");
+                continue;
+            }
+            if (p.Label == "Výška videa") continue;
+            yield return p;
+        }
+
+        static string Digits(string? text) => new((text ?? "").Where(char.IsDigit).ToArray());
+    }
+
+    private bool HasPreviewRow(string label) =>
+        PreviewRows.Children.OfType<Border>().Any(b => b.Child is DockPanel { Children.Count: > 0 } d && d.Children[0] is TextBlock { Text: var t } && t == label);
 
     private async Task LoadPreviewAsync(FileSystemItem item, CancellationToken token)
     {
@@ -64,7 +111,7 @@ public partial class MainWindow
         {
             PreviewImage.Source = image;
             PreviewImage.Visibility = Visibility.Visible;
-            if (result.IsPhoto)
+            if (result.IsPhoto && !HasPreviewRow("Rozmery"))
                 AddPreviewRow("Rozmery", $"{result.PixelWidth} × {result.PixelHeight}", insertAt: item.Created is null ? 1 : 2);
         }
         else if (result?.Text is { } text)

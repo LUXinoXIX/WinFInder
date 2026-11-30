@@ -40,12 +40,19 @@ $tags = '--tag "Projekty\Finder pre Windows\logo.png=Červená" --tag "Projekty\
 Shot '11-tabs-tags-blue-sidebar' 'light' $logo "--tabs 3 --sidebar-accent $tags"
 Shot '12-search'           'light' $logo '--search "a"'
 Shot '13-search-dark-tags' 'dark'  $logo "--search `"poznamky`" $tags"
+Shot '33-search-contents'    'light' '' '--search "Ukážkový" --search-contents'
 
 # Ukážky vzhľadu na schválenie (ľavý panel a karty)
 Shot '14-sidebar-blue'        'light' $logo '--sidebar blue --tabs 2 --tab-style accent'
 Shot '15-sidebar-blue-dark'   'dark'  $logo '--sidebar blue --tabs 2 --tab-style accent'
 Shot '16-tabs-dark-bar'       'light' $logo '--tabs 8 --tab-style dark'
 Shot '17-tabs-both'           'light' $logo '--tabs 3 --tab-style both --sidebar gray-blue'
+Shot '38-tabs-stripe-bottom'  'light' $logo '--tabs 3 --tab-style both --tab-stripe bottom'
+Shot '39-tabs-stripe-bottom-dark' 'dark' $logo '--tabs 3 --tab-style both --tab-stripe bottom'
+
+# Test skratiek skutočnými stlačeniami (SendInput); výsledok v 40-*.keys.txt / 41-*.keys.txt
+Shot '40-keys-ctrl-t'          'light' $logo '--send-keys "ctrl+T ctrl+N"'
+Shot '41-keys-in-address'      'light' $logo '--send-keys "ctrl+L ctrl+T ctrl+N"'
 
 # Zoradenie podľa dátumu: ukážkovým položkám sa nastavia rôzne dátumy (oddeľovače Dnes, Včera, …)
 $dates = @{ 'Fotky' = -1; 'Hudba' = -3; 'Školenia' = -12; 'Účtovníctvo' = -75; 'Zoznam úloh.txt' = -420 }
@@ -100,6 +107,23 @@ foreach ($o in $offsets) { [void]$sb.Append(('{0:D10} 00000 n {1}' -f $o, "`n"))
 [void]$sb.Append("trailer`n<< /Size $($objs.Count + 1) /Root 1 0 R >>`nstartxref`n$xref`n%%EOF`n")
 [System.IO.File]::WriteAllText((Join-Path $pdfDir 'Ukážka.pdf'), $sb.ToString(), [System.Text.Encoding]::ASCII)
 Shot '28-quicklook-pdf'       'light' 'Ukážka.pdf' '--quicklook' $pdfDir
+$html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ukážka</title></head><body style="font-family:Segoe UI;margin:40px"><h1 style="color:#0067c0">Finder pre Windows</h1><p>Quick Look ukazuje <b>vykreslenú stránku</b>, nie zdrojový kód.</p></body></html>'
+[System.IO.File]::WriteAllText((Join-Path $pdfDir 'Stránka.html'), $html, (New-Object System.Text.UTF8Encoding $false))
+Shot '30-quicklook-html'      'light' 'Stránka.html' '--quicklook' $pdfDir
+
+# Výber viacerých položiek (Ctrl/Shift + klik): stĺpce vpravo zmiznú, náhľad ukáže počet
+Shot '31-multi-select'        'light' 'Fotky|Hudba|Zoznam úloh.txt' ''
+Shot '32-multi-select-list'   'dark'  'Fotky|Hudba|Zoznam úloh.txt' '--view list'
+
+# Zoskupenie podľa druhu (stĺpce) a Zoznam s veľkosťami priečinkov
+Shot '34-group-kind'          'light' 'Projekty\Finder pre Windows\logo.png' '--group Kind'
+Shot '35-list-folder-sizes'   'light' '' '--view list --group Kind --folder-sizes'
+
+# Možnosti zobrazenia (Ctrl+J): veľké ikony
+Shot '36-icons-large'         'light' 'Projekty\Finder pre Windows' '--view icons --icon-size 128'
+
+# Okno Informácie (Ctrl+I)
+Shot '37-info'                'light' 'Projekty\Finder pre Windows\logo.png' '--info'
 
 # Nastavenia (Finder namiesto Prieskumníka, história)
 Shot '29-settings'            'light' $logo '--settings'

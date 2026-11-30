@@ -103,3 +103,24 @@ public sealed class NetworkServersTests
         Assert.True(merged[1].IsDirectory);
     }
 }
+
+public class GoToPathTests
+{
+    [Fact]
+    public void Expand_handles_tilde_slashes_and_quotes()
+    {
+        Assert.Equal(@"C:\Users\luky", Finder.Core.Navigation.GoToPath.Expand("~", @"C:\Users\luky"));
+        Assert.Equal(@"C:\Users\luky\Docs\a", Finder.Core.Navigation.GoToPath.Expand("\"~/Docs/a\"", @"C:\Users\luky\"));
+        Assert.Equal(@"D:\x", Finder.Core.Navigation.GoToPath.Expand(" D:/x ", @"C:\Users\luky"));
+    }
+
+    [Fact]
+    public void Complete_unique_and_common_prefix()
+    {
+        var children = new[] { "Dokumenty", "Downloads", "Desktop" };
+        Assert.Equal(@"C:\u\Desktop\", Finder.Core.Navigation.GoToPath.Complete(@"C:\u\de", children));
+        Assert.Equal(@"C:\u\Do", Finder.Core.Navigation.GoToPath.Complete(@"C:\u\d", new[] { "Dokumenty", "Downloads" }));
+        Assert.Null(Finder.Core.Navigation.GoToPath.Complete(@"C:\u\Do", new[] { "Dokumenty", "Downloads" }));
+        Assert.Null(Finder.Core.Navigation.GoToPath.Complete(@"C:\u\x", children));
+    }
+}

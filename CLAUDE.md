@@ -6,7 +6,7 @@ Natívny správca súborov pre Windows 11, ktorý má nahradiť Prieskumníka. *
 1. Pozri dizajn: `design/png/*.png`, potom `design/README.md` (rozloženie, **správanie stĺpcov**) a `design/tokens.json`.
 2. Prečítaj `docs/handoff.md` (zadanie, technologický návrh, plán, otvorené otázky).
 3. Ak ešte nie je repozitár na GitHube: `github-init.cmd`. CI je v `.github/workflows/build.yml`.
-4. Zostav a spusti: `build.cmd` (zostaví aplikáciu a spustí testy), `run.cmd` (spustí). Existujú aj `.ps1` verzie.
+4. Zostav a spusti: `build.cmd` (zostaví aplikáciu a spustí testy), `run.cmd` (spustí). Existujú aj `.ps1` verzie. Inštalátor: `installer.cmd` (Inno Setup 6, `installer/FinderForWindows.iss`).
 5. Vygeneruj screenshoty aplikácie: `tools\screenshots.cmd` (lokálne) alebo stiahni artifact `screenshots` z CI. Porovnaj s `design/png/`.
 
 ## Stav (28. 11. 2026)

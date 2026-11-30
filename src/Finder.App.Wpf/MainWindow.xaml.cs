@@ -41,6 +41,35 @@ public partial class MainWindow : Window
 
     private string _driveSignature = "";
 
+    /// <summary>Ďalšie okno (Ctrl+N, Win+E, priečinok z plochy): čo otvoriť. Null = prvé okno (riadia ho prepínače z príkazového riadka).</summary>
+    private readonly Finder.Core.Integration.LaunchRequest? _windowRequest;
+
+    /// <summary>Ďalšie okno v tom istom procese (ako Cmd+N vo Finderi / Ctrl+N v Prieskumníkovi).</summary>
+    public MainWindow(Finder.Core.Integration.LaunchRequest request) : this()
+    {
+        _windowRequest = request;
+    }
+
+    /// <summary>Otvorí nové okno s priečinkom; posunuté od <paramref name="from"/> ako v Prieskumníkovi.</summary>
+    public static MainWindow OpenWindow(Finder.Core.Integration.LaunchRequest request, Window? from)
+    {
+        var window = new MainWindow(request);
+        if (from is { WindowState: WindowState.Normal })
+        {
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Width = from.ActualWidth;
+            window.Height = from.ActualHeight;
+            var area = SystemParameters.WorkArea;
+            window.Left = from.Left + 32 + window.Width > area.Right ? area.Left + 32 : from.Left + 32;
+            window.Top = from.Top + 32 + window.Height > area.Bottom ? area.Top + 32 : from.Top + 32;
+        }
+        window.Show();
+        window.Activate();
+        window.Topmost = true;   // Activate z pozadia (iný proces) Windows niekedy len rozbliká panel úloh
+        window.Topmost = false;
+        return window;
+    }
+
     public MainWindow()
     {
         InitializeComponent();
@@ -49,7 +78,14 @@ public partial class MainWindow : Window
         InitSearch();
         InitRename();
 
-        SourceInitialized += (_, _) => ApplyWindowTheme();
+        SourceInitialized += (_, _) =>
+        {
+            ApplyWindowTheme();
+            // Ďalšie okno (Ctrl+N, vytrhnutá karta): v Parallels sa druhé okno s WindowChrome vykreslilo len po kúskoch
+            // (rovnako ako Quick Look). Softvérové vykresľovanie to rieši; prvé okno ostáva na GPU.
+            if (_windowRequest is not null && PresentationSource.FromVisual(this) is System.Windows.Interop.HwndSource source)
+                source.CompositionTarget.RenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
+        };
         StateChanged += (_, _) => OnWindowStateChanged();
         // Disky sa pri aktivovaní okna len skontrolujú; panel sa prestavia iba keď sa zmenia
         // (prestavanie pri každom aktivovaní zahodilo prvý klik do ľavého panela).
@@ -69,6 +105,16 @@ public partial class MainWindow : Window
 
     private async Task OnLoadedAsync()
     {
+        if (_windowRequest is { } request)
+        {
+            // Ďalšie okno: prepínače z príkazového riadka (--search, --about, screenshot…) patria len prvému oknu.
+            BuildSidebar();
+            _focusActiveAfterChange = true;
+            await RunAsync(() => _nav.OpenAsync(request.Folder ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), request.Root));
+            if (request.Select is { } name) await RunAsync(() => RevealAsync(name));
+            return;
+        }
+
         var options = App.Options;
         if (options.ScreenshotPath is not null)
         {
@@ -114,6 +160,7 @@ public partial class MainWindow : Window
         }
         if (options.Search is { } query)
         {
+            if (options.SearchContents) MatchContents.IsChecked = true;
             SearchBox.Text = query;
             _searchDelay.Stop();
             StartSearch();
@@ -122,18 +169,22 @@ public partial class MainWindow : Window
         if (options.About) AboutDialog.Show(RootGrid);
         if (options.Settings) ShowSettings();
         if (options.QuickLook) ToggleQuickLook();
+        if (options.Info) ShowInfoWindows(SelectedItems);
+        if (options.SendKeys is { } keys && options.ScreenshotPath is { } keysShot) await KeyTest.RunAsync(this, keys, keysShot);
         if (options.ScreenshotPath is { } screenshot) await SaveScreenshotAsync(screenshot);
     }
 
+    /// <summary>Stav pre test skratiek: počet kariet a čo má fokus.</summary>
+    internal string DescribeForKeyTest() =>
+        $"tabs={_tabs.Count} focus={Keyboard.FocusedElement?.GetType().Name ?? "none"}"
+        + (Keyboard.FocusedElement is FrameworkElement { Name: { Length: > 0 } name } ? $"({name})" : "");
+
     /// <summary>Ďalšie spustenie Findra (dvojklik na priečinok, Win+E…): nová karta a okno do popredia.</summary>
-    public void OpenFromOtherInstance(string[] args)
+    /// <summary>Ďalšie spustenie Findra (Win+E, priečinok z plochy, „Otvoriť priečinok"): nové okno, ako v Prieskumníkovi.</summary>
+    public static void OpenFromOtherInstance(string[] args, Window? from)
     {
         var request = Finder.Core.Integration.LaunchRequest.Parse(args, File.Exists) ?? new Finder.Core.Integration.LaunchRequest(null, null);
-        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
-        Activate();
-        Topmost = true;   // Activate z pozadia Windows niekedy len rozbliká panel úloh
-        Topmost = false;
-        _ = OpenRequestAsync(request, newTab: true);
+        OpenWindow(request, from);
     }
 
     /// <summary>Otvorí priečinok (v novej karte) a vyberie v ňom položku.</summary>
@@ -160,6 +211,16 @@ public partial class MainWindow : Window
         foreach (var part in parts)
         {
             var index = _nav.Columns.Count - 1;
+            if (part.Contains('|'))
+            {
+                // --select "Priečinok/a.txt|b.txt": výber viacerých (screenshoty)
+                var names = part.Split('|');
+                var many = _nav.Columns[index].Items.Where(i => names.Contains(i.Name, StringComparer.OrdinalIgnoreCase)).ToList();
+                SetActiveColumn(index);
+                _focusActiveAfterChange = true;
+                await _nav.SelectManyAsync(index, many);
+                break;
+            }
             var item = _nav.Columns[index].Items.FirstOrDefault(
                 i => i.Name.Equals(part, StringComparison.OrdinalIgnoreCase));
             if (item is null) break;
@@ -194,6 +255,7 @@ public partial class MainWindow : Window
     private void OnNavigatorChanged()
     {
         SyncFolderSort();
+        SyncViewOptions();
         SyncColumns();
         SetActiveColumn(Math.Clamp(_activeIndex, 0, Math.Max(0, _vms.Count - 1)));
 
@@ -210,6 +272,7 @@ public partial class MainWindow : Window
         BuildAddressCrumbs();
         BuildPathBar();
         WatchColumns();
+        ImportFileTags();
         UpdateAltView();
         UpdateQuickLook();
         UpdatePreview();
@@ -236,7 +299,7 @@ public partial class MainWindow : Window
         for (var i = same; i < columns.Count; i++) _vms.Add(new ColumnVM(columns[i], i, WidthFor(i)));
         foreach (var vm in _vms)
         {
-            if (vm.List is { } list) DateGrouping.SetItems(list, vm.Items, GroupByDate, _sortDescending);
+            if (vm.List is { } list) DateGrouping.SetItems(list, vm.Items, CurrentGroup, _sortDescending);
             ApplySelection(vm);
         }
     }
@@ -245,12 +308,12 @@ public partial class MainWindow : Window
     {
         if (vm.List is not { } list) return;
         var selected = vm.Column.Selected;
-        if (Equals(list.SelectedItem, selected)) return;
+        if (SameSelection(list, vm.Column.SelectedItems)) return;
 
         _syncingSelection = true;
         try
         {
-            list.SelectedItem = selected;
+            SetSelection(list, vm.Column.SelectedItems);
         }
         finally
         {
@@ -407,11 +470,18 @@ public partial class MainWindow : Window
             FocusColumn(_activeIndex);
             EndAddressEdit();
         }
+        else if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            e.Handled = true;
+            _ = CompleteAddressAsync();
+        }
         else if (e.Key == Key.Enter)
         {
             e.Handled = true;
-            var text = Environment.ExpandEnvironmentVariables(AddressBox.Text.Trim().Trim('"'));
+            var text = Environment.ExpandEnvironmentVariables(GoToPath.Expand(AddressBox.Text, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)));
+            FocusColumn(_activeIndex);
             EndAddressEdit();
+            _focusActiveAfterChange = true;
             Navigate(() => _nav.OpenAsync(text));
         }
     }
@@ -422,7 +492,7 @@ public partial class MainWindow : Window
     {
         if (sender is not ListBox { Tag: ColumnVM vm } list) return;
         vm.List = list;
-        DateGrouping.SetItems(list, vm.Items, GroupByDate, _sortDescending);
+        DateGrouping.SetItems(list, vm.Items, CurrentGroup, _sortDescending);
         ApplySelection(vm);
         if (vm.Index == _activeIndex && _vms.Count > 0 && list.IsKeyboardFocusWithin == false && IsActive)
             FocusColumn(vm.Index);
@@ -432,9 +502,10 @@ public partial class MainWindow : Window
     {
         if (_syncingSelection) return;
         if (sender is not ListBox { Tag: ColumnVM vm } list) return;
-        if (list.SelectedItem is not FileSystemItem item) return;
         if (vm.Index >= _nav.Columns.Count || !ReferenceEquals(_nav.Columns[vm.Index], vm.Column)) return;
-        if (Equals(vm.Column.Selected, item)) return;
+        if (TrySelectMany(list, vm.Index, e)) return;
+        if (list.SelectedItem is not FileSystemItem item) return;
+        if (Equals(vm.Column.Selected, item) && vm.Column.MultiSelection is null) return;
 
         SetActiveColumn(vm.Index);
         _ = RunAsync(() => _nav.SelectAsync(vm.Index, item));
@@ -482,8 +553,38 @@ public partial class MainWindow : Window
             e.Handled = e.Key != Key.Tab;
             return;
         }
-        if (Keyboard.FocusedElement is TextBox) return;   // písanie cesty v adresnom riadku
+        if (Keyboard.FocusedElement is TextBox box)
+        {
+            if (box.IsVisible)
+            {
+                // Písanie v adresnom riadku, hľadaní alebo pri premenovaní: kláves patrí textu,
+                // okrem príkazov okna (nová karta, nové okno…), ktoré vo Finderi fungujú vždy.
+                if (IsWindowCommand(e) && HandleShortcut(e)) e.Handled = true;
+                return;
+            }
+            // Skrytý textový box (zavretý adresný riadok) si nechal fokus: vrátiť ho do stĺpca.
+            FocusColumn(_activeIndex);
+        }
         if (HandleShortcut(e)) e.Handled = true;
+    }
+
+    /// <summary>Príkaz okna z Quick Look (Ctrl+T, Ctrl+N…): vykoná ho okno Findra.</summary>
+    internal bool TryWindowCommand(KeyEventArgs e) => IsWindowCommand(e) && HandleShortcut(e);
+
+    /// <summary>Skratky, ktoré fungujú aj počas písania textu: karty, okná, Ctrl+J, Ctrl+L, Ctrl+F.</summary>
+    private static bool IsWindowCommand(KeyEventArgs e)
+    {
+        var mods = Keyboard.Modifiers;
+        if (!mods.HasFlag(ModifierKeys.Control) || mods.HasFlag(ModifierKeys.Alt)) return false;
+        var shift = mods.HasFlag(ModifierKeys.Shift);
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        return key switch
+        {
+            Key.T or Key.N or Key.W or Key.Tab or Key.J or Key.L or Key.F => true,
+            Key.M or Key.G => shift,
+            >= Key.D1 and <= Key.D9 => !shift,
+            _ => false,
+        };
     }
 
     /// <summary>Šípka → : fokus do otvoreného stĺpca a výber prvej položky.</summary>
@@ -645,7 +746,8 @@ public partial class MainWindow : Window
         if (_searchActive)
         {
             var total = _searchResults.Count;
-            StatusText.Text = SearchList.SelectedItem is not null ? $"1 z {ResultCount(total)}" : ResultCount(total);
+            var found = SearchList.SelectedItems.Count;
+            StatusText.Text = found > 0 ? $"{found} z {ResultCount(total)}" : ResultCount(total);
             return;
         }
         if (_nav.Columns.Count == 0)
@@ -656,7 +758,14 @@ public partial class MainWindow : Window
 
         var last = _nav.Columns[^1];
         var count = last.Items.Count;
-        var text = last.Selected is not null ? $"1 z {count} vybratá" : ItemCount(count);
+        var picked = last.SelectedItems.Count;
+        var text = picked switch
+        {
+            0 => ItemCount(count),
+            1 => $"1 z {count} vybratá",
+            < 5 => $"{picked} z {count} vybraté",
+            _ => $"{picked} z {count} vybratých",
+        };
         try
         {
             var drive = new DriveInfo(Path.GetPathRoot(last.Path)!);
@@ -702,6 +811,22 @@ public partial class MainWindow : Window
         {
             var (glyph, title) = FavoriteLook(path);
             AddEntry(glyph, title, path, group: GroupFavorites);
+        }
+        // Uložené hľadania (inteligentné priečinky), ako vo Finderi medzi Obľúbenými.
+        foreach (var saved in App.Settings.SavedSearches.ToList())
+        {
+            var button = AddEntry("\uE721", saved.Name, null, onClick: () => RunSavedSearch(saved),
+                toolTip: $"Uložené hľadanie: {(saved.Text.Length > 0 ? saved.Text : saved.Name)}");
+            if (button is null) continue;
+            button.DataContext = "search:" + saved.Name;
+            var menu = new ContextMenu();
+            menu.Items.Add(Item("Odstrániť z ľavého panela", null, () =>
+            {
+                App.Settings.SavedSearches.Remove(saved);
+                App.Settings.Save();
+                BuildSidebar();
+            }, "\uE74D"));
+            button.ContextMenu = menu;
         }
 
         var oneDrive = Environment.GetEnvironmentVariable("OneDrive");
@@ -842,6 +967,15 @@ public partial class MainWindow : Window
         {
             button.Tag = null;
             if (button.DataContext is not string path) continue;
+            if (path.StartsWith("search:", StringComparison.Ordinal))
+            {
+                if (_searchActive && _savedSearchActive is not null && path == "search:" + _savedSearchActive)
+                {
+                    best = button;
+                    bestLength = int.MaxValue;
+                }
+                continue;
+            }
             if (path.StartsWith("tag:", StringComparison.Ordinal))
             {
                 if (_searchActive && _searchTag is not null && path == "tag:" + _searchTag)
@@ -851,7 +985,7 @@ public partial class MainWindow : Window
                 }
                 continue;
             }
-            if (_searchActive && _searchTag is not null) continue;
+            if (_searchActive && (_searchTag is not null || _savedSearchActive is not null)) continue;
             var normalized = path.TrimEnd('\\');
             if (IsSameOrInside(root, path) && normalized.Length > bestLength)
             {
@@ -904,17 +1038,31 @@ public partial class MainWindow : Window
         Add("Modrý pásik na aktívnej karte", "accent");
         Add("Oboje", "both");
         menu.Items.Add(new Separator());
+        var bottom = App.Settings.EffectiveTabStripeBottom;
+        var stripeTop = Item("Pásik hore", null, () => SetAppearance(stripeBottom: false), bottom ? null : "\uE73E");
+        var stripeBottom = Item("Pásik dole", null, () => SetAppearance(stripeBottom: true), bottom ? "\uE73E" : null);
+        stripeTop.IsEnabled = stripeBottom.IsEnabled = current is "accent" or "both";
+        menu.Items.Add(stripeTop);
+        menu.Items.Add(stripeBottom);
+        menu.Items.Add(new Separator());
         menu.Items.Add(Item("Nová karta", "Ctrl+T", () => NewTab(_nav.CurrentPath, _nav.RootPath), "\uE710"));
         ((FrameworkElement)sender).ContextMenu = menu;
     }
 
-    private void SetAppearance(string? sidebar = null, string? tabs = null)
+    private void SetAppearance(string? sidebar = null, string? tabs = null, bool? stripeBottom = null)
     {
         if (sidebar is not null) App.Settings.SidebarStyle = sidebar;
         if (tabs is not null) App.Settings.TabStyle = tabs;
+        if (stripeBottom is not null) App.Settings.TabStripeBottom = stripeBottom;
         App.Settings.Save();
+        RefreshAppearanceEverywhere();
+    }
+
+    /// <summary>Nový vzhľad sa prejaví vo všetkých oknách naraz.</summary>
+    internal static void RefreshAppearanceEverywhere()
+    {
         App.ApplyAppearance();
-        UpdateTabStrip();
+        foreach (var window in Application.Current.Windows.OfType<MainWindow>()) window.UpdateTabStrip();
     }
 
     // ---------------------------------------------------------------- miesta (ikona v adresnom riadku)
@@ -1060,6 +1208,15 @@ public partial class MainWindow : Window
                 _quickLook.Topmost = true;
                 await Task.Delay(4000);   // preview handler (prevhost.exe) sa spúšťa dlhšie
                 SaveScreenRegion(_quickLook, path);
+                return;
+            }
+            if (OwnedWindows.OfType<InfoWindow>().FirstOrDefault() is { } info)
+            {
+                info.Left = 0;
+                info.Top = 0;
+                info.Topmost = true;
+                await Task.Delay(1500);
+                SaveScreenRegion(info, path);
                 return;
             }
             // Vnútorný Grid (nie okno): má celý rozmer 1200 × 760, okno by ho orezalo.

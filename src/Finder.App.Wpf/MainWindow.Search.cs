@@ -52,6 +52,7 @@ public partial class MainWindow
             return;
         }
         _searchTag = null;
+        _savedSearchActive = null;
         _searchDelay.Start();
     }
 
@@ -92,8 +93,9 @@ public partial class MainWindow
     /// <summary>Spustí (alebo znova spustí) hľadanie podľa textu a rozsahu.</summary>
     private void StartSearch()
     {
-        var query = SearchBox.Text.Trim();
-        if (query.Length == 0) return;
+        var text = SearchBox.Text.Trim();
+        var query = SearchQuery.Parse(text, _searchKind, _searchDate, MatchContents.IsChecked == true);
+        if (query.IsEmpty) return;
 
         _searchFolder ??= _nav.CurrentPath;
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -104,6 +106,10 @@ public partial class MainWindow
         BeginResults(out var token);
         var search = new FileSearch(new FileSystemProvider());
         var includeHidden = HiddenToggle.IsChecked == true;
+        // Obsah v indexovanom priečinku: index Windows (aj Word, Excel, PDF). Inde (sieť, iné disky): text súborov bez indexu.
+        var useIndex = query.Contents && query.Terms.Length > 0 && WindowsSearchIndex.IsLikelyIndexed(root);
+        var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Where(w => SearchQuery.Parse(w).Terms.Length == 1).ToList();
         var queue = new ConcurrentQueue<FileSystemItem>();
         var done = false;
 
@@ -136,8 +142,22 @@ public partial class MainWindow
         {
             try
             {
-                await foreach (var item in search.SearchAsync(root, query, includeHidden, cancellationToken: token))
-                    queue.Enqueue(item);
+                var indexed = useIndex ? await WindowsSearchIndex.QueryAsync(root, words, 5000, token) : null;
+                if (indexed is not null)
+                {
+                    var now = DateTimeOffset.Now;
+                    foreach (var path in indexed)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        if (ItemFromPath(path) is { } item && (includeHidden || !item.IsHidden) && query.MatchesFilters(item, now))
+                            queue.Enqueue(item);
+                    }
+                }
+                else
+                {
+                    await foreach (var item in search.SearchAsync(root, query, includeHidden, cancellationToken: token))
+                        queue.Enqueue(item);
+                }
             }
             catch (OperationCanceledException)
             {
@@ -165,26 +185,10 @@ public partial class MainWindow
 
         ShowSearchHost();
         ScopeFolder.Visibility = ScopeHome.Visibility = Visibility.Collapsed;
+        SetFilterVisibility(Visibility.Collapsed);
         BeginResults(out _);
         foreach (var path in App.Tags.PathsWith(tag))
-        {
-            try
-            {
-                if (Directory.Exists(path))
-                {
-                    var info = new DirectoryInfo(path);
-                    _searchResults.Add(new FileSystemItem(info.Name.Length > 0 ? info.Name : path, path, true, 0, info.LastWriteTimeUtc));
-                }
-                else if (File.Exists(path))
-                {
-                    var info = new FileInfo(path);
-                    _searchResults.Add(new FileSystemItem(info.Name, path, false, info.Length, info.LastWriteTimeUtc));
-                }
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-            }
-        }
+            if (ItemFromPath(path) is { } item) _searchResults.Add(item);
         SearchStatus.Text = $"Štítok „{tag}“ · {ResultCount(_searchResults.Count)}";
         SearchEmpty.Visibility = _searchResults.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateSidebarSelection();
@@ -209,6 +213,7 @@ public partial class MainWindow
             SearchHost.Visibility = Visibility.Visible;
         }
         ScopeFolder.Visibility = ScopeHome.Visibility = Visibility.Visible;
+        SetFilterVisibility(Visibility.Visible);
         var folder = _searchFolder ?? _nav.CurrentPath;
         ScopeFolder.Content = folder is null ? "Tento priečinok" : $"„{DisplayName(PathSegments.Split(folder)[^1])}“";
         UpdatePreview();
@@ -230,6 +235,8 @@ public partial class MainWindow
 
         _searchActive = false;
         _searchFolder = null;
+        ResetSearchFilters();
+        _savedSearchActive = null;
         _searchResults.Clear();
         SearchHost.Visibility = Visibility.Collapsed;
         SearchEmpty.Visibility = Visibility.Collapsed;
@@ -324,6 +331,140 @@ public partial class MainWindow
             e.Handled = true;
             return;
         }
-        SearchList.ContextMenu = BuildItemMenu(item, Path.GetDirectoryName(item.FullPath) ?? item.FullPath);
+        SearchList.ContextMenu = SelectedItems is { Count: > 1 } many ? BuildMultiMenu(many)
+            : BuildItemMenu(item, Path.GetDirectoryName(item.FullPath) ?? item.FullPath);
+    }
+
+    // ---------------------------------------------------------------- filtre a uložené hľadania
+
+    private FileKind? _searchKind;
+    private DateRange _searchDate;
+
+    private void SetFilterVisibility(Visibility visibility) =>
+        SearchFilterSeparator.Visibility = MatchName.Visibility = MatchContents.Visibility = KindFilterButton.Visibility =
+            DateFilterButton.Visibility = SaveSearchButton.Visibility = visibility;
+
+    private void ResetSearchFilters()
+    {
+        _searchKind = null;
+        _searchDate = DateRange.Any;
+        MatchName.IsChecked = true;
+        UpdateFilterButtons();
+    }
+
+    private void UpdateFilterButtons()
+    {
+        KindFilterButton.Content = $"Druh: {(_searchKind is { } k ? FileKinds.Title(k).ToLower(Sk) : "všetko")} ▾";
+        DateFilterButton.Content = $"Zmenené: {SearchQuery.Title(_searchDate).ToLower(Sk)} ▾";
+    }
+
+    private void OnKindFilterClick(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        void Add(string title, FileKind? kind)
+        {
+            var item = Item(title, null, () =>
+            {
+                _searchKind = kind;
+                UpdateFilterButtons();
+                StartSearch();
+            });
+            item.IsChecked = _searchKind == kind;
+            menu.Items.Add(item);
+        }
+        Add("Všetko", null);
+        menu.Items.Add(new Separator());
+        foreach (var kind in Enum.GetValues<FileKind>().Where(k => k != FileKind.Other)) Add(FileKinds.Title(kind), kind);
+        menu.IsOpen = true;
+    }
+
+    private void OnDateFilterClick(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        foreach (var range in Enum.GetValues<DateRange>())
+        {
+            var item = Item(SearchQuery.Title(range), null, () =>
+            {
+                _searchDate = range;
+                UpdateFilterButtons();
+                StartSearch();
+            });
+            item.IsChecked = _searchDate == range;
+            menu.Items.Add(item);
+        }
+        menu.IsOpen = true;
+    }
+
+    /// <summary>Uložiť hľadanie: objaví sa v ľavom paneli (pod Obľúbenými) a klik ho spustí znova, ako inteligentný priečinok.</summary>
+    private void OnSaveSearchClick(object sender, RoutedEventArgs e)
+    {
+        var text = SearchBox.Text.Trim();
+        if (SearchQuery.Parse(text, _searchKind, _searchDate).IsEmpty) return;
+        var suggested = text.Length > 0 ? text : _searchKind is { } k ? FileKinds.Title(k) : "Hľadanie";
+        var name = RenameDialog.Ask(this, suggested, isDirectory: true, title: "Uložiť hľadanie", label: "Názov v ľavom paneli:", okText: "Uložiť");
+        if (name is null) return;
+        App.Settings.SavedSearches.RemoveAll(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        App.Settings.SavedSearches.Add(new SavedSearch
+        {
+            Name = name,
+            Text = text,
+            Root = ScopeHome.IsChecked == true ? null : _searchFolder,
+            Contents = MatchContents.IsChecked == true,
+            Kind = _searchKind?.ToString(),
+            Modified = _searchDate == DateRange.Any ? null : _searchDate.ToString(),
+        });
+        App.Settings.Save();
+        BuildSidebar();
+    }
+
+    private void RunSavedSearch(SavedSearch saved)
+    {
+        if (_searchActive) EndSearch(restoreFocus: false);
+        _searchFolder = saved.Root is { } root && (VirtualPlaces.IsVirtual(root) || Directory.Exists(root)) ? root : null;
+        _searchKind = Enum.TryParse<FileKind>(saved.Kind, out var kind) ? kind : null;
+        _searchDate = Enum.TryParse<DateRange>(saved.Modified, out var date) ? date : DateRange.Any;
+        UpdateFilterButtons();
+
+        SearchBox.TextChanged -= OnSearchTextChanged;
+        SearchBox.Text = saved.Text;
+        SearchPlaceholder.Visibility = saved.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        SearchClear.Visibility = Visibility.Visible;
+        SearchBox.TextChanged += OnSearchTextChanged;
+
+        // Rozsah a názov/obsah bez opakovaného spustenia (Checked volá StartSearch len pri aktívnom hľadaní).
+        if (_searchFolder is null) ScopeHome.IsChecked = true;
+        else ScopeFolder.IsChecked = true;
+        if (saved.Contents) MatchContents.IsChecked = true;
+        else MatchName.IsChecked = true;
+        StartSearch();
+        _savedSearchActive = saved.Name;
+        UpdateSidebarSelection();
+    }
+
+    /// <summary>Názov uloženého hľadania, ktoré je práve zobrazené (zvýraznenie v ľavom paneli).</summary>
+    private string? _savedSearchActive;
+
+    /// <summary>Položka zo zadanej cesty (štítky, výsledky indexu). Null, ak neexistuje alebo je neprístupná.</summary>
+    private static FileSystemItem? ItemFromPath(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path))
+            {
+                var info = new DirectoryInfo(path);
+                return new FileSystemItem(info.Name.Length > 0 ? info.Name : path, path, true, 0, info.LastWriteTimeUtc,
+                    info.Attributes.HasFlag(FileAttributes.Hidden), Attributes: (int)info.Attributes);
+            }
+            if (File.Exists(path))
+            {
+                var info = new FileInfo(path);
+                return new FileSystemItem(info.Name, path, false, info.Length, info.LastWriteTimeUtc,
+                    info.Attributes.HasFlag(FileAttributes.Hidden), Attributes: (int)info.Attributes);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+        return null;
     }
 }

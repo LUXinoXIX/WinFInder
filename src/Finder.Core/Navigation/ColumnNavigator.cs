@@ -101,6 +101,8 @@ public sealed class ColumnNavigator
         {
             _columns.RemoveRange(columnIndex + 2, _columns.Count - columnIndex - 2);
             _columns[columnIndex + 1].Selected = null;
+            _columns[columnIndex + 1].MultiSelection = null;
+            column.MultiSelection = null;
             Changed?.Invoke(this, EventArgs.Empty);
             return;
         }
@@ -127,6 +129,7 @@ public sealed class ColumnNavigator
             throw new OperationCanceledException(token);
 
         column.Selected = item;
+        column.MultiSelection = null;
         _columns.RemoveRange(columnIndex + 1, _columns.Count - columnIndex - 1);
         if (child is not null)
         {
@@ -134,6 +137,27 @@ public sealed class ColumnNavigator
             _history.Visit(child.Path, RootPath);
         }
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Výber viacerých položiek v stĺpci (Ctrl/Shift + klik). Stĺpce vpravo sa zrušia, náhľad ukáže počet.
+    /// Jedna (alebo žiadna) položka = bežný <see cref="SelectAsync"/>. <paramref name="primary"/> = posledná kliknutá.
+    /// </summary>
+    public Task SelectManyAsync(int columnIndex, IReadOnlyList<FileSystemItem> items, FileSystemItem? primary = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (items.Count <= 1) return SelectAsync(columnIndex, items.Count == 1 ? items[0] : null, cancellationToken);
+        if (columnIndex < 0 || columnIndex >= _columns.Count)
+            throw new ArgumentOutOfRangeException(nameof(columnIndex));
+
+        BeginOperation(cancellationToken);   // zruší rozbehnutý výber (napr. prvý klik pred Ctrl+klikom)
+        var column = _columns[columnIndex];
+        var ordered = column.Items.Where(items.Contains).ToList();   // v poradí stĺpca
+        column.MultiSelection = ordered;
+        column.Selected = primary is not null && ordered.Contains(primary) ? primary : ordered[^1];
+        _columns.RemoveRange(columnIndex + 1, _columns.Count - columnIndex - 1);
+        Changed?.Invoke(this, EventArgs.Empty);
+        return Task.CompletedTask;
     }
 
     public async Task GoBackAsync(CancellationToken cancellationToken = default)
@@ -194,6 +218,17 @@ public sealed class ColumnNavigator
             }
             if (old.Selected is { } selected)
                 column.Selected = column.Items.FirstOrDefault(x => NavigationHistory.Same(x.FullPath, selected.FullPath));
+            if (old.MultiSelection is { } many)
+            {
+                var kept = column.Items.Where(x => many.Any(m => NavigationHistory.Same(m.FullPath, x.FullPath))).ToList();
+                if (kept.Count > 1)
+                {
+                    column.MultiSelection = kept;
+                    column.Selected ??= kept[^1];
+                    fresh.Add(column);
+                    break;
+                }
+            }
             fresh.Add(column);
             if (column.Selected is null) break;
         }

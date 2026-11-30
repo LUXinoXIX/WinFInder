@@ -3,8 +3,8 @@ using System.IO.Compression;
 namespace Finder.Core.Archives;
 
 /// <summary>
-/// Rozbalenie ZIP dvojklikom ako na Macu (Archive Utility): vedľa archívu vznikne priečinok s jeho obsahom.
-/// Ak má archív jediný priečinok na najvyššej úrovni, rozbalí sa priamo ten (bez zbytočného vnorenia).
+/// Rozbalenie ZIP dvojklikom: vedľa archívu vznikne priečinok s názvom archívu a jeho obsahom.
+/// Ak má archív jediný priečinok na najvyššej úrovni s rovnakým názvom, nevnára sa.
 /// Existujúce súbory sa neprepisujú: názov dostane číslo („Fotky 2").
 /// </summary>
 public static class ZipExtractor
@@ -19,8 +19,11 @@ public static class ZipExtractor
         using var archive = ZipFile.OpenRead(zipPath);
         var entries = archive.Entries.Where(e => !IsJunk(e.FullName)).ToList();
 
-        var root = SingleRootFolder(entries.Select(e => e.FullName));
-        var name = root ?? Path.GetFileNameWithoutExtension(zipPath);
+        // Priečinok má vždy názov archívu (ADV.zip → ADV). Jediný koreňový priečinok s rovnakým názvom sa nevnára
+        // (ADV.zip s ADV/… → ADV/…, nie ADV/ADV/…); s iným názvom ostane vnútri (ADV/Projekt/…), nič sa nerozsype vedľa.
+        var name = Path.GetFileNameWithoutExtension(zipPath);
+        var single = SingleRootFolder(entries.Select(e => e.FullName));
+        var root = single is not null && single.Equals(name, StringComparison.OrdinalIgnoreCase) ? single : null;
         var target = UniqueDirectory(parent, name);
         var temp = Path.Combine(parent, "." + Path.GetFileName(target) + ".rozbaľuje-sa-" + Guid.NewGuid().ToString("N")[..8]);
         // Skrytý, aby sa počas rozbaľovania neukázal v okne (watcher); po dokončení sa skrytie zruší.

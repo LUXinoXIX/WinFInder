@@ -38,9 +38,58 @@ public partial class App : Application
         }
     }
 
+    /// <summary>
+    /// --explorer-on / --explorer-off / --write-restore-script &lt;priečinok&gt;: volá inštalátor (Inno Setup) a odkazy
+    /// v ponuke Štart. Nič sa nezobrazí. Vráti kód ukončenia, alebo null, ak to nie je príkaz inštalátora.
+    /// </summary>
+    private static int? RunSetupCommand(string[] args)
+    {
+        bool Has(string name) => args.Any(a => a.Equals(name, StringComparison.OrdinalIgnoreCase));
+        try
+        {
+            var appData = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FinderForWindows");
+            if (Has("--write-restore-script"))
+            {
+                var index = Array.FindIndex(args, a => a.Equals("--write-restore-script", StringComparison.OrdinalIgnoreCase));
+                var folder = index + 1 < args.Length ? args[index + 1] : appData;
+                Finder.Shell.ExplorerIntegration.WriteRestoreScript(folder);
+                return 0;
+            }
+            if (Has("--explorer-on") && Environment.ProcessPath is { } exe)
+            {
+                Finder.Shell.ExplorerIntegration.Enable(exe);
+                Finder.Shell.ExplorerIntegration.WriteRestoreScript(appData);
+                var settings = AppSettings.Load();
+                settings.ReplaceExplorer = true;
+                settings.Save();
+                return 0;
+            }
+            if (Has("--explorer-off"))
+            {
+                Finder.Shell.ExplorerIntegration.Disable();
+                var settings = AppSettings.Load();
+                settings.ReplaceExplorer = false;
+                settings.Save();
+                return 0;
+            }
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or System.IO.IOException)
+        {
+            LogError(ex);
+            return 1;
+        }
+        return null;
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         Options = AppOptions.Parse(e.Args);
+        // Príkazy pre inštalátor (bez okna): zapnúť / vypnúť Finder namiesto Prieskumníka, uložiť záchranný skript.
+        if (RunSetupCommand(e.Args) is { } exitCode)
+        {
+            Environment.Exit(exitCode);
+            return;
+        }
         Launch = Finder.Core.Integration.LaunchRequest.Parse(e.Args, System.IO.File.Exists);
         // Jedna inštancia: ďalšie spustenie (dvojklik na priečinok, Win+E) otvorí kartu v bežiacom Finderi.
         if (Options.ScreenshotPath is null && !SingleInstance.TryBecomePrimary(e.Args))
@@ -53,13 +102,23 @@ public partial class App : Application
         Settings = AppSettings.Load();
         if (Options.SidebarAccent) Settings.SidebarStyle = "gray-blue";
         if (Options.SidebarStyle is { } sidebar) Settings.SidebarStyle = sidebar;
-        if (Options.TabStyle is { } tabs) Settings.TabStyle = tabs;
+        if (Options.TabStyle is { } tabs)
+        {
+            Settings.TabStyle = tabs == "both-bottom" ? "both" : tabs;
+            if (tabs == "both-bottom") Settings.TabStripeBottom = true;
+        }
+        if (Options.TabStripe is { } stripe) Settings.TabStripeBottom = stripe == "bottom";
+        if (Options.GroupBy is { } group) Settings.GroupBy = group;
+        if (Options.FolderSizes) Settings.CalculateFolderSizes = true;
+        if (Options.IconSize is { } iconSize) Settings.ViewOptions["*"] = new ViewOptions { IconSize = iconSize };
         Tags = AppSettings.LoadTags();
         if (Options.ScreenshotPath is null)
         {
             SingleInstance.Listen(args => Dispatcher.BeginInvoke(() =>
             {
-                if (MainWindow is MainWindow window) window.OpenFromOtherInstance(args);
+                // Nové okno vedľa naposledy aktívneho okna Findra.
+                var from = Windows.OfType<MainWindow>().FirstOrDefault(w => w.IsActive) ?? Windows.OfType<MainWindow>().LastOrDefault();
+                FinderApp.MainWindow.OpenFromOtherInstance(args, from);
             }));
             KeepExplorerIntegration();
         }
@@ -67,6 +126,13 @@ public partial class App : Application
         Finder.Shell.VirtualFolderProvider.KnownUncPaths = () => Settings.Favorites?.ToArray() ?? Array.Empty<string>();
         foreach (var (path, tag) in Options.Tags) Tags.Toggle(System.IO.Path.GetFullPath(path, System.IO.Path.GetFullPath(Options.StartPath ?? ".")), tag);
         Tags.Changed += (_, _) => AppSettings.SaveTags(Tags);
+        // Štítky aj pri súbore (prúd NTFS), aby prežili presun mimo aplikácie. V režime screenshotu nie.
+        if (Options.ScreenshotPath is null)
+            Tags.ItemTagsChanged += (_, path) =>
+            {
+                var names = Tags.NamesOf(path);
+                _ = Task.Run(() => Finder.Shell.TagStreams.Write(path, names));
+            };
         SetTheme(Options.Theme switch
         {
             "dark" => true,

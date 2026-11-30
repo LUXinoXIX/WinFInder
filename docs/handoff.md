@@ -389,3 +389,68 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - Sledovanie priečinka v OneDrive reaguje aj na zmenu atribútov, takže ikonky sa menia počas synchronizácie.
 - `FileSystemItem.Attributes` (nové pole) nesie atribúty z vyčítania.
 - Neoverené na Windows (CI nemá OneDrive): stav Synchronizuje sa, pripnutie / uvoľnenie, výkon v priečinku s tisíckami súborov.
+
+### 8.12 Viac okien (28. 11. 2026)
+- Ctrl+N, „Nové okno" (prázdne miesto) a „Otvoriť v novom okne" (priečinok) otvoria ďalšie okno v tom istom procese, posunuté o 32 px. Ďalšie spustenie Findra (Win+E, priečinok z plochy) otvorí tiež nové okno, ako Prieskumník (predtým kartu).
+- Prepínače z príkazového riadka (`--search`, `--about`, screenshot…) platia len pre prvé okno (`_windowRequest == null`). Späť (Ctrl+Z) je spoločné pre všetky okná.
+- Karta potiahnutá mimo okna (40 px od pásu kariet) sa vytrhne do nového okna pod kurzorom a okno ide s myšou (`TearOffTab`); jediná karta ťahaním posúva okno. Nové okno si zachová koreň stĺpcov (`LaunchRequest.Root`).
+- Neoverené na Windows: viac okien naraz, vytrhnutie karty (DragMove hneď po vytvorení okna), aktivácia nového okna z Win+E.
+
+### 8.13 Video a zvuk v Quick Look (28. 11. 2026)
+- Video a zvuk (`PreviewLoader.MediaExtensions`) sa v Quick Look prehrávajú cez `MediaElement` a spustia sa samy; klik do obrazu alebo tlačidlo pozastaví, posuvník a čas dole. Pri zvuku je namiesto obrazu ikona.
+- Používajú sa kodeky Windows (Media Foundation); chýbajúci kodek (HEVC, niektoré MKV) ukáže správu. Súbory len v cloude (OneDrive) sa neprehrávajú, aby sa nesťahovali.
+- Neoverené na Windows.
+
+### 8.14 Výber viacerých, hromadné premenovanie, Quick Look pre výber (28. 11. 2026)
+- **Výber viacerých** (Ctrl/Shift + klik, Shift + šípky, Ctrl+A) v stĺpcoch, Zozname, Ikonách, Galérii a vo výsledkoch hľadania. Model: `Column.MultiSelection` / `SelectedItems`, `ColumnNavigator.SelectManyAsync` (+ testy): stĺpce vpravo zmiznú, náhľad ukáže „N položiek", veľkosť a rozsah dátumov, stavový riadok „3 z 12 vybraté".
+- Pre celý výber: Kopírovať / Vystrihnúť / Kopírovať ako cesty, Delete (jedno Späť), ťahanie (klik na vybranú položku výber nezruší, zúži sa až po pustení bez ťahania), štítky (ako Finder: ak ho majú všetky, odstráni sa), Odoslať na, **Komprimovať N položiek** (Komprimovaný priečinok Windowsu, názov ZIP určí Windows), vlastné kontextové menu `BuildMultiMenu`.
+- **Premenovať N položiek…** (F2 alebo menu): `Finder.Core/Operations/BatchRename.cs` (+ testy) – Nahradiť text / Pridať text / Formát (názov + číslo alebo počítadlo 00001), mení sa len názov bez prípony, kontrola zdvojených a neplatných názvov, ukážka. Premenovanie jedným `IFileOperation` (pri výmene názvov cez dočasné názvy), Späť vráti všetko.
+- **Quick Look**: pri výbere viacerých ← → listuje (a „2 z 5" v hlavičke), F alebo tlačidlo = celá obrazovka (Esc späť), R alebo tlačidlo = otočiť fotku (len v náhľade, súbor sa nemení).
+- `--select "a|b|c"` vyberie viac položiek (screenshoty 31, 32).
+- Neoverené na Windows: všetko z tohto bodu (najmä ťahanie viacerých a Shift + šípky v stĺpcoch).
+
+### 8.15 Hľadanie v obsahu, filtre, uložené hľadania (28. 11. 2026)
+- Lišta hľadania: **Názov / Obsah**, **Druh ▾** (Priečinky, Obrázky, Videá, Hudba, PDF, Dokumenty, Tabuľky, Prezentácie, Text, Archívy, Aplikácie), **Zmenené ▾** (Dnes, 7 dní, mesiac, rok). Filtre sa dajú písať aj do poľa: `druh:pdf`, `kind:obrázok`, `zmenené:týždeň`. Model: `Finder.Core/Search/SearchQuery.cs`, `Finder.Core/Models/FileKinds.cs` (+ testy).
+- **Obsah**: v používateľskom priečinku cez index Windows (`Finder.Shell/WindowsSearchIndex.cs`, ADO + Search.CollatorDSO, nájde aj Word, Excel, PDF; súbory sa neotvárajú). Mimo indexu (sieť, `\\Mac\Home`, iné disky) sa čítajú len textové súbory do 4 MB (`TextContent`), nikdy nie súbory len v cloude.
+- **Uložiť** = uložené hľadanie (inteligentný priečinok) v ľavom paneli pod Obľúbenými (`settings.json` → `SavedSearches`), pravý klik → Odstrániť.
+- Screenshot 33 (`--search-contents`). Neoverené na Windows: index (dostupnosť služby Windows Search, diakritika v indexe), uložené hľadania.
+
+### 8.16 Zoskupenie a veľkosti priečinkov (28. 11. 2026)
+- Zoradiť ▾ → **Zoskupiť podľa**: Automaticky (dátum pri radení podľa dátumu, ako doteraz), Bez skupín, Dátumu, **Druhu**, **Veľkosti** (`Finder.Core/Navigation/ItemGroups.cs` + testy, `DateGrouping.SetItems(…, GroupMode)`). Platí pre stĺpce a Zoznam, uložené v `settings.json` → `GroupBy`.
+- Zoradiť ▾ → **Počítať veľkosti priečinkov (Zoznam)**: `FolderSizeText` sčíta veľkosť obsahu na pozadí (max. 2 naraz, len metadáta, bez odkazov), výsledok v pamäti.
+- Screenshoty 34, 35 (`--group Kind`, `--folder-sizes`). Neoverené na Windows: rýchlosť počítania veľkých priečinkov.
+
+### 8.17 Možnosti zobrazenia, Prejsť na priečinok (28. 11. 2026)
+- **Ctrl+J** (aj Zoradiť ▾ a pravý klik na prázdne miesto → Možnosti zobrazenia…): veľkosť ikon (32–256 px) a písma pre priečinok (koreň karty), „Použiť ako predvolené" (ako Finder: zruší vlastné nastavenia priečinkov). `settings.json` → `ViewOptions`, zdroje okna `IconSize`, `IconCellWidth`… (`MainWindow.ViewOptions.cs`).
+- **Ctrl+Shift+G / Ctrl+L** = Prejsť na priečinok: písanie cesty v adresnom riadku (bez adresného riadka dialóg), `~` = domov, `/` ako `\`, **Tab doplní** názov priečinka (`Finder.Core/Navigation/GoToPath.cs` + testy).
+- Screenshot 36 (`--icon-size 128`). Neoverené na Windows.
+
+### 8.18 Údaje v náhľade, zlúčenie okien (28. 11. 2026)
+- **Náhľadový panel** ukazuje údaje zo systému vlastností Shellu (`Finder.Shell/ShellProperties.cs`, len rýchle vlastnosti, nič sa nesťahuje): fotka (rozmery, odfotené, fotoaparát, ohnisková vzdialenosť, clona, expozícia, ISO), video (dĺžka, rozlíšenie, snímky/s), hudba (interpret, album, dátový tok), dokument (názov, autor, strany, slová). Texty formátuje Windows.
+- **Pravý klik na kartu**: Nová karta, Presunúť kartu do nového okna, **Zlúčiť všetky okná** (aj Ctrl+Shift+M), Zavrieť ostatné karty. Karta vytrhnutá z okna a pustená nad pásom kariet iného okna sa do neho pridá.
+- Lišta hľadania sa pri úzkom okne zalamuje (predtým sa „Zmenené" prekrývalo s počtom výsledkov).
+- Neoverené na Windows.
+
+### 8.19 Okno Informácie (28. 11. 2026)
+- **Ctrl+I** (a „Informácie" v menu, aj pre viac položiek, najviac 10 okien): `InfoWindow` ako vo Finderi – ikona, názov, štítky, Všeobecné (druh, veľkosť – pri priečinku spočíta súbory a priečinky na pozadí –, umiestnenie s odkazom, dátumy, OneDrive, **Zamknuté** = atribút len na čítanie), Viac informácií (`ShellProperties`), Názov a prípona (Enter premenuje cez `IFileOperation`), Otvoriť v aplikácii (`ShellInfo.GetDefaultAppName`, Zmeniť…), Náhľad, Zdieľanie a povolenia → pôvodné Vlastnosti Windowsu. **Alt+Enter** ostáva pôvodné Vlastnosti.
+- Samostatné okno so softvérovým vykresľovaním (ako Quick Look, kvôli Parallels). Screenshot 37 (`--info`). Neoverené na Windows.
+
+### 8.20 Štítky uložené pri súbore (28. 11. 2026)
+- Okrem `tags.json` sa štítky zapisujú aj do alternatívneho prúdu NTFS `súbor:Finder.Tags` (`Finder.Shell/TagStreams.cs`), dátum zmeny súboru sa zachová. Prúd ide so súborom pri presune a premenovaní aj v Prieskumníkovi a pri kopírovaní na NTFS.
+- Pri otvorení priečinka (raz za reláciu) sa štítky z prúdov načítajú (`TagStore.Import` + testy): položka presunutá mimo aplikácie si štítok zachová. `tags.json` má prednosť.
+- **Obmedzenie:** len lokálne NTFS disky mimo OneDrive. Na sieti (aj `\\Mac\Home` v Parallels), FAT/exFAT a v OneDrive ostávajú štítky len v `tags.json` (OneDrive prúdy nesynchronizuje a zápis by mohol súbor stiahnuť).
+- Neoverené na Windows.
+- **Oprava (28. 11. večer):** nové okno (Ctrl+N) sa v Parallels vykreslilo len po kúskoch (biele, viditeľná len zvýraznená položka panela). Ďalšie okná (`_windowRequest != null`) používajú softvérové vykresľovanie ako Quick Look. Neoverené v Parallels.
+
+### 8.21 Inštalátor (Inno Setup) (28. 11. 2026)
+- `installer/FinderForWindows.iss` + `installer.ps1` / `installer.cmd` (publikuje exe, uloží „Vrátiť Prieskumníka.cmd", spustí ISCC). CI pri `publish_exe` zostaví aj artifact **FinderForWindows-Setup** (Inno Setup cez choco, ak chýba). Verzia `0.9.<číslo behu>`.
+- Inštalácia pre aktuálneho používateľa bez práv správcu (`%LOCALAPPDATA%\Programs\FinderForWindows`). Voľba „Otvárať priečinky vo Finderi namiesto Prieskumníka" (predvolene vypnutá, pri aktualizácii si pamätá poslednú voľbu; nezaškrtnutá = vráti Prieskumníka).
+- Ponuka Štart: Finder pre Windows, **Vrátiť Prieskumníka** (cmd, funguje aj bez Findra), Finder namiesto Prieskumníka, Odinštalovať.
+- Odinštalovanie **vždy** vráti Prieskumníka (`--explorer-off` + záložné `reg delete` pre Win+E) a opýta sa, či ponechať nastavenia a štítky.
+- Nové prepínače aplikácie bez okna: `--explorer-on`, `--explorer-off`, `--write-restore-script <priečinok>` (`App.RunSetupCommand`).
+- Neoverené na Windows (inštalácia, odinštalovanie, Win+E po odinštalovaní).
+- **Oprava (28. 11. noc):** Ctrl+V pri vybranom priečinku vkladá **do neho** (`PasteTarget`); na súbore vedľa neho; pri výbere viacerých a pri vkladaní priečinka samého do seba do zobrazeného priečinka.
+- **Oprava (28. 11. noc):** ZIP sa vždy rozbalí do priečinka s názvom archívu (ADV.zip → ADV). Jediný koreňový priečinok sa nevnára len vtedy, keď má rovnaký názov; inak ostane vnútri (ADV/Projekt/…). Predtým sa priečinok volal podľa koreňa archívu a vyzeralo to, že sa obsah rozsypal vedľa.
+- **Karty (28. 11. noc):** poloha modrého pásika je samostatné nastavenie `TabStripeBottom` (hore/dole), nezávislé od štýlu kariet. Mení sa v Nastaveniach (sekcia Karty: štýl + „Modrý pásik dole na karte") aj pravým klikom na pruh kariet (Pásik hore / Pásik dole). Starší štýl `both-bottom` sa číta ako `both` + dole. Prepínač `--tab-stripe top|bottom`. Zmena sa prejaví vo všetkých oknách. Predvolené ostáva hore.
+- **Oprava (30. 11.):** Ctrl+T / Ctrl+N (a ďalšie príkazy okna: Ctrl+W, Ctrl+Tab, Ctrl+1–9, Ctrl+J, Ctrl+L, Ctrl+F, Ctrl+Shift+M/G) prestali fungovať, keď mal fokus textový box (adresný riadok, hľadanie), aj **skrytý** – po Enter v adresnom riadku sa box schoval, ale fokus v ňom ostal a okno ignorovalo všetky skratky. Teraz: príkazy okna fungujú aj počas písania, skrytý box vráti fokus do stĺpca, Enter v adresnom riadku presunie fokus do stĺpca. Quick Look posiela Ctrl+T/N oknu Findra, Ctrl+W zavrie Quick Look.
+- Test skratiek v CI: `--send-keys "ctrl+L ctrl+T ctrl+N"` pošle skutočné klávesy (SendInput) a zapíše `<screenshot>.keys.txt` (počet okien, kariet, fokus). Screenshoty 40 a 41.

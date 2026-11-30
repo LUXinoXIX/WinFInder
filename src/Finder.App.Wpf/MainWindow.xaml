@@ -268,7 +268,7 @@
               <TextBox x:Name="AddressBox" BorderThickness="0" Background="Transparent" Padding="2,0"
                        VerticalContentAlignment="Center" Foreground="{DynamicResource FinderTextBrush}"
                        CaretBrush="{DynamicResource FinderTextBrush}" Visibility="Collapsed"
-                       KeyDown="OnAddressKeyDown" LostKeyboardFocus="OnAddressLostFocus"/>
+                       PreviewKeyDown="OnAddressKeyDown" LostKeyboardFocus="OnAddressLostFocus"/>
             </Grid>
           </DockPanel>
         </Border>
@@ -308,7 +308,7 @@
                 <Border Width="{Binding Width}" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource FinderBorderBrush}">
                   <Grid>
                   <!-- Výber NIE je viazaný (žiadne TwoWay): riadi ho MainWindow podľa ColumnNavigatora -->
-                  <ListBox Tag="{Binding}" ItemsSource="{Binding Items}"
+                  <ListBox Tag="{Binding}" ItemsSource="{Binding Items}" SelectionMode="Extended"
                            BorderThickness="0" Background="Transparent" Padding="0,6"
                            Foreground="{DynamicResource FinderTextBrush}"
                            ItemContainerStyle="{StaticResource ColumnItemStyle}"
@@ -352,7 +352,7 @@
 
         <!-- ============ Zoznam ============ -->
         <ListView x:Name="DetailsList" GridViewColumnHeader.Click="OnListHeaderClick" Visibility="Collapsed" ItemContainerStyle="{StaticResource RowStyle}" BorderThickness="0" Background="Transparent"
-                  Foreground="{DynamicResource FinderTextBrush}" SelectionMode="Single"
+                  Foreground="{DynamicResource FinderTextBrush}" SelectionMode="Extended"
                   VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                   SelectionChanged="OnAltViewSelectionChanged" MouseDoubleClick="OnAltViewDoubleClick"
                   PreviewKeyDown="OnAltViewKeyDown" ContextMenuOpening="OnAltViewContextMenuOpening"
@@ -362,14 +362,18 @@
             <GridView AllowsColumnReorder="False">
               <GridViewColumn Header="Názov" Width="300" CellTemplate="{StaticResource NameCellTemplate}"/>
               <GridViewColumn Header="Dátum zmeny" Width="150" DisplayMemberBinding="{Binding Modified, Converter={x:Static local:Formats.Date}}"/>
-              <GridViewColumn Header="Veľkosť" Width="90" DisplayMemberBinding="{Binding Converter={x:Static local:Formats.Size}}"/>
+              <GridViewColumn Header="Veľkosť" Width="90">
+                <GridViewColumn.CellTemplate>
+                  <DataTemplate><local:FolderSizeText/></DataTemplate>
+                </GridViewColumn.CellTemplate>
+              </GridViewColumn>
               <GridViewColumn Header="Druh" Width="160" DisplayMemberBinding="{Binding Converter={x:Static local:Formats.Kind}}"/>
             </GridView>
           </ListView.View>
         </ListView>
 
         <!-- ============ Ikony ============ -->
-        <ListBox x:Name="IconsList" Visibility="Collapsed" ScrollViewer.CanContentScroll="True"
+        <ListBox x:Name="IconsList" SelectionMode="Extended" Visibility="Collapsed" ScrollViewer.CanContentScroll="True"
                  VirtualizingPanel.IsVirtualizing="True" BorderThickness="0" Background="Transparent" Padding="8"
                  Foreground="{DynamicResource FinderTextBrush}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  SelectionChanged="OnAltViewSelectionChanged" MouseDoubleClick="OnAltViewDoubleClick"
@@ -379,7 +383,7 @@
           <ListBox.ItemsPanel>
             <ItemsPanelTemplate>
               <!-- Virtualizácia: len viditeľné položky (veľké priečinky ako Stiahnuté) -->
-              <local:VirtualizingWrapPanel ItemWidth="112" ItemHeight="120"/>
+              <local:VirtualizingWrapPanel ItemWidth="{DynamicResource IconCellWidth}" ItemHeight="{DynamicResource IconCellHeight}"/>
             </ItemsPanelTemplate>
           </ListBox.ItemsPanel>
           <ListBox.ItemContainerStyle>
@@ -388,7 +392,7 @@
               <Setter Property="Template">
                 <Setter.Value>
                   <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="Bd" Width="104" Height="112" Margin="4" CornerRadius="6" Background="Transparent" Padding="6">
+                    <Border x:Name="Bd" Width="{DynamicResource IconTileWidth}" Height="{DynamicResource IconTileHeight}" Margin="4" CornerRadius="6" Background="Transparent" Padding="6">
                       <ContentPresenter/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -410,13 +414,13 @@
                 <local:TagDots DockPanel.Dock="Bottom" HorizontalAlignment="Center"/>
                 <Grid DockPanel.Dock="Bottom" Margin="0,4,0,0">
                   <TextBlock x:Name="NameText" Text="{Binding Name}" TextAlignment="Center" TextWrapping="Wrap"
-                             TextTrimming="CharacterEllipsis" MaxHeight="36" FontSize="12"/>
-                  <TextBox x:Name="NameEdit" Style="{StaticResource InlineRenameBox}" FontSize="12" TextAlignment="Center"
+                             TextTrimming="CharacterEllipsis" MaxHeight="{DynamicResource IconLabelMaxHeight}" FontSize="{DynamicResource IconLabelSize}"/>
+                  <TextBox x:Name="NameEdit" Style="{StaticResource InlineRenameBox}" FontSize="{DynamicResource IconLabelSize}" TextAlignment="Center"
                            TextWrapping="Wrap"/>
                 </Grid>
-                <Grid Width="64" Height="64" HorizontalAlignment="Center">
-                  <local:FileIcon x:Name="Icon" Width="64" Height="64" Thumbnail="True"/>
-                  <Path x:Name="FolderIcon" Width="60" Height="52" Stretch="Uniform" Visibility="Collapsed"
+                <Grid Width="{DynamicResource IconSize}" Height="{DynamicResource IconSize}" HorizontalAlignment="Center">
+                  <local:FileIcon x:Name="Icon" Width="{DynamicResource IconSize}" Height="{DynamicResource IconSize}" Thumbnail="True"/>
+                  <Path x:Name="FolderIcon" Width="{DynamicResource IconFolderWidth}" Height="{DynamicResource IconFolderHeight}" Stretch="Uniform" Visibility="Collapsed"
                         Data="{StaticResource FolderGeometry}" Fill="{DynamicResource FinderFolderBrush}"/>
                 </Grid>
               </DockPanel>
@@ -481,21 +485,33 @@
 
         <!-- ============ Výsledky hľadania ============ -->
         <DockPanel x:Name="SearchHost" Visibility="Collapsed">
-          <Border DockPanel.Dock="Top" Height="40" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource FinderBorderBrush}"
+          <Border DockPanel.Dock="Top" MinHeight="40" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource FinderBorderBrush}"
                   Background="{DynamicResource FinderToolbarBrush}">
-            <DockPanel Margin="12,0">
+            <DockPanel Margin="12,4">
+              <Button x:Name="SaveSearchButton" DockPanel.Dock="Right" Style="{StaticResource OutlineButton}" Margin="10,0,0,0"
+                      Padding="10,2" Content="Uložiť" ToolTip="Uložiť hľadanie do ľavého panela (inteligentný priečinok)"
+                      Click="OnSaveSearchClick"/>
               <TextBlock x:Name="SearchStatus" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="12"
                          Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
-              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="Hľadať v:" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,8,0"/>
                 <RadioButton x:Name="ScopeFolder" Style="{StaticResource ScopeButton}" GroupName="Scope" IsChecked="True"
                              Checked="OnSearchScopeChanged"/>
                 <RadioButton x:Name="ScopeHome" Style="{StaticResource ScopeButton}" GroupName="Scope" Content="Môj priečinok"
                              Checked="OnSearchScopeChanged"/>
-              </StackPanel>
+                <Rectangle x:Name="SearchFilterSeparator" Width="1" Height="18" Margin="10,0" Fill="{DynamicResource FinderBorderBrush}"/>
+                <RadioButton x:Name="MatchName" Style="{StaticResource ScopeButton}" GroupName="Match" Content="Názov" IsChecked="True"
+                             Checked="OnSearchScopeChanged" ToolTip="Hľadať v názvoch"/>
+                <RadioButton x:Name="MatchContents" Style="{StaticResource ScopeButton}" GroupName="Match" Content="Obsah"
+                             Checked="OnSearchScopeChanged" ToolTip="Hľadať aj v obsahu súborov (index Windows: Word, Excel, PDF…)"/>
+                <Button x:Name="KindFilterButton" Style="{StaticResource FlatButton}" Margin="10,0,0,0" Padding="8,2"
+                        Content="Druh: všetko ▾" Click="OnKindFilterClick"/>
+                <Button x:Name="DateFilterButton" Style="{StaticResource FlatButton}" Margin="4,0,0,0" Padding="8,2"
+                        Content="Zmenené: kedykoľvek ▾" Click="OnDateFilterClick"/>
+              </WrapPanel>
             </DockPanel>
           </Border>
-          <ListView x:Name="SearchList" BorderThickness="0" Background="Transparent" SelectionMode="Single"
+          <ListView x:Name="SearchList" BorderThickness="0" Background="Transparent" SelectionMode="Extended"
                     Foreground="{DynamicResource FinderTextBrush}"
                     ItemContainerStyle="{StaticResource RowStyle}"
                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
