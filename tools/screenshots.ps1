@@ -90,6 +90,8 @@ Shot '62-this-pc-groups'      'light' 'nav_objednavky (T:)' "--demo-drives --dem
 Shot '63-this-pc-groups-list' 'dark'  'nav_objednavky (T:)' "--demo-drives --demo-root `"$folder`" --view list" 'shell:MyComputerFolder'
 Shot '64-network-devices'     'light' 'MacBook-Pro-Martin' "--demo-drives --demo-root `"$folder`"" 'shell:NetworkPlacesFolder'
 Shot '65-network-devices-icons' 'dark' 'enas.eis.local' "--demo-drives --demo-root `"$folder`" --view icons" 'shell:NetworkPlacesFolder'
+Shot '73-this-pc-icons'        'light' 'Windows (C:)' "--demo-drives --demo-root `"$folder`" --view icons" 'shell:MyComputerFolder'
+Shot '74-this-pc-icons-dark'   'dark'  'USB disk (E:)' "--demo-drives --demo-root `"$folder`" --view icons" 'shell:MyComputerFolder'
 # Vysunúť USB / odpojiť sieťovú jednotku (tlačidlo ⏏ a kontextové menu v ľavom paneli)
 Shot '66-sidebar-eject'        'light' $logo '--demo-drives'
 Shot '67-sidebar-eject-menu'   'light' $logo '--demo-drives --context-menu "sidebar:USB disk"'

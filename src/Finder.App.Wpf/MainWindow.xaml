@@ -31,7 +31,7 @@
                 Data="{StaticResource FolderGeometry}" Fill="{DynamicResource FinderFolderBrush}"/>
           <Viewbox x:Name="DeviceIcon" Width="18" Height="16" Visibility="Collapsed">
             <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{DynamicResource FinderAccentBrush}"
-                       Text="{Binding Device, Converter={x:Static local:Formats.DeviceGlyph}}"/>
+                       Text="{Binding Converter={x:Static local:Formats.DeviceGlyph}}"/>
           </Viewbox>
         </Grid>
         <local:TagDots DockPanel.Dock="Right" Margin="6,0,0,0"/>
@@ -89,7 +89,7 @@
                               Data="{StaticResource FolderGeometry}" Fill="{DynamicResource FinderFolderBrush}"/>
                         <Viewbox x:Name="DeviceIcon" Width="18" Height="16" Visibility="Collapsed">
                           <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{DynamicResource FinderAccentBrush}"
-                                     Text="{Binding Device, Converter={x:Static local:Formats.DeviceGlyph}}"/>
+                                     Text="{Binding Converter={x:Static local:Formats.DeviceGlyph}}"/>
                         </Viewbox>
                       </Grid>
                       <Grid>
@@ -440,7 +440,7 @@
                         Data="{StaticResource FolderGeometry}" Fill="{DynamicResource FinderFolderBrush}"/>
                   <Viewbox x:Name="DeviceIcon" Width="{DynamicResource IconFolderWidth}" Height="{DynamicResource IconFolderHeight}" Visibility="Collapsed">
                     <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{DynamicResource FinderAccentBrush}"
-                               Text="{Binding Device, Converter={x:Static local:Formats.DeviceGlyph}}"/>
+                               Text="{Binding Converter={x:Static local:Formats.DeviceGlyph}}"/>
                   </Viewbox>
                 </Grid>
               </DockPanel>
@@ -496,7 +496,7 @@
                           Data="{StaticResource FolderGeometry}" Fill="{DynamicResource FinderFolderBrush}"/>
                     <Viewbox x:Name="DeviceIcon" Width="52" Height="46" Visibility="Collapsed">
                       <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{DynamicResource FinderAccentBrush}"
-                                 Text="{Binding Device, Converter={x:Static local:Formats.DeviceGlyph}}"/>
+                                 Text="{Binding Converter={x:Static local:Formats.DeviceGlyph}}"/>
                     </Viewbox>
                   </Grid>
                 </DockPanel>

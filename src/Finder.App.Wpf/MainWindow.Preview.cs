@@ -33,7 +33,7 @@ public partial class MainWindow
         PreviewText.Visibility = Visibility.Collapsed;
         PreviewFolderIcon.Visibility = item.IsDirectory && !item.IsDevice ? Visibility.Visible : Visibility.Collapsed;
         PreviewDeviceIcon.Visibility = item.IsDevice ? Visibility.Visible : Visibility.Collapsed;
-        if (item.Device is { } device) PreviewDeviceIcon.Text = (string)Formats.DeviceGlyph.Convert(device, typeof(string), null, Sk);
+        if (item.IsDevice) PreviewDeviceIcon.Text = (string)Formats.DeviceGlyph.Convert(item, typeof(string), null, Sk);
         PreviewFileIcon.Visibility = Visibility.Collapsed;
 
         PreviewName.Text = item.Name;
