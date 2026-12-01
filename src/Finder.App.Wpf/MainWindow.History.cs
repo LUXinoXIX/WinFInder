@@ -12,7 +12,7 @@ namespace FinderApp;
 /// </summary>
 public partial class MainWindow
 {
-    private static readonly HistoryLog History = new(Path.Combine(
+    internal static readonly HistoryLog History = new(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FinderForWindows"));
 
     private DispatcherTimer? _historyTimer;
@@ -50,7 +50,11 @@ public partial class MainWindow
                 var name = Path.GetFileName(folder.TrimEnd('\\', '/'));
                 var entry = new HistoryEntry(DateTimeOffset.Now, HistoryKind.Folder, folder, name.Length > 0 ? name : folder);
                 // Len skutočný priečinok (nie vnútro ZIP); disk a zápis mimo UI vlákna.
-                if (await Task.Run(() => Directory.Exists(folder) && History.Append(entry))) RecentDocs.Add(folder);
+                if (await Task.Run(() => Directory.Exists(folder) && History.Append(entry)))
+                {
+                    RecentDocs.Add(folder);
+                    TaskbarJumpList.Schedule();   // Často používané
+                }
             };
         }
         _historyTimer.Stop();

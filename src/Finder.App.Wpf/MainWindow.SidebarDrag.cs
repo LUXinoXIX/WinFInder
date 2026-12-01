@@ -27,7 +27,7 @@ public partial class MainWindow
     private Button? _sidebarDragButton;
     private InsertionAdorner? _insertion;
 
-    private static IEnumerable<string> DefaultFavorites()
+    internal static IEnumerable<string> DefaultFavorites()
     {
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         yield return KnownFolders.GetPath(KnownFolders.Recent) ?? Environment.GetFolderPath(Environment.SpecialFolder.Recent);
@@ -38,7 +38,7 @@ public partial class MainWindow
     }
 
     /// <summary>Ikona a názov obľúbenej položky: známe priečinky po slovensky, ostatné podľa názvu priečinka.</summary>
-    private static (string Glyph, string Title) FavoriteLook(string path)
+    internal static (string Glyph, string Title) FavoriteLook(string path)
     {
         bool Is(string? known) => known is not null && SidebarLists.Normalize(known).Equals(SidebarLists.Normalize(path), StringComparison.OrdinalIgnoreCase);
         if (Is(KnownFolders.GetPath(KnownFolders.Recent)) || Is(Environment.GetFolderPath(Environment.SpecialFolder.Recent))) return ("", T("Nedávne"));
