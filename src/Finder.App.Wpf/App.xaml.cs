@@ -99,6 +99,7 @@ public partial class App : Application
             return;
         }
         DispatcherUnhandledException += OnUnhandledException;
+        SessionEnding += (_, _) => FinderApp.MainWindow.SaveSession(final: true);
         AppDomain.CurrentDomain.UnhandledException += (_, args) => LogError(args.ExceptionObject as Exception);
         Settings = AppSettings.Load();
         ApplyLanguage(Options.Language ?? Settings.Language);

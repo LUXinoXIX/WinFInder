@@ -78,7 +78,7 @@ public partial class MainWindow
             case Key.Escape when _searchActive && _quickLook is null:
                 EndSearch(restoreFocus: true);
                 return true;
-            case Key.Space when !ctrl && !alt:
+            case Key.Space when !ctrl && !alt && !IsTypeSelecting:
                 ToggleQuickLook();
                 return true;
             case Key.Escape when _quickLook is not null:
@@ -319,6 +319,11 @@ public partial class MainWindow
         }, ""));
         menu.Items.Add(new Separator());
 
+        // Disk v „Tento počítač": vysunúť USB / odpojiť sieťovú jednotku (ako v Prieskumníkovi).
+        if (item.Drive == DriveGroup.Removable)
+            menu.Items.Add(Item(T("Vysunúť"), null, () => _ = EjectDriveAsync(item.FullPath), EjectGlyph));
+        else if (item.Drive == DriveGroup.Network && item.FullPath.TrimEnd('\\').Length == 2)
+            menu.Items.Add(Item(T("Odpojiť sieťovú jednotku"), null, () => _ = DisconnectDriveAsync(item.FullPath), "\uE8CD"));
         menu.Items.Add(Item(T("Informácie"), "Ctrl+I", () => ShowInfoWindows(new[] { item }), ""));
         menu.Items.Add(Item(T("Duplikovať"), "Ctrl+D", () => _ = DuplicateAsync(item), ""));
         if (CloudFiles.IsInSyncRoot(item.FullPath) && !VirtualFolderProvider.IsInRecycleBin(item.FullPath))
@@ -361,6 +366,13 @@ public partial class MainWindow
     private ContextMenu BuildBackgroundMenu(string folder)
     {
         var menu = new ContextMenu();
+        if (folder is VirtualPlaces.ThisPc or VirtualPlaces.Network)
+        {
+            // Tento počítač / Sieť: nedá sa v nich tvoriť priečinok, ale dá sa pripojiť sieťová jednotka.
+            menu.Items.Add(Item(T("Pripojiť sieťovú jednotku…"), null, ConnectNetworkDrive, "\uE8CE"));
+            menu.Items.Add(Item(T("Obnoviť"), "F5", RefreshAll, "\uE72C"));
+            return menu;
+        }
         menu.Items.Add(Item(T("Nový priečinok"), "Ctrl+Shift+N", () => _ = NewFolderAsync(folder), ""));
         menu.Items.Add(NewSubmenu(folder));
         menu.Items.Add(Item(T("Nové okno"), "Ctrl+N", () => OpenWindow(new Finder.Core.Integration.LaunchRequest(folder, null), this), "\uE737"));

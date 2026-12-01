@@ -201,6 +201,21 @@ public partial class MainWindow
     private async Task RenderContextMenuAsync(string submenuHeader, string path)
     {
         await Task.Delay(2500);
+        if (submenuHeader.StartsWith("sidebar:", StringComparison.Ordinal))
+        {
+            // --context-menu "sidebar:USB disk (E:)": kontextové menu položky ľavého panela.
+            var title = submenuHeader[8..];
+            var entry = Descendants(SidebarPanel).OfType<Button>().FirstOrDefault(b =>
+                b.ContextMenu is not null && Descendants(b).OfType<TextBlock>().Any(t => t.Text.Contains(title, StringComparison.Ordinal)));
+            if (entry?.ContextMenu is not { } entryMenu) return;
+            entryMenu.PlacementTarget = entry;
+            entryMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            entryMenu.HorizontalOffset = 60;
+            entryMenu.IsOpen = true;
+            await Task.Delay(800);
+            await ComposeScreenshotAsync(path, entryMenu);
+            return;
+        }
         var items = SelectedItems;
         if (items.Count == 0) return;
         var menu = items.Count > 1 ? BuildMultiMenu(items) : BuildItemMenu(items[0], Path.GetDirectoryName(items[0].FullPath) ?? "");

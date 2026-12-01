@@ -55,20 +55,26 @@ public partial class MainWindow : Window
     public static MainWindow OpenWindow(Finder.Core.Integration.LaunchRequest request, Window? from)
     {
         var window = new MainWindow(request);
+        window.ShowCascaded(from);
+        return window;
+    }
+
+    /// <summary>Zobrazí okno posunuté od <paramref name="from"/> (ako Ctrl+N v Prieskumníkovi) a dá ho do popredia.</summary>
+    private void ShowCascaded(Window? from)
+    {
         if (from is { WindowState: WindowState.Normal })
         {
-            window.WindowStartupLocation = WindowStartupLocation.Manual;
-            window.Width = from.ActualWidth;
-            window.Height = from.ActualHeight;
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            Width = from.ActualWidth;
+            Height = from.ActualHeight;
             var area = SystemParameters.WorkArea;
-            window.Left = from.Left + 32 + window.Width > area.Right ? area.Left + 32 : from.Left + 32;
-            window.Top = from.Top + 32 + window.Height > area.Bottom ? area.Top + 32 : from.Top + 32;
+            Left = from.Left + 32 + Width > area.Right ? area.Left + 32 : from.Left + 32;
+            Top = from.Top + 32 + Height > area.Bottom ? area.Top + 32 : from.Top + 32;
         }
-        window.Show();
-        window.Activate();
-        window.Topmost = true;   // Activate z pozadia (iný proces) Windows niekedy len rozbliká panel úloh
-        window.Topmost = false;
-        return window;
+        Show();
+        Activate();
+        Topmost = true;   // Activate z pozadia (iný proces) Windows niekedy len rozbliká panel úloh
+        Topmost = false;
     }
 
     public MainWindow()
@@ -103,6 +109,8 @@ public partial class MainWindow : Window
         InitItemDrag();
         InitDropTargets();
         PreviewKeyDown += OnWindowPreviewKeyDown;
+        InitTypeSelect();
+        InitSession();
     }
 
     private async Task OnLoadedAsync()
@@ -114,6 +122,7 @@ public partial class MainWindow : Window
             _focusActiveAfterChange = true;
             await RunAsync(() => _nav.OpenAsync(request.Folder ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), request.Root));
             if (request.Select is { } name) await RunAsync(() => RevealAsync(name));
+            if (_restoreWindow is { } restoreWindow) await RestoreTabsAsync(restoreWindow);
             return;
         }
 
@@ -139,8 +148,12 @@ public partial class MainWindow : Window
         var start = options.StartPath is { } open
             ? VirtualPlaces.IsVirtual(open) ? open : Path.GetFullPath(open)
             : App.Launch?.Folder ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        // Obnovenie okien a kariet z minula (spustenie bez priečinka, ako Finder).
+        var session = await SessionToRestoreAsync();
+        string? startRoot = null;
+        if (session.Count > 0) (start, startRoot) = (session[0].Tabs[0].Path, session[0].Tabs[0].Root);
         _focusActiveAfterChange = true;
-        await RunAsync(() => _nav.OpenAsync(start));
+        await RunAsync(() => _nav.OpenAsync(start, startRoot));
         if (options.SortByDate) ApplySort(SortField.Modified, descending: true);
 
         if (options.SelectPath is { } select)
@@ -153,6 +166,13 @@ public partial class MainWindow : Window
             case "list": ViewListButton.IsChecked = true; break;
             case "icons": ViewIconsButton.IsChecked = true; break;
             case "gallery": ViewGalleryButton.IsChecked = true; break;
+        }
+
+        if (session.Count > 0)
+        {
+            await RestoreTabsAsync(session[0]);
+            RestoreOtherWindows(session);
+            Activate();
         }
 
         for (var i = 1; i < options.Tabs; i++)
@@ -189,7 +209,8 @@ public partial class MainWindow : Window
     /// <summary>Stav pre test skratiek: počet kariet a čo má fokus.</summary>
     internal string DescribeForKeyTest() =>
         $"tabs={_tabs.Count} focus={Keyboard.FocusedElement?.GetType().Name ?? "none"}"
-        + (Keyboard.FocusedElement is FrameworkElement { Name: { Length: > 0 } name } ? $"({name})" : "");
+        + (Keyboard.FocusedElement is FrameworkElement { Name: { Length: > 0 } name } ? $"({name})" : "")
+        + $" selected={ActiveItem?.Name ?? "none"}";
 
     /// <summary>Ďalšie spustenie Findra (dvojklik na priečinok, Win+E…): nová karta a okno do popredia.</summary>
     /// <summary>Ďalšie spustenie Findra (Win+E, priečinok z plochy, „Otvoriť priečinok"): nové okno, ako v Prieskumníkovi.</summary>
@@ -890,7 +911,7 @@ public partial class MainWindow : Window
         SidebarPanel.Children.OfType<StackPanel>().SelectMany(p => p.Children.OfType<Button>());
 
     private Button? AddEntry(string glyph, string title, string? path, bool indent = false, Action? onClick = null, string? toolTip = null,
-        string? group = null)
+        string? group = null, FrameworkElement? trailing = null)
     {
         if (path is not null && !VirtualPlaces.IsVirtual(path) && !Directory.Exists(path)) return null;
 
@@ -905,9 +926,16 @@ public partial class MainWindow : Window
         };
         icon.SetResourceReference(TextBlock.ForegroundProperty, "FinderSidebarIconBrush");
 
-        var content = new StackPanel { Orientation = Orientation.Horizontal };
-        content.Children.Add(icon);
-        content.Children.Add(new TextBlock { Text = title, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+        var content = new DockPanel { LastChildFill = true };
+        if (trailing is not null)
+        {
+            DockPanel.SetDock(trailing, Dock.Right);
+            content.Children.Add(trailing);   // napr. tlačidlo Vysunúť pri USB disku (ako ⏏ vo Finderi)
+        }
+        var label = new StackPanel { Orientation = Orientation.Horizontal };
+        label.Children.Add(icon);
+        label.Children.Add(new TextBlock { Text = title, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+        content.Children.Add(label);
 
         var button = new Button
         {

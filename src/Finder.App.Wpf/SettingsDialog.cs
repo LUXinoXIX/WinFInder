@@ -158,6 +158,20 @@ internal static class SettingsDialog
         void UpdateStripeEnabled() => stripeBottom.IsEnabled = App.Settings.EffectiveTabStyle is "accent" or "both";
         UpdateStripeEnabled();
         panel.Children.Add(stripeBottom);
+        var restore = new CheckBox
+        {
+            Content = T("Po spustení obnoviť okná a karty"),
+            IsChecked = App.Settings.RestoreWindows,
+            Margin = new Thickness(0, 10, 0, 0),
+            FontSize = 14,
+        };
+        restore.SetResourceReference(Control.ForegroundProperty, "FinderTextBrush");
+        restore.Click += (_, _) =>
+        {
+            App.Settings.RestoreWindows = restore.IsChecked == true;
+            App.Settings.Save();
+        };
+        panel.Children.Add(restore);
         tabStyle.SelectionChanged += (_, _) =>
         {
             if (tabStyle.SelectedItem is not ComboBoxItem { Tag: string style }) return;

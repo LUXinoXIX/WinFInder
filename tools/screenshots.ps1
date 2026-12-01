@@ -90,6 +90,15 @@ Shot '62-this-pc-groups'      'light' 'nav_objednavky (T:)' "--demo-drives --dem
 Shot '63-this-pc-groups-list' 'dark'  'nav_objednavky (T:)' "--demo-drives --demo-root `"$folder`" --view list" 'shell:MyComputerFolder'
 Shot '64-network-devices'     'light' 'MacBook-Pro-Martin' "--demo-drives --demo-root `"$folder`"" 'shell:NetworkPlacesFolder'
 Shot '65-network-devices-icons' 'dark' 'enas.eis.local' "--demo-drives --demo-root `"$folder`" --view icons" 'shell:NetworkPlacesFolder'
+# Vysunúť USB / odpojiť sieťovú jednotku (tlačidlo ⏏ a kontextové menu v ľavom paneli)
+Shot '66-sidebar-eject'        'light' $logo '--demo-drives'
+Shot '67-sidebar-eject-menu'   'light' $logo '--demo-drives --context-menu "sidebar:USB disk"'
+Shot '68-sidebar-network-menu' 'dark'  $logo '--demo-drives --context-menu "sidebar:nav_objednavky"'
+# Skok písaním názvu (skutočné stlačenia): „sk" → Školenia (bez diakritiky), v Zozname „zo" → Zoznam úloh.txt
+Shot '69-type-select-columns'  'light' '' '--send-keys "type:sk"'
+Shot '70-type-select-list'     'light' '' '--view list --send-keys "type:zo"'
+# Obnovenie okien a kariet po reštarte: dve karty (aktívna Projekty) a druhé okno
+Shot '71-restore-session'      'light' '' "--session `"$folder\Fotky|*$folder\Projekty;$folder\Hudba`""
 
 # O aplikácii (dialóg v okne) a Kôš / Tento počítač vo Finderi
 Shot '23-about'             'light' $logo '--about'

@@ -121,21 +121,32 @@ public partial class MainWindow
                 .ToList();
         }
 
-        AddEntry(GlyphThisPc, T("Tento počítač"), VirtualPlaces.ThisPc, toolTip: T("Všetky disky"));
+        AddPlaceMenu(AddEntry(GlyphThisPc, T("Tento počítač"), VirtualPlaces.ThisPc, toolTip: T("Všetky disky")));
         foreach (var d in Ordered(drives, DriveGroup.ThisPc, GroupPc))
             AddEntry(d.Glyph, d.Title, d.Path, indent: true, toolTip: d.ToolTip, group: GroupPc);
 
         // Sieť: vždy (klik otvorí sieťové okolie v Prieskumníkovi), pod ňou namapované jednotky a shary.
-        AddEntry(GlyphNetwork, T("Sieť"), VirtualPlaces.Network, toolTip: T("Počítače a zdieľané priečinky v sieti"));
+        AddPlaceMenu(AddEntry(GlyphNetwork, T("Sieť"), VirtualPlaces.Network, toolTip: T("Počítače a zdieľané priečinky v sieti")));
         foreach (var d in Ordered(drives, DriveGroup.Network, GroupNetwork))
-            AddEntry(d.Glyph, d.Title, d.Path, indent: true, toolTip: d.ToolTip, group: GroupNetwork);
+        {
+            // Namapovaná jednotka (T:) sa dá odpojiť; zdieľaný priečinok bez písmena (\\Mac\Home) nie.
+            var letter = DriveLetterRoot(d);
+            var button = AddEntry(d.Glyph, d.Title, d.Path, indent: true, toolTip: d.ToolTip, group: GroupNetwork,
+                trailing: letter is null ? null : EjectButton(T("Odpojiť sieťovú jednotku"), () => _ = DisconnectDriveAsync(letter)));
+            if (button is not null) AddDriveMenu(button, d.Path, letter, network: true);
+        }
 
         // Vysúvateľné médiá: len keď je niečo pripojené (USB, CD/DVD, karta, externé SSD).
         var removable = Ordered(drives, DriveGroup.Removable, GroupRemovable);
         if (removable.Count == 0) return;
         AddEntry(GlyphRemovable, T("Vysúvateľné médiá"), null);
         foreach (var d in removable)
-            AddEntry(d.Glyph, d.Title, d.Path, indent: true, toolTip: d.ToolTip, group: GroupRemovable);
+        {
+            var root = DriveLetterRoot(d) ?? d.Path;
+            var button = AddEntry(d.Glyph, d.Title, d.Path, indent: true, toolTip: d.ToolTip, group: GroupRemovable,
+                trailing: EjectButton(T("Vysunúť"), () => _ = EjectDriveAsync(root)));
+            if (button is not null) AddDriveMenu(button, d.Path, root, network: false);
+        }
     }
 
     /// <summary>Jednotky skupiny v poradí, ktoré si používateľ nastavil ťahaním.</summary>
