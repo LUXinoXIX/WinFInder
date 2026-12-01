@@ -25,6 +25,7 @@ internal static class DialogSwitcher
     private const uint ModControl = 0x2, ModNoRepeat = 0x4000, VkG = 0x47;
     private const uint EventSystemForeground = 0x0003, WinEventOutOfContext = 0x0000, WinEventSkipOwnProcess = 0x0002;
     private const int WmHotkey = 0x0312;
+    private const double ButtonWidth = 34, ButtonHeight = 26;
 
     private static WinEventProc? _foregroundProc;   // delegát musí žiť, kým beží hook
     private static IntPtr _foregroundHook;
@@ -178,7 +179,8 @@ internal static class DialogSwitcher
             ShowActivated = false,
             AllowsTransparency = true,
             Background = Brushes.Transparent,
-            SizeToContent = SizeToContent.WidthAndHeight,
+            Width = ButtonWidth,
+            Height = ButtonHeight,
             Content = new Border
             {
                 CornerRadius = new CornerRadius(5),
@@ -196,6 +198,8 @@ internal static class DialogSwitcher
         {
             var hwnd = new WindowInteropHelper(window).Handle;
             SetWindowLong(hwnd, -20, GetWindowLong(hwnd, -20) | 0x08000000 | 0x80);   // WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW
+            // WS_POPUP: bežné okno má od Windowsu najmenšiu šírku (~136 px), tlačidlo má byť malé.
+            SetWindowLong(hwnd, -16, unchecked((int)0x80000000) | (GetWindowLong(hwnd, -16) & 0x10000000));
         };
         if (Finder.Core.Localization.Loc.IsRightToLeft) window.FlowDirection = FlowDirection.RightToLeft;
         return window;
@@ -207,12 +211,13 @@ internal static class DialogSwitcher
         if (_button is null || _dialog == IntPtr.Zero || !GetWindowRect(_dialog, out var rect)) return;
         var hwnd = new WindowInteropHelper(_button).Handle;
         if (hwnd == IntPtr.Zero || !GetWindowRect(hwnd, out var own)) return;
-        var width = own.Right - own.Left;
         var dpi = GetDpiForWindow(_dialog) / 96.0;
+        var width = (int)Math.Round(ButtonWidth * dpi);
+        var height = (int)Math.Round(ButtonHeight * dpi);
         var x = rect.Right - width - (int)(56 * dpi);
-        var y = rect.Top + (int)(5 * dpi);
-        if (own.Left != x || own.Top != y)
-            SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, 0x0001 | 0x0004 | 0x0010);   // NOSIZE | NOZORDER | NOACTIVATE
+        var y = rect.Top + (int)(4 * dpi);
+        if (own.Left != x || own.Top != y || own.Right - own.Left != width || own.Bottom - own.Top != height)
+            SetWindowPos(hwnd, IntPtr.Zero, x, y, width, height, 0x0004 | 0x0010);   // NOZORDER | NOACTIVATE
     }
 
     /// <summary>Ponuka: aktuálny priečinok Findra, otvorené karty, pripnuté, často používané.</summary>
