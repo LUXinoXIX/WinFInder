@@ -125,6 +125,7 @@ public partial class App : Application
             }));
             KeepExplorerIntegration();
             TaskbarJumpList.Schedule();   // ponuka ikony na paneli úloh: Pripnuté, Často používané
+            DialogSwitcher.Apply();       // Ctrl+G a tlačidlo pri dialógoch Otvoriť / Uložiť ako iných aplikácií
         }
         // Sieť doplní počítače aj zo zdieľaných priečinkov v Obľúbených (\\Mac\Home → \\Mac).
         Finder.Shell.VirtualFolderProvider.KnownUncPaths = () => Settings.Favorites?.ToArray() ?? Array.Empty<string>();

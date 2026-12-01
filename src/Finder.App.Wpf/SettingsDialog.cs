@@ -203,6 +203,19 @@ internal static class SettingsDialog
         panel.Children.Add(Wrap(Text(T("Pre iné aplikácie: history.jsonl v %LOCALAPPDATA%\\FinderForWindows a Nedávne položky Windows."),
             12, FontWeights.Normal, secondary: true, top: 4, left: 22)));
 
+        // ---- Dialógy Otvoriť / Uložiť ako v iných aplikáciách
+        var dialogs = new CheckBox { Content = T("Prepínať dialógy Otvoriť / Uložiť ako na priečinky z Findra"), IsChecked = App.Settings.DialogSwitch, FontSize = 14, Margin = new Thickness(0, 12, 0, 0) };
+        dialogs.SetResourceReference(Control.ForegroundProperty, "FinderTextBrush");
+        dialogs.Click += (_, _) =>
+        {
+            App.Settings.DialogSwitch = dialogs.IsChecked == true;
+            App.Settings.Save();
+            DialogSwitcher.Apply();
+        };
+        panel.Children.Add(dialogs);
+        panel.Children.Add(Wrap(Text(T("V dialógu Ctrl+G prejde do priečinka otvoreného vo Finderi; tlačidlo Findra pri dialógu ponúkne otvorené karty, pripnuté a často používané priečinky."),
+            12, FontWeights.Normal, secondary: true, top: 4, left: 22)));
+
         var close = new Button
         {
             Content = T("Hotovo"),
