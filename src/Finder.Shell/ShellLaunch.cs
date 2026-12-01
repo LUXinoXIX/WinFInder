@@ -16,7 +16,7 @@ public static class ShellLaunch
     public const int ErrorCancelled = 1223;
 
     /// <summary>0 = spustené; inak kód chyby Win32 (1223 = používateľ zrušil SmartScreen alebo UAC).</summary>
-    public static int Open(IntPtr owner, string path, string? verb = null)
+    public static int Open(IntPtr owner, string path, string? verb = null, string? arguments = null, string? directory = null)
     {
         var info = new ShellExecuteInfo
         {
@@ -25,7 +25,8 @@ public static class ShellLaunch
             hwnd = owner,
             lpVerb = verb,
             lpFile = path,
-            lpDirectory = Path.GetDirectoryName(path),
+            lpParameters = arguments,
+            lpDirectory = directory ?? Path.GetDirectoryName(path),
             nShow = SwShowNormal,
         };
         return ShellExecuteEx(ref info) ? 0 : Marshal.GetLastWin32Error();
