@@ -80,7 +80,7 @@ public partial class MainWindow
         try
         {
             // Zoznam má pri zoradení podľa dátumu oddeľovače (Dnes, Včera, …); Ikony a Galéria nie.
-            DateGrouping.SetItems(list, column.Items, list == DetailsList ? CurrentGroup : Finder.Core.Navigation.GroupMode.None, _sortDescending);
+            DateGrouping.SetItems(list, column.Items, list == DetailsList ? CurrentGroup : Finder.Core.Navigation.GroupMode.None, _sortDescending, driveGroups: list == DetailsList);
             SetSelection(list, column.SelectedItems);
         }
         finally

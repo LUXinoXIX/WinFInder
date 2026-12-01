@@ -32,6 +32,8 @@ public sealed class AppOptions
     public string? ContextMenu { get; init; }
     /// <summary>--tooltip "text": ukáže tooltip položky bočného panela s týmto textom (screenshot).</summary>
     public string? ToolTipText { get; init; }
+    /// <summary>--demo-root priečinok: kam ukazujú ukážkové disky (--demo-drives), keď sa otvára „Tento počítač".</summary>
+    public string? DemoRoot { get; init; }
     /// <summary>--icon-size N: veľkosť ikon v zobrazení Ikony (screenshot).</summary>
     public double? IconSize { get; init; }
     /// <summary>--group Kind|Size|Date|None (screenshot).</summary>
@@ -83,6 +85,7 @@ public sealed class AppOptions
             Info = args.Any(a => a.Equals("--info", StringComparison.OrdinalIgnoreCase)),
             ContextMenu = Get("--context-menu"),
             ToolTipText = Get("--tooltip"),
+            DemoRoot = Get("--demo-root"),
             IconSize = double.TryParse(Get("--icon-size"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var iconSize) ? iconSize : null,
             GroupBy = Get("--group"),
             FolderSizes = args.Any(a => a.Equals("--folder-sizes", StringComparison.OrdinalIgnoreCase)),

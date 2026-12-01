@@ -10,6 +10,8 @@ public enum GroupMode
     Date,
     Kind,
     Size,
+    /// <summary>„Tento počítač": Pevné disky, Sieťové jednotky, Vysúvateľné médiá (vždy, nedá sa vypnúť).</summary>
+    Drive,
 }
 
 public static class ItemGroups
@@ -24,8 +26,24 @@ public static class ItemGroups
         GroupMode.Date => DateGroups.Of(item.Modified, nowLocal),
         GroupMode.Kind => new DateGroup((int)FileKinds.Of(item), FileKinds.Title(FileKinds.Of(item))),
         GroupMode.Size => SizeGroup(item),
+        GroupMode.Drive => DriveGroupOf(item),
         _ => new DateGroup(0, ""),
     };
+
+    public static DateGroup DriveGroupOf(FileSystemItem item) => item.Drive switch
+    {
+        DriveGroup.ThisPc => new DateGroup(0, T("Pevné disky")),
+        DriveGroup.Network => new DateGroup(1, T("Sieťové jednotky")),
+        DriveGroup.Removable => new DateGroup(2, T("Vysúvateľné médiá")),
+        _ => new DateGroup(3, ""),
+    };
+
+    /// <summary>Položky „Tento počítač" (disky): zoskupiť vždy, ak sú to len disky.</summary>
+    public static bool AreDrives(IReadOnlyList<FileSystemItem> items) => items.Count > 0 && items.All(i => i.Drive is not null);
+
+    /// <summary>Poradie diskov: Pevné, Sieťové, Vysúvateľné; v skupine abecedne podľa názvu.</summary>
+    public static IReadOnlyList<FileSystemItem> SortDrives(IEnumerable<FileSystemItem> drives) =>
+        drives.OrderBy(d => DriveGroupOf(d).Rank).ThenBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
 
     private const long KB = 1024, MB = 1024 * KB, GB = 1024 * MB;
 

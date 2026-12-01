@@ -53,13 +53,14 @@ public static class DriveGroups
     }
 
     /// <summary>
-    /// Sieťová jednotka v bočnom paneli: písmeno vpredu a názov zdieľaného priečinka, bez cesty k serveru
-    /// („(T:) nav_objednavky"). Bez známej sieťovej cesty sa použije <paramref name="fallback"/> (názov zo Shellu).
+    /// Sieťová jednotka v bočnom paneli a v „Tento počítač": ako pevný disk „Windows (C:)", teda názov zdieľaného
+    /// priečinka a písmeno („nav_objednavky (T:)"), bez cesty k serveru (tá je v tooltipe a náhľade).
+    /// Bez známej sieťovej cesty sa použije <paramref name="fallback"/> (názov zo Shellu).
     /// </summary>
     public static string NetworkDriveTitle(string driveRoot, string? remotePath, string fallback)
     {
         var letter = driveRoot.TrimEnd('\\', '/');
         if (string.IsNullOrWhiteSpace(remotePath)) return fallback;
-        return $"({letter}) {ShareName(remotePath.TrimEnd('\\', '/'))}";
+        return $"{ShareName(remotePath.TrimEnd('\\', '/'))} ({letter})";
     }
 }

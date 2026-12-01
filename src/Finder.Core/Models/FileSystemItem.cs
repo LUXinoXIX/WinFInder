@@ -19,4 +19,5 @@ public sealed record FileSystemItem(
     bool IsHidden = false,
     CloudState Cloud = CloudState.None,
     DateTimeOffset? Created = null,
-    int Attributes = 0);
+    int Attributes = 0,
+    Finder.Core.Navigation.DriveGroup? Drive = null);

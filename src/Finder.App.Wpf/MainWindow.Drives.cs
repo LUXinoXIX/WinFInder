@@ -1,4 +1,5 @@
 using System.IO;
+using Finder.Core.Models;
 using Finder.Core.Navigation;
 using Finder.Shell;
 
@@ -59,7 +60,7 @@ public partial class MainWindow
                 if (group == DriveGroup.Network && Drives.RemotePath(root) is { } remote)
                 {
                     mappedShares.Add(remote.TrimEnd('\\'));
-                    // „(T:) nav_objednavky"; celá cesta k serveru len v tooltipe.
+                    // „nav_objednavky (T:)" ako „Windows (C:)"; celá cesta k serveru len v tooltipe.
                     toolTip = remote.TrimEnd('\\');
                     name = Ltr(DriveGroups.NetworkDriveTitle(root, remote, root));
                 }
@@ -91,19 +92,29 @@ public partial class MainWindow
     /// <summary>Ukážkové jednotky pre CI (tam nie je sieť ani USB); ukazujú na podpriečinky otvoreného priečinka.</summary>
     private static List<SidebarDrive> DemoDrives(string target) => new()
     {
-        new(DriveGroup.ThisPc, GlyphDisk, "Lokálny disk (C:)", target, @"C:\"),
+        new(DriveGroup.ThisPc, GlyphDisk, Ltr("Windows (C:)"), target, @"C:\"),
+        new(DriveGroup.ThisPc, GlyphDisk, Ltr("Dáta (D:)"), Path.Combine(target, "Projekty", "Marketing"), @"D:\"),
         new(DriveGroup.Network, GlyphNetworkDrive, Ltr(DriveGroups.NetworkDriveTitle(@"T:\", @"\\enas.eis.local\nav_objednavky", "")), Path.Combine(target, "Fotky"), @"\\enas.eis.local\nav_objednavky"),
         new(DriveGroup.Network, GlyphNetworkDrive, Ltr(DriveGroups.NetworkDriveTitle(@"U:\", @"\\enas.eis.local\nav_faktury", "")), Path.Combine(target, "Hudba"), @"\\enas.eis.local\nav_faktury"),
         new(DriveGroup.Network, GlyphNetworkDrive, DriveGroups.ShareName(@"\\Mac\Home"), Path.Combine(target, "Školenia"), @"\\Mac\Home"),
-        new(DriveGroup.Removable, GlyphRemovable, "USB disk (E:)", Path.Combine(target, "Účtovníctvo"), @"E:\"),
-        new(DriveGroup.Removable, GlyphRemovable, "Jednotka DVD RW (F:)", Path.Combine(target, "Projekty"), @"F:\"),
-        new(DriveGroup.Removable, GlyphRemovable, "SD karta (G:)", Path.Combine(target, "Projekty", "Finder pre Windows"), @"G:\"),
+        new(DriveGroup.Removable, GlyphRemovable, Ltr("USB disk (E:)"), Path.Combine(target, "Účtovníctvo"), @"E:\"),
+        new(DriveGroup.Removable, GlyphRemovable, Ltr("Jednotka DVD RW (F:)"), Path.Combine(target, "Projekty"), @"F:\"),
+        new(DriveGroup.Removable, GlyphRemovable, Ltr("SD karta (G:)"), Path.Combine(target, "Projekty", "Finder pre Windows"), @"G:\"),
     };
 
     private void AddDriveGroups()
     {
-        var demoTarget = App.Options.StartPath is { } start && Directory.Exists(start) ? start : null;
+        var demoTarget = App.Options.DemoRoot is { } demoRoot && Directory.Exists(demoRoot) ? Path.GetFullPath(demoRoot)
+            : App.Options.StartPath is { } start && Directory.Exists(start) ? start : null;
         var drives = App.Options.DemoDrives && demoTarget is not null ? DemoDrives(demoTarget) : CollectDrives();
+        if (App.Options.DemoDrives && demoTarget is not null)
+        {
+            // Aj „Tento počítač" ukáže ukážkové disky (skupiny Pevné / Sieťové / Vysúvateľné).
+            var demo = drives.Select(d => new FileSystemItem(d.Title, d.Path, true, 0, DateTimeOffset.Now, Drive: d.Group)).ToList();
+            foreach (var d in drives.Where(d => d.Group == DriveGroup.Network && d.ToolTip is not null))
+                VirtualFolderProvider.NetworkPaths[d.Path] = d.ToolTip!;
+            VirtualFolderProvider.ThisPcOverride = () => demo.Where(i => !i.Name.StartsWith("Home")).ToList();
+        }
 
         AddEntry(GlyphThisPc, T("Tento počítač"), VirtualPlaces.ThisPc, toolTip: T("Všetky disky"));
         foreach (var d in Ordered(drives, DriveGroup.ThisPc, GroupPc))
