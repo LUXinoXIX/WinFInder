@@ -75,21 +75,11 @@ public partial class MainWindow
                 Dispatcher.Invoke(() => ShowError(T("Tento priečinok sa nedá otvoriť v termináli.")));
                 return;
             }
-            try
-            {
-                var info = new ProcessStartInfo(program) { UseShellExecute = true, WorkingDirectory = folder };
-                if (arguments is not null) info.Arguments = arguments;
-                if (admin) info.Verb = "runas";
-                Process.Start(info);
-            }
-            catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
-            {
-                // Používateľ zrušil otázku Riadenia používateľských kont.
-            }
-            catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
-            {
-                Dispatcher.Invoke(() => ShowError(ex.Message));
-            }
+            // Ako pri otváraní súborov: ShellExecuteEx s povoleným UI (výzva UAC pri „ako správca").
+            var error = ShellLaunch.Open(IntPtr.Zero, program, admin ? "runas" : null, arguments, folder);
+            if (error is 0 or ShellLaunch.ErrorCancelled) return;   // 1223 = používateľ zrušil otázku UAC
+            var message = new Win32Exception(error).Message;
+            Dispatcher.Invoke(() => ShowError(message));
         });
     }
 
