@@ -31,12 +31,21 @@ public partial class MainWindow
         PreviewImage.Source = null;
         PreviewImage.Visibility = Visibility.Collapsed;
         PreviewText.Visibility = Visibility.Collapsed;
-        PreviewFolderIcon.Visibility = item.IsDirectory ? Visibility.Visible : Visibility.Collapsed;
+        PreviewFolderIcon.Visibility = item.IsDirectory && !item.IsDevice ? Visibility.Visible : Visibility.Collapsed;
+        PreviewDeviceIcon.Visibility = item.IsDevice ? Visibility.Visible : Visibility.Collapsed;
+        if (item.Device is { } device) PreviewDeviceIcon.Text = (string)Formats.DeviceGlyph.Convert(device, typeof(string), null, Sk);
         PreviewFileIcon.Visibility = Visibility.Collapsed;
 
         PreviewName.Text = item.Name;
         PreviewRows.Children.Clear();
 
+        if (item.Device is { } kind)
+        {
+            PreviewKind.Text = DeviceName(kind);
+            AddPreviewRow(T("Sieťová cesta"), item.FullPath);
+            OpenButton.Content = T("Otvoriť");
+            return;
+        }
         if (item.IsDirectory)
         {
             var column = _nav.Columns.FirstOrDefault(c => SamePath(c.Path, item.FullPath));
@@ -175,6 +184,16 @@ public partial class MainWindow
         if (local.Date == DateTime.Today || local.Date == DateTime.Today.AddDays(-1)) return FormatDate(value);
         return local.ToString(T("d. MMMM yyyy 'o' H:mm"), Sk);
     }
+
+    internal static string DeviceName(Finder.Core.Navigation.NetworkDevice device) => device switch
+    {
+        Finder.Core.Navigation.NetworkDevice.Mac => T("Mac"),
+        Finder.Core.Navigation.NetworkDevice.Server => T("Server / NAS"),
+        Finder.Core.Navigation.NetworkDevice.Printer => T("Tlačiareň"),
+        Finder.Core.Navigation.NetworkDevice.Media => T("Multimediálne zariadenie"),
+        Finder.Core.Navigation.NetworkDevice.Phone => T("Telefón alebo tablet"),
+        _ => T("Počítač"),
+    };
 
     internal static string FallbackTypeName(string name)
     {
