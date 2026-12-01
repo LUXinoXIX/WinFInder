@@ -38,6 +38,20 @@ public class ZipExtractorTests : IDisposable
     }
 
     [Fact]
+    public void Extracted_files_and_archive_are_not_held_open()
+    {
+        // Rozbalený inštalátor sa musí dať hneď spustiť, prepísať aj zmazať (žiadny otvorený súbor po rozbalení).
+        var zip = MakeZip("Setup.zip", "Setup.exe");
+        var folder = ZipExtractor.Extract(zip);
+        var exe = Path.Combine(folder, "Setup.exe");
+        using (new FileStream(exe, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+        using (new FileStream(zip, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+        File.Delete(exe);
+        Directory.Delete(folder);
+        File.Delete(zip);
+    }
+
+    [Fact]
     public void Single_root_folder_with_archive_name_is_not_nested()
     {
         var zip = MakeZip("ADV.zip", "ADV/", "ADV/a.txt", "__MACOSX/ADV/._a.txt");

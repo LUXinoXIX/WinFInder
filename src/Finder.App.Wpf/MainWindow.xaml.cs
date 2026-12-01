@@ -670,7 +670,9 @@ public partial class MainWindow : Window
         if (error == ShellLaunch.ErrorCancelled) return false;   // používateľ zrušil SmartScreen alebo UAC
         var ex = new System.ComponentModel.Win32Exception(error);
         App.LogError(new InvalidOperationException($"ShellExecuteEx „{file.FullPath}“ zlyhalo ({error})", ex));
-        MessageBox.Show(this, F("Súbor sa nedá otvoriť:\n{0}\n\n{1}", file.FullPath, ex.Message), AppTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
+        // 5 / 32 / 225: nový stiahnutý súbor ešte kontroluje antivírus (Defender ho na chvíľu zamkne), alebo ho drží iný program.
+        var hint = error is 5 or 32 or 225 ? "\n\n" + T("Súbor práve kontroluje antivírus alebo ho používa iný program. Skúste to o chvíľu znova.") : "";
+        MessageBox.Show(this, F("Súbor sa nedá otvoriť:\n{0}\n\n{1}", file.FullPath, ex.Message) + hint, AppTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
         return false;
     }
 
