@@ -87,6 +87,7 @@ public sealed class AppSettings
         {
             Directory.CreateDirectory(Folder);
             File.WriteAllText(SettingsFile, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            TaskbarJumpList.Schedule();   // obľúbené sa mohli zmeniť
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

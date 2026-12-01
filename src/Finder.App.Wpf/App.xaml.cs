@@ -123,6 +123,7 @@ public partial class App : Application
                 FinderApp.MainWindow.OpenFromOtherInstance(args, from);
             }));
             KeepExplorerIntegration();
+            TaskbarJumpList.Schedule();   // ponuka ikony na paneli úloh: Pripnuté, Často používané
         }
         // Sieť doplní počítače aj zo zdieľaných priečinkov v Obľúbených (\\Mac\Home → \\Mac).
         Finder.Shell.VirtualFolderProvider.KnownUncPaths = () => Settings.Favorites?.ToArray() ?? Array.Empty<string>();

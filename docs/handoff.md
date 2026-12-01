@@ -491,3 +491,10 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 ### 8.26 Spúšťanie súborov ako v Prieskumníkovi (1. 12. 2026)
 - Hlásené: spustenie stiahnutého inštalátora z Findra → „An error occurred trying to start process … Access is denied" (po výzve SmartScreen). Process.Start(UseShellExecute) volá ShellExecuteEx so SEE_MASK_FLAG_NO_UI, takže Windows nemôže dokončiť SmartScreen/UAC. Nové `Finder.Shell/ShellLaunch.Open`: ShellExecuteEx s oknom vlastníka, bez NO_UI, pracovný priečinok = priečinok súboru; zrušenie (1223) bez hlášky, iná chyba sa zapíše do error.log.
 - Používateľ hlásil rovnakú hlášku aj pri spustení cez Prieskumník; text hlášky je z .NET (proces Findra), takže to bolo pravdepodobne okno, ktoré ešte ukazoval bežiaci Finder. Neoverené na Windows so SmartScreen.
+- Používateľ neskôr napísal, že chyba bola v starej verzii; oprava ostáva (je správna aj tak).
+
+### 8.27 Ponuka ikony na paneli úloh (Jump List) (1. 12. 2026)
+- `TaskbarJumpList` (WPF `System.Windows.Shell.JumpList`): Pripnuté = obľúbené z bočného panela (bez Nedávnych), Často používané = `Finder.Core.History.FrequentFolders` z history.jsonl (počet a čerstvosť návštev, polčas 14 dní, max 8, bez pripnutých; + testy), úlohy Nové okno, Tento počítač, Kôš. Kliknutie spustí exe s cestou, bežiaca inštancia otvorí nové okno.
+- Aktualizuje sa pri štarte, po uložení nastavení (zmena obľúbených) a po zápise priečinka do histórie (spojené do jednej aktualizácie po 3 s). Pri vypnutej histórii len Pripnuté.
+- Nie je: pripínanie z ponuky (Windows to dovolí len pre vlastné kategórie Recent/Frequent registrovaných typov súborov); položku sa dá odobrať pravým klikom. „Hľadať…" a „Nová karta" by potrebovali nové prepínače pre druhú inštanciu.
+- Neoverené: panel úloh v CI nevidno, overiť na Windows.
