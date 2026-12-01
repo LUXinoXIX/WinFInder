@@ -49,7 +49,9 @@ public partial class MainWindow
         if (item.IsDirectory)
         {
             var column = _nav.Columns.FirstOrDefault(c => SamePath(c.Path, item.FullPath));
-            PreviewKind.Text = column is null ? T("Priečinok") : F("Priečinok · {0}", ItemCount(column.Items.Count));
+            // Disk: „Pevný disk · 6 položiek" namiesto „Priečinok".
+            var kind = item.Drive is not null ? (string)Formats.Kind.Convert(item, typeof(string), null, Sk) : T("Priečinok");
+            PreviewKind.Text = column is null ? kind : kind + " · " + ItemCount(column.Items.Count);
         }
         else
         {
