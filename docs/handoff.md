@@ -531,3 +531,4 @@ Body 1, 3, 4, 5 z porovnania s Finderom a Prieskumníkom (bod 2 „skryté súbo
 
 ### 8.33 Ikony diskov v Tento počítač (1. 12. 2026)
 - Disky v Tento počítač už nie sú žlté priečinky: ikona podľa druhu ako vo Finderi (pevný disk, sieťová jednotka, USB / karta / DVD) vo všetkých zobrazeniach a v náhľade (`FileSystemItem.IsDevice` platí aj pre `Drive`, `Formats.DeviceGlyph` berie položku). Stĺpec Druh: Pevný disk / Sieťová jednotka / Vysúvateľné médium. Screenshoty 62, 63, 73, 74.
+- Doplnené: pod názvom disku v Ikonách pásik obsadenia (červený pod 10 % voľného, ako Prieskumník) a „87 GB voľných z 512 GB"; v náhľade riadky Kapacita a Voľné (`FileSystemItem.Space` = `DriveSpace` z DriveInfo, číta sa mimo UI vlákna pri zostavení Tento počítač; + testy).

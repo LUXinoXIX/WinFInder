@@ -63,6 +63,11 @@ public partial class MainWindow
         if (item.Modified.Year >= 1980) AddPreviewRow(T("Zmenené"), FormatDateTime(item.Modified));
         if (CloudText(item.Cloud) is { } cloud) AddPreviewRow("OneDrive", cloud.Text, cloud.Glyph, cloud.BrushKey);
         // Sieťová jednotka (Tento počítač): celá cesta k serveru, v názve je len „nav_objednavky (T:)".
+        if (item.Space is { } space)
+        {
+            AddPreviewRow(T("Kapacita"), FormatSize(space.Total, decimals: false));
+            AddPreviewRow(T("Voľné"), FormatSize(space.Free, decimals: false));
+        }
         if (item.Drive == Finder.Core.Navigation.DriveGroup.Network && VirtualFolderProvider.NetworkPaths.TryGetValue(item.FullPath, out var unc))
             AddPreviewRow(T("Sieťová cesta"), unc);
 

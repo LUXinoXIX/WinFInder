@@ -156,13 +156,25 @@ public sealed class VirtualFolderProvider : IFolderProvider
                     ? Ltr(DriveGroups.NetworkDriveTitle(root, remote, root))
                     : Ltr(Drives.DisplayName(root)
                           ?? F("{0} ({1})", (string.IsNullOrWhiteSpace(drive.VolumeLabel) ? T("Miestny disk") : drive.VolumeLabel), root.TrimEnd('\\')));
-                list.Add(new FileSystemItem(label, root, true, 0, drive.RootDirectory.LastWriteTimeUtc, Drive: group));
+                list.Add(new FileSystemItem(label, root, true, 0, drive.RootDirectory.LastWriteTimeUtc, Drive: group, Space: SpaceOf(drive)));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
             }
         }
         return ItemGroups.SortDrives(list);
+    }
+
+    private static DriveSpace? SpaceOf(DriveInfo drive)
+    {
+        try
+        {
+            return drive.TotalSize > 0 ? new DriveSpace(drive.TotalSize, drive.AvailableFreeSpace) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     // ---------------------------------------------------------------- Shell (IShellItem + IEnumShellItems)
