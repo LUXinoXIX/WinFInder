@@ -26,6 +26,22 @@ public static class Formats
         ? Path.GetFileName(Path.GetDirectoryName(i.FullPath)?.TrimEnd('\\') ?? "") is { Length: > 0 } name ? name : Path.GetDirectoryName(i.FullPath) ?? ""
         : "");
 
+    /// <summary>„87 GB voľných z 512 GB" pod názvom disku v Tento počítač.</summary>
+    public static IValueConverter SpaceText { get; } = new Converter(v => v is DriveSpace s
+        ? F("{0} voľných z {1}", MainWindow.FormatSize(s.Free, decimals: false), MainWindow.FormatSize(s.Total, decimals: false))
+        : "");
+
+    /// <summary>Šírka obsadenej časti pásika (hodnota = DriveSpace, parameter = celá šírka pásika).</summary>
+    public static IValueConverter SpaceBarWidth { get; } = new WidthConverter();
+
+    private sealed class WidthConverter : IValueConverter
+    {
+        public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+            value is DriveSpace s && double.TryParse(parameter?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var width)
+                ? Math.Max(s.UsedFraction > 0 ? 2 : 0, s.UsedFraction * width) : 0.0;
+        public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+    }
+
     /// <summary>
     /// Ikona disku v Tento počítač (ako vo Finderi: disk, sieťová jednotka, USB) alebo zariadenia v Sieti
     /// (Segoe Fluent Icons). Hodnota: položka alebo priamo <see cref="Finder.Core.Navigation.NetworkDevice"/>.

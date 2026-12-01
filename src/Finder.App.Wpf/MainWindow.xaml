@@ -428,6 +428,15 @@
             <DataTemplate>
               <DockPanel>
                 <local:TagDots DockPanel.Dock="Bottom" HorizontalAlignment="Center"/>
+                <!-- Disk v Tento počítač: pásik obsadenia a „87 GB voľných z 512 GB" (ako vo Finderi) -->
+                <StackPanel x:Name="SpaceInfo" DockPanel.Dock="Bottom" HorizontalAlignment="Center" Margin="0,3,0,0" Visibility="Collapsed">
+                  <Border Width="96" Height="4" CornerRadius="2" HorizontalAlignment="Center" Background="{DynamicResource FinderBorderBrush}">
+                    <Border x:Name="SpaceUsed" HorizontalAlignment="Left" CornerRadius="2" Background="{DynamicResource FinderAccentBrush}"
+                            Width="{Binding Space, Converter={x:Static local:Formats.SpaceBarWidth}, ConverterParameter=96}"/>
+                  </Border>
+                  <TextBlock Text="{Binding Space, Converter={x:Static local:Formats.SpaceText}}" FontSize="11" Margin="0,2,0,0"
+                             TextAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+                </StackPanel>
                 <Grid DockPanel.Dock="Bottom" Margin="0,4,0,0">
                   <TextBlock x:Name="NameText" Text="{Binding Name}" TextAlignment="Center" TextWrapping="Wrap"
                              TextTrimming="CharacterEllipsis" MaxHeight="{DynamicResource IconLabelMaxHeight}" FontSize="{DynamicResource IconLabelSize}"/>
@@ -452,6 +461,13 @@
                 <DataTrigger Binding="{Binding IsDevice}" Value="True">
                   <Setter TargetName="FolderIcon" Property="Visibility" Value="Collapsed"/>
                   <Setter TargetName="DeviceIcon" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Space.IsLow}" Value="False">
+                  <Setter TargetName="SpaceInfo" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Space.IsLow}" Value="True">
+                  <Setter TargetName="SpaceInfo" Property="Visibility" Value="Visible"/>
+                  <Setter TargetName="SpaceUsed" Property="Background" Value="#D13438"/>
                 </DataTrigger>
               </DataTemplate.Triggers>
             </DataTemplate>

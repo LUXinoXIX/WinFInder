@@ -110,7 +110,11 @@ public partial class MainWindow
         if (App.Options.DemoDrives && demoTarget is not null)
         {
             // Aj „Tento počítač" ukáže ukážkové disky (skupiny Pevné / Sieťové / Vysúvateľné).
-            var demo = drives.Select(d => new FileSystemItem(d.Title, d.Path, true, 0, DateTimeOffset.Now, Drive: d.Group)).ToList();
+            // Ukážkové obsadenie (GB): C:, D:, T:, U:, Home, E:, F:, G:; T: má málo miesta (červený pásik).
+            (long Total, long Free)[] space = [(512, 87), (2000, 1240), (4000, 310), (4000, 2150), (1000, 600), (64, 51), (5, 0), (128, 30)];
+            const long Gb = 1L << 30;
+            var demo = drives.Select((d, i) => new FileSystemItem(d.Title, d.Path, true, 0, DateTimeOffset.Now, Drive: d.Group,
+                Space: i < space.Length ? new DriveSpace(space[i].Total * Gb, space[i].Free * Gb) : null)).ToList();
             foreach (var d in drives.Where(d => d.Group == DriveGroup.Network && d.ToolTip is not null))
                 VirtualFolderProvider.NetworkPaths[d.Path] = d.ToolTip!;
             VirtualFolderProvider.ThisPcOverride = () => demo.Where(i => !i.Name.StartsWith("Home")).ToList();
