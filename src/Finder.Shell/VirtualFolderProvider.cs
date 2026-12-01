@@ -49,8 +49,12 @@ public sealed class VirtualFolderProvider : IFolderProvider
     private static string NoComputersMessage => T("V sieti sa nenašli žiadne počítače. Skontrolujte, či je v Nastaveniach Windows zapnuté Zisťovanie siete (Sieť a internet → Rozšírené nastavenia siete → Rozšírené nastavenia zdieľania), alebo zadajte do adresného riadka \\\\počítač.");
 
     /// <summary>Sieť: počítače zo Shellu (s časovým limitom) + počítače zo sieťových jednotiek a známych zdieľaných priečinkov.</summary>
+    /// <summary>Ukážkové počítače pre screenshoty v CI (tam sieť nie je). Null = skutočná sieť.</summary>
+    public static Func<IReadOnlyList<FileSystemItem>>? NetworkOverride { get; set; }
+
     private static async Task<IReadOnlyList<FileSystemItem>> NetworkItemsAsync(CancellationToken cancellationToken)
     {
+        if (NetworkOverride is { } demo) return demo().Select(i => i with { Device = NetworkDevices.Classify(i.Name) }).ToList();
         IReadOnlyList<FileSystemItem> found;
         try
         {
@@ -82,7 +86,9 @@ public sealed class VirtualFolderProvider : IFolderProvider
             }
             return paths;
         }, cancellationToken).ConfigureAwait(false);
-        var items = VirtualPlaces.MergeServers(found.Where(i => i.IsDirectory), known);
+        var items = VirtualPlaces.MergeServers(found.Where(i => i.IsDirectory), known)
+            .Select(i => i with { Device = NetworkDevices.Classify(i.Name) })   // ikona PC / Mac / NAS… namiesto priečinka
+            .ToList();
         if (items.Count == 0) throw new IOException(NoComputersMessage);
         return items;
     }

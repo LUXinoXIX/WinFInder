@@ -503,3 +503,7 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - „Tento počítač" (všetky zobrazenia okrem Ikon/Galérie) vždy so skupinami ako dni v Stiahnutých: Pevné disky, Sieťové jednotky, Vysúvateľné médiá; v skupine abecedne (`ItemGroups.Drive`, `SortDrives`, `FileSystemItem.Drive`; + test).
 - Sieťové jednotky (ľavý panel aj Tento počítač) ako pevný disk: „nav_objednavky (T:)" (`DriveGroups.NetworkDriveTitle`). Celá cesta k serveru v tooltipe panela a v náhľade ako riadok „Sieťová cesta" (`VirtualFolderProvider.NetworkPaths`).
 - Screenshoty 62, 63 (`--demo-drives --demo-root <priečinok>` ukáže ukážkové disky aj v Tento počítač).
+
+### 8.29 Ikony zariadení v Sieti (1. 12. 2026)
+- Počítače v Sieti už nie sú žlté priečinky: `FileSystemItem.Device` (`NetworkDevice`: Computer, Mac, Server, Printer, Media, Phone) podľa názvu (`NetworkDevices.Classify` + testy; Windows druh zariadenia neposiela). Ikona Segoe Fluent (PC, notebook pre Mac, disk pre NAS/server, tlačiareň, TV, telefón) vo všetkých zobrazeniach a v náhľade; náhľad ukáže druh a sieťovú cestu.
+- Screenshoty 64, 65 (`--demo-drives` dopĺňa aj ukážkovú Sieť, `VirtualFolderProvider.NetworkOverride`).

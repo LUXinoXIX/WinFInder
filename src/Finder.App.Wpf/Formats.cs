@@ -20,6 +20,17 @@ public static class Formats
         ? Path.GetFileName(Path.GetDirectoryName(i.FullPath)?.TrimEnd('\\') ?? "") is { Length: > 0 } name ? name : Path.GetDirectoryName(i.FullPath) ?? ""
         : "");
 
+    /// <summary>Ikona zariadenia v Sieti (Segoe Fluent Icons).</summary>
+    public static IValueConverter DeviceGlyph { get; } = new Converter(v => v switch
+    {
+        Finder.Core.Navigation.NetworkDevice.Mac => "\uE7F8",       // notebook
+        Finder.Core.Navigation.NetworkDevice.Server => "\uEDA2",    // disk / NAS
+        Finder.Core.Navigation.NetworkDevice.Printer => "\uE749",
+        Finder.Core.Navigation.NetworkDevice.Media => "\uE7F4",     // TV
+        Finder.Core.Navigation.NetworkDevice.Phone => "\uE8EA",
+        _ => "\uE977",                                              // PC
+    });
+
     private sealed class Converter : IValueConverter
     {
         private readonly Func<object?, string> _format;

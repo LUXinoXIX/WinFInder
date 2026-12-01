@@ -20,4 +20,9 @@ public sealed record FileSystemItem(
     CloudState Cloud = CloudState.None,
     DateTimeOffset? Created = null,
     int Attributes = 0,
-    Finder.Core.Navigation.DriveGroup? Drive = null);
+    Finder.Core.Navigation.DriveGroup? Drive = null,
+    Finder.Core.Navigation.NetworkDevice? Device = null)
+{
+    /// <summary>Počítač alebo iné zariadenie v Sieti: ikona zariadenia namiesto priečinka.</summary>
+    public bool IsDevice => Device is not null;
+}

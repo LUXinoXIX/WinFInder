@@ -114,6 +114,11 @@ public partial class MainWindow
             foreach (var d in drives.Where(d => d.Group == DriveGroup.Network && d.ToolTip is not null))
                 VirtualFolderProvider.NetworkPaths[d.Path] = d.ToolTip!;
             VirtualFolderProvider.ThisPcOverride = () => demo.Where(i => !i.Name.StartsWith("Home")).ToList();
+            // Sieť: ukážkové počítače a zariadenia (PC, Mac, NAS, TV…), ukazujú na podpriečinky.
+            var target = demoTarget;
+            VirtualFolderProvider.NetworkOverride = () => new[] { "DESKTOP-UCTOVNICTVO", "enas.eis.local", "Mac", "MacBook-Pro-Martin", "Samsung-TV", "SRV-FILE01" }
+                .Select((name, i) => new FileSystemItem(name, Path.Combine(target, i % 2 == 0 ? "Fotky" : "Hudba"), true, 0, DateTimeOffset.MinValue))
+                .ToList();
         }
 
         AddEntry(GlyphThisPc, T("Tento počítač"), VirtualPlaces.ThisPc, toolTip: T("Všetky disky"));
