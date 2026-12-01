@@ -8,7 +8,7 @@
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" UseLayoutRounding="True">
   <!-- Quick Look (medzerník): veľký náhľad súboru. Okno nepreberá fokus, takže šípky v stĺpcoch menia položku. -->
   <WindowChrome.WindowChrome>
-    <WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1" CornerRadius="0"
+    <WindowChrome CaptionHeight="44" ResizeBorderThickness="8" GlassFrameThickness="0,0,0,1" CornerRadius="0"
                   UseAeroCaptionButtons="False"/>
   </WindowChrome.WindowChrome>
   <Grid>
@@ -61,8 +61,7 @@
         <TextBlock x:Name="PreviewText" FontFamily="Cascadia Mono, Consolas" FontSize="13" TextWrapping="Wrap"/>
       </ScrollViewer>
       <StackPanel x:Name="InfoPanel" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
-        <Path x:Name="FolderIcon" Width="128" Height="112" Stretch="Uniform" Data="{StaticResource FolderGeometry}"
-              Fill="{DynamicResource FinderFolderBrush}"/>
+        <local:FolderShape x:Name="FolderIcon" Width="128" Height="112"/>
         <TextBlock x:Name="InfoName" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,4"/>
         <TextBlock x:Name="InfoDetails" HorizontalAlignment="Center" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
       </StackPanel>
@@ -89,7 +88,8 @@
         </Grid>
       </DockPanel>
       <!-- PDF, Word, Excel, video…: preview handler Windows (ako panel ukážky v Prieskumníkovi) -->
-      <local:PreviewHandlerHost x:Name="HandlerHost" Visibility="Collapsed"/>
+      <!-- okraj: natívny náhľad (vlastné okno) by inak prekryl okraje a okno by sa nedalo zväčšiť zboku a zdola -->
+      <local:PreviewHandlerHost x:Name="HandlerHost" Visibility="Collapsed" Margin="8,0,8,8"/>
       <TextBlock x:Name="LoadingText" Text="{local:T 'Načítava sa…'}" HorizontalAlignment="Center" VerticalAlignment="Center"
                  Foreground="{DynamicResource FinderTextSecondaryBrush}" Visibility="Collapsed"/>
     </Grid>

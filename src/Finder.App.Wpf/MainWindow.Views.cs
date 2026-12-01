@@ -183,6 +183,7 @@ public partial class MainWindow
         GalleryImage.Source = null;
         GalleryText.Visibility = Visibility.Collapsed;
         GalleryFolder.Visibility = item is { IsDirectory: true } ? Visibility.Visible : Visibility.Collapsed;
+        GalleryFolder.Item = item;
         if (item is null || item.IsDirectory) return;
 
         var result = await PreviewLoader.LoadAsync(item, maxPixels: 1600, maxTextChars: 8000, token);

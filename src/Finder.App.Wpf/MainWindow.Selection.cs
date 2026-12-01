@@ -267,6 +267,7 @@ public partial class MainWindow
         PreviewText.Visibility = Visibility.Collapsed;
         PreviewFileIcon.Visibility = Visibility.Collapsed;
         PreviewFolderIcon.Visibility = Visibility.Visible;
+        PreviewFolderIcon.Item = null;
         PreviewRows.Children.Clear();
         PreviewName.Text = ItemCount(items.Count);
         var files = items.Where(i => !i.IsDirectory).ToList();

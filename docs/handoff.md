@@ -545,3 +545,8 @@ Body 1, 3, 4, 5 z porovnania s Finderom a Prieskumníkom (bod 2 „skryté súbo
 - Test v CI (`--dialog-test`) teraz ide skutočnou cestou (udalosť popredia + stlačenie Ctrl+G cez `keybd_event`), stav zapíše do `.dialog.txt`.
 - Neoverené: dialógy aplikácií spustených ako správca (UIPI blokuje správy z neelevovaného Findra).
 - Kontextová ponuka položky: „Vlastnosti" (Alt+Enter, pôvodné okno Windowsu cez `SHObjectProperties`) nad „Zobraziť ďalšie možnosti"; v ponuke pozadia premenované „Informácie o priečinku" → „Vlastnosti" (otváralo to isté okno).
+
+### 8.36 Posuvníky, Quick Look, plné a prázdne priečinky (1. 12. 2026)
+- Posuvníky: 14 px široká oblasť (predtým 8), palec 5 px, pri prejdení myšou 10 px. Rolovanie kolieskom v stĺpcoch a zozname po pixeloch (`WheelScroll`, `VirtualizingPanel.ScrollUnit=Pixel`): riadky Windowsu × 20 px (predtým 3 celé riadky ≈ 84 px). Ikony: 96 px na zúbok (predtým 120).
+- Quick Look: okraj na zmenu veľkosti 8 px; natívny náhľad (`PreviewHandlerHost`, vlastné HWND) má okraj 8 px, inak prekrýval okraje okna a dalo sa ťahať len hore. Neoverené v CI (zmena veľkosti myšou sa nedá nasnímať).
+- `FolderShape`: plný priečinok má list papiera a prednú stranu (ako macOS), prázdny ostáva ako predtým. Zisťuje sa na pozadí (prvá neskrytá položka), pamäť 20 s, sieťové a virtuálne cesty sa nezisťujú (kreslia sa ako plné).
