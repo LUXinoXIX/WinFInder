@@ -641,18 +641,16 @@ public partial class MainWindow : Window
         }), DispatcherPriority.Loaded);
     }
 
-    private static bool OpenFile(FileSystemItem file)
+    /// <summary>Otvorí súbor ako Prieskumník (SmartScreen, UAC pri inštalátoroch, pracovný priečinok = priečinok súboru).</summary>
+    private bool OpenFile(FileSystemItem file)
     {
-        try
-        {
-            Process.Start(new ProcessStartInfo(file.FullPath) { UseShellExecute = true });
-            return true;
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(ex.Message, AppTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
-            return false;
-        }
+        var error = ShellLaunch.Open(Hwnd, file.FullPath);
+        if (error == 0) return true;
+        if (error == ShellLaunch.ErrorCancelled) return false;   // používateľ zrušil SmartScreen alebo UAC
+        var ex = new System.ComponentModel.Win32Exception(error);
+        App.LogError(new InvalidOperationException($"ShellExecuteEx „{file.FullPath}“ zlyhalo ({error})", ex));
+        MessageBox.Show(this, F("Súbor sa nedá otvoriť:\n{0}\n\n{1}", file.FullPath, ex.Message), AppTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
+        return false;
     }
 
     private void OnOpenClick(object sender, RoutedEventArgs e)

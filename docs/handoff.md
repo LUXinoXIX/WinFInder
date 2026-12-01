@@ -487,3 +487,7 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 ### 8.25 Sieťové jednotky v bočnom paneli (1. 12. 2026)
 - Namapované sieťové disky sa zobrazujú ako „(T:) nav_objednavky" (písmeno vpredu, len názov zdieľaného priečinka); celá cesta `\\enas.eis.local\nav_objednavky` je len v tooltipe. Zdieľané priečinky bez písmena len názvom („Home"), cesta v tooltipe. Logika `DriveGroups.NetworkDriveTitle` / `ShareName` (+ testy). Sprava doľava `Loc.Ltr` pridá LRM aj pred úvodnú zátvorku.
 - Screenshoty 21, 22, 48 (tooltip cez nový prepínač `--tooltip "<text>"`), 49 (hebrejčina).
+
+### 8.26 Spúšťanie súborov ako v Prieskumníkovi (1. 12. 2026)
+- Hlásené: spustenie stiahnutého inštalátora z Findra → „An error occurred trying to start process … Access is denied" (po výzve SmartScreen). Process.Start(UseShellExecute) volá ShellExecuteEx so SEE_MASK_FLAG_NO_UI, takže Windows nemôže dokončiť SmartScreen/UAC. Nové `Finder.Shell/ShellLaunch.Open`: ShellExecuteEx s oknom vlastníka, bez NO_UI, pracovný priečinok = priečinok súboru; zrušenie (1223) bez hlášky, iná chyba sa zapíše do error.log.
+- Používateľ hlásil rovnakú hlášku aj pri spustení cez Prieskumník; text hlášky je z .NET (proces Findra), takže to bolo pravdepodobne okno, ktoré ešte ukazoval bežiaci Finder. Neoverené na Windows so SmartScreen.
