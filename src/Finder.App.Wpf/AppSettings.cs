@@ -55,6 +55,12 @@ public sealed class AppSettings
     /// <summary>Možnosti zobrazenia (Ctrl+J) pre priečinok (cesta malými písmenami, „*" = predvolené).</summary>
     public Dictionary<string, ViewOptions> ViewOptions { get; set; } = new();
 
+    /// <summary>Po spustení obnoviť okná a karty z minula (ako Finder).</summary>
+    public bool RestoreWindows { get; set; } = true;
+
+    /// <summary>Okná a karty pri poslednom zatvorení (pozri <see cref="Finder.Core.Tabs.SessionState"/>).</summary>
+    public List<Finder.Core.Tabs.WindowSession> Session { get; set; } = new();
+
     /// <summary>Uložené hľadania (inteligentné priečinky) v ľavom paneli pod Obľúbenými.</summary>
     public List<SavedSearch> SavedSearches { get; set; } = new();
 
