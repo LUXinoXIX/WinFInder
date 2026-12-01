@@ -51,6 +51,24 @@ public partial class MainWindow
         return button;
     }
 
+    private static void ShowTrailingOnHover(Button entry)
+    {
+        if (entry.Content is not DockPanel { Children.Count: > 1 } panel || panel.Children[0] is not FrameworkElement trailing) return;
+        trailing.SetBinding(UIElement.VisibilityProperty, new System.Windows.Data.Binding(nameof(IsMouseOver))
+        {
+            Source = entry,
+            Converter = new BooleanToVisibilityConverter(),
+        });
+    }
+
+    /// <summary>Položka menu s ikonou ⏏ (Segoe Fluent Icons ju nemá, preto Segoe UI Symbol).</summary>
+    private static MenuItem EjectItem(Action action)
+    {
+        var item = Item(T("Vysunúť"), null, action);
+        item.Icon = new TextBlock { Text = EjectGlyph, FontFamily = new FontFamily("Segoe UI Symbol"), FontSize = 13 };
+        return item;
+    }
+
     /// <summary>Kontextové menu jednotky v ľavom paneli.</summary>
     private void AddDriveMenu(Button button, string path, string? root, bool network)
     {
@@ -59,7 +77,7 @@ public partial class MainWindow
         menu.Items.Add(Item(T("Vlastnosti"), "Alt+Enter", () => ShellOperations.ShowProperties(Hwnd, root ?? path), "\uE946"));
         menu.Items.Add(new Separator());
         if (!network && root is not null)
-            menu.Items.Add(Item(T("Vysunúť"), null, () => _ = EjectDriveAsync(root), EjectGlyph));
+            menu.Items.Add(EjectItem(() => _ = EjectDriveAsync(root)));
         if (network && root is not null)
             menu.Items.Add(Item(T("Odpojiť sieťovú jednotku"), null, () => _ = DisconnectDriveAsync(root), "\uE8CD"));
         if (network) menu.Items.Add(Item(T("Pripojiť sieťovú jednotku…"), null, ConnectNetworkDrive, "\uE8CE"));
