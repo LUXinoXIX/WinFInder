@@ -44,4 +44,22 @@ public static class DriveGroups
         var parts = shareRoot.TrimStart('\\').Split('\\', StringSplitOptions.RemoveEmptyEntries);
         return parts.Length >= 2 ? $@"{parts[1]} (\\{parts[0]})" : shareRoot;
     }
+
+    /// <summary>Názov zdieľaného priečinka bez servera: <c>\\enas\nav_objednavky</c> → „nav_objednavky" (cesta je v tooltipe).</summary>
+    public static string ShareName(string shareRoot)
+    {
+        var parts = shareRoot.TrimStart('\\', '/').Split('\\', '/', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length >= 2 ? parts[^1] : shareRoot;
+    }
+
+    /// <summary>
+    /// Sieťová jednotka v bočnom paneli: písmeno vpredu a názov zdieľaného priečinka, bez cesty k serveru
+    /// („(T:) nav_objednavky"). Bez známej sieťovej cesty sa použije <paramref name="fallback"/> (názov zo Shellu).
+    /// </summary>
+    public static string NetworkDriveTitle(string driveRoot, string? remotePath, string fallback)
+    {
+        var letter = driveRoot.TrimEnd('\\', '/');
+        if (string.IsNullOrWhiteSpace(remotePath)) return fallback;
+        return $"({letter}) {ShareName(remotePath.TrimEnd('\\', '/'))}";
+    }
 }

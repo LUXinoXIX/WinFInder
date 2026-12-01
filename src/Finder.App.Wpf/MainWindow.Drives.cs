@@ -55,13 +55,17 @@ public partial class MainWindow
                 if (DriveGroups.Classify(kind, external) is not { } group) continue;
 
                 string? toolTip = root;
+                string? name = null;
                 if (group == DriveGroup.Network && Drives.RemotePath(root) is { } remote)
                 {
                     mappedShares.Add(remote.TrimEnd('\\'));
-                    toolTip = $"{remote} ({root.TrimEnd('\\')})";
+                    // „(T:) nav_objednavky"; celá cesta k serveru len v tooltipe.
+                    toolTip = remote.TrimEnd('\\');
+                    name = Ltr(DriveGroups.NetworkDriveTitle(root, remote, root));
                 }
                 var glyph = group switch { DriveGroup.Network => GlyphNetworkDrive, DriveGroup.Removable => GlyphRemovable, _ => GlyphDisk };
-                result.Add(new SidebarDrive(group, glyph, ShellName(root, () => DriveLabel(drive), cache: group != DriveGroup.Removable), root, toolTip));   // vymeniteľné médium môže mať po výmene iný názov
+                name ??= ShellName(root, () => DriveLabel(drive), cache: group != DriveGroup.Removable);   // vymeniteľné médium môže mať po výmene iný názov
+                result.Add(new SidebarDrive(group, glyph, name, root, toolTip));   // vymeniteľné médium môže mať po výmene iný názov
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -79,7 +83,7 @@ public partial class MainWindow
         foreach (var share in known.Select(DriveGroups.UncShareRoot).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase))
         {
             if (mappedShares.Contains(share)) continue;
-            result.Add(new SidebarDrive(DriveGroup.Network, GlyphNetworkDrive, ShellName(share, () => DriveGroups.ShareTitle(share)), share, share));
+            result.Add(new SidebarDrive(DriveGroup.Network, GlyphNetworkDrive, DriveGroups.ShareName(share), share, share));
         }
         return result;
     }
@@ -88,9 +92,9 @@ public partial class MainWindow
     private static List<SidebarDrive> DemoDrives(string target) => new()
     {
         new(DriveGroup.ThisPc, GlyphDisk, "Lokálny disk (C:)", target, @"C:\"),
-        new(DriveGroup.Network, GlyphNetworkDrive, "vsetko on 'Mac' (W:)", Path.Combine(target, "Fotky"), @"\\Mac\vsetko (W:)"),
-        new(DriveGroup.Network, GlyphNetworkDrive, "Dropbox on 'Mac' (X:)", Path.Combine(target, "Hudba"), @"\\Mac\Dropbox (X:)"),
-        new(DriveGroup.Network, GlyphNetworkDrive, @"Home (\\Mac)", Path.Combine(target, "Školenia"), @"\\Mac\Home"),
+        new(DriveGroup.Network, GlyphNetworkDrive, Ltr(DriveGroups.NetworkDriveTitle(@"T:\", @"\\enas.eis.local\nav_objednavky", "")), Path.Combine(target, "Fotky"), @"\\enas.eis.local\nav_objednavky"),
+        new(DriveGroup.Network, GlyphNetworkDrive, Ltr(DriveGroups.NetworkDriveTitle(@"U:\", @"\\enas.eis.local\nav_faktury", "")), Path.Combine(target, "Hudba"), @"\\enas.eis.local\nav_faktury"),
+        new(DriveGroup.Network, GlyphNetworkDrive, DriveGroups.ShareName(@"\\Mac\Home"), Path.Combine(target, "Školenia"), @"\\Mac\Home"),
         new(DriveGroup.Removable, GlyphRemovable, "USB disk (E:)", Path.Combine(target, "Účtovníctvo"), @"E:\"),
         new(DriveGroup.Removable, GlyphRemovable, "Jednotka DVD RW (F:)", Path.Combine(target, "Projekty"), @"F:\"),
         new(DriveGroup.Removable, GlyphRemovable, "SD karta (G:)", Path.Combine(target, "Projekty", "Finder pre Windows"), @"G:\"),

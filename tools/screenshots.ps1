@@ -83,6 +83,8 @@ Shot '19-sort-date-list'      'dark'  '' '--sort-date --view list'
 # Disky v paneli: Tento počítač / Sieť / Vysúvateľné médiá (ukážkové jednotky)
 Shot '21-sidebar-drives'      'light' $logo '--demo-drives --favorite Projekty --favorite "Projekty\Finder pre Windows"'
 Shot '22-sidebar-drives-blue' 'dark'  $logo '--demo-drives --sidebar blue'
+Shot '48-network-drive-tooltip' 'light' $logo '--demo-drives --tooltip "\\enas.eis.local\nav_objednavky"'
+Shot '49-network-drives-he'   'light' $logo '--demo-drives --lang he'
 
 # O aplikácii (dialóg v okne) a Kôš / Tento počítač vo Finderi
 Shot '23-about'             'light' $logo '--about'

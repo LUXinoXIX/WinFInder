@@ -28,4 +28,15 @@ public class DriveGroupsTests
 
     [Fact]
     public void Share_title_like_explorer() => Assert.Equal(@"Home (\\Mac)", DriveGroups.ShareTitle(@"\\Mac\Home"));
+
+    [Theory]
+    [InlineData(@"T:\", @"\\enas.eis.local\nav_objednavky", "(T:) nav_objednavky")]
+    [InlineData(@"U:\", @"\\enas.eis.local\nav_faktury\", "(U:) nav_faktury")]
+    [InlineData(@"W:\", @"\\Mac\vsetko\Fotky", "(W:) Fotky")]
+    [InlineData(@"X:\", null, "Dropbox (X:)")]
+    public void Network_drive_title_letter_first_without_server(string root, string? remote, string expected) =>
+        Assert.Equal(expected, DriveGroups.NetworkDriveTitle(root, remote, "Dropbox (X:)"));
+
+    [Fact]
+    public void Share_name_without_server() => Assert.Equal("Home", DriveGroups.ShareName(@"\\Mac\Home"));
 }
