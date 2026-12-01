@@ -532,3 +532,9 @@ Body 1, 3, 4, 5 z porovnania s Finderom a Prieskumníkom (bod 2 „skryté súbo
 ### 8.33 Ikony diskov v Tento počítač (1. 12. 2026)
 - Disky v Tento počítač už nie sú žlté priečinky: ikona podľa druhu ako vo Finderi (pevný disk, sieťová jednotka, USB / karta / DVD) vo všetkých zobrazeniach a v náhľade (`FileSystemItem.IsDevice` platí aj pre `Drive`, `Formats.DeviceGlyph` berie položku). Stĺpec Druh: Pevný disk / Sieťová jednotka / Vysúvateľné médium. Screenshoty 62, 63, 73, 74.
 - Doplnené: pod názvom disku v Ikonách pásik obsadenia (červený pod 10 % voľného, ako Prieskumník) a „87 GB voľných z 512 GB"; v náhľade riadky Kapacita a Voľné (`FileSystemItem.Space` = `DriveSpace` z DriveInfo, číta sa mimo UI vlákna pri zostavení Tento počítač; + testy).
+
+### 8.34 Sekcia Cloud v ľavom paneli, poradie Vysúvateľné médiá nad Sieťou (1. 12. 2026)
+- Cloud: OneDrive (osobný aj firemný s názvom organizácie), Dropbox (aj Business), Google Drive (virtuálna jednotka alebo priečinok), iCloud Drive, Synology Drive, Box, MEGA, pCloud, Nextcloud, ownCloud, Proton Drive, Sync, Tresorit a všeobecne každý poskytovateľ Cloud Files API (HKLM\…\Explorer\SyncRootManager, UserSyncRoots podľa SID). Zdroje: register OneDrive Accounts, info.json Dropboxu, nextcloud.cfg/owncloud.cfg, menovky jednotiek, predvolené priečinky v profile. Logika a rozbor v `Finder.Core.Integration.CloudLocations` (+ testy), čítanie v `Finder.Shell.CloudServices`. Zisťuje sa raz na pozadí, panel sa doplní po dokončení (štart nečaká); nič sa nesťahuje.
+- Pravý klik → Skryť z ľavého panela; Nastavenia → Cloud v ľavom paneli (zaškrtnuté = zobrazené). `AppSettings.HiddenCloud`. Poradie sa dá meniť ťahaním (skupina „cloud").
+- Poradie diskov: Pevné disky, Vysúvateľné médiá, Sieť (panel aj Tento počítač).
+- Screenshoty 75–77. Neoverené na skutočnom PC s týmito službami (CI ich nemá; ukážkové položky pri `--demo-drives`).

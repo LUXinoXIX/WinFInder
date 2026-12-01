@@ -203,6 +203,26 @@ internal static class SettingsDialog
         panel.Children.Add(Wrap(Text(T("Pre iné aplikácie: history.jsonl v %LOCALAPPDATA%\\FinderForWindows a Nedávne položky Windows."),
             12, FontWeights.Normal, secondary: true, top: 4, left: 22)));
 
+        // ---- Cloud v ľavom paneli: zaškrtnuté = zobrazené (skryté cez pravý klik sa tu dajú vrátiť)
+        if (MainWindow.DetectedClouds.Count > 0)
+        {
+            panel.Children.Add(Text(T("Cloud v ľavom paneli"), 14, FontWeights.SemiBold, top: 14));
+            foreach (var cloud in MainWindow.DetectedClouds)
+            {
+                var show = new CheckBox
+                {
+                    Content = cloud.Title,
+                    ToolTip = cloud.Path,
+                    IsChecked = !App.Settings.HiddenCloud.Contains(cloud.Path, StringComparer.OrdinalIgnoreCase),
+                    FontSize = 14,
+                    Margin = new Thickness(0, 6, 0, 0),
+                };
+                show.SetResourceReference(Control.ForegroundProperty, "FinderTextBrush");
+                show.Click += (_, _) => MainWindow.SetCloudHidden(cloud.Path, show.IsChecked != true);
+                panel.Children.Add(show);
+            }
+        }
+
         // ---- Dialógy Otvoriť / Uložiť ako v iných aplikáciách
         var dialogs = new CheckBox { Content = T("Prepínať dialógy Otvoriť / Uložiť ako na priečinky z Findra"), IsChecked = App.Settings.DialogSwitch, FontSize = 14, Margin = new Thickness(0, 12, 0, 0) };
         dialogs.SetResourceReference(Control.ForegroundProperty, "FinderTextBrush");

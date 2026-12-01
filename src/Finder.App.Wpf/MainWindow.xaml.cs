@@ -862,12 +862,7 @@ public partial class MainWindow : Window
             button.ContextMenu = menu;
         }
 
-        var oneDrive = Environment.GetEnvironmentVariable("OneDrive");
-        if (!string.IsNullOrEmpty(oneDrive) && Directory.Exists(oneDrive))
-        {
-            AddHeader(T("Cloud"));
-            AddEntry("", "OneDrive", oneDrive);
-        }
+        AddCloudSection();
 
         AddHeader(T("Miesta"));
         AddEntry("", Environment.UserName.ToUpper(Sk), home);
