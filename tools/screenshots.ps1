@@ -92,6 +92,10 @@ Shot '64-network-devices'     'light' 'MacBook-Pro-Martin' "--demo-drives --demo
 Shot '65-network-devices-icons' 'dark' 'enas.eis.local' "--demo-drives --demo-root `"$folder`" --view icons" 'shell:NetworkPlacesFolder'
 Shot '73-this-pc-icons'        'light' '' "--demo-drives --demo-root `"$folder`" --view icons" 'shell:MyComputerFolder'
 Shot '74-this-pc-list-dark'    'dark'  '' "--demo-drives --demo-root `"$folder`" --view list" 'shell:MyComputerFolder'
+# Sekcia Cloud v ľavom paneli (ukážkové služby pri --demo-drives), menu Skryť a Nastavenia s prepínačmi
+Shot '75-cloud-sidebar'        'light' 'Fotky' '--demo-drives'
+Shot '76-cloud-menu'           'dark'  'Fotky' '--demo-drives --context-menu "sidebar:Synology Drive"'
+Shot '77-cloud-settings'       'light' 'Fotky' '--demo-drives --settings'
 # Vysunúť USB / odpojiť sieťovú jednotku (tlačidlo ⏏ a kontextové menu v ľavom paneli)
 Shot '66-sidebar-eject'        'light' $logo '--demo-drives'
 Shot '67-sidebar-eject-menu'   'light' $logo '--demo-drives --context-menu "sidebar:USB disk"'

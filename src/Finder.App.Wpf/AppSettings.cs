@@ -64,6 +64,9 @@ public sealed class AppSettings
     /// <summary>Prepínanie dialógov Otvoriť / Uložiť ako iných aplikácií na priečinky z Findra (Ctrl+G, tlačidlo pri dialógu).</summary>
     public bool DialogSwitch { get; set; } = true;
 
+    /// <summary>Cloudové priečinky skryté v ľavom paneli (cesty); v Nastaveniach sa dajú znova zobraziť.</summary>
+    public List<string> HiddenCloud { get; set; } = new();
+
     /// <summary>Uložené hľadania (inteligentné priečinky) v ľavom paneli pod Obľúbenými.</summary>
     public List<SavedSearch> SavedSearches { get; set; } = new();
 
