@@ -111,6 +111,7 @@ public partial class MainWindow : Window
         PreviewKeyDown += OnWindowPreviewKeyDown;
         InitTypeSelect();
         InitSession();
+        InitDialogSources();
     }
 
     private async Task OnLoadedAsync()
@@ -193,6 +194,12 @@ public partial class MainWindow : Window
         if (options.QuickLook) ToggleQuickLook();
         if (options.Info) ShowInfoWindows(SelectedItems);
         if (options.SendKeys is { } keys && options.ScreenshotPath is { } keysShot) await KeyTest.RunAsync(this, keys, keysShot);
+        if (options.DialogTest && options.ScreenshotPath is { } dialogShot)
+        {
+            await Task.Delay(1500);
+            await DialogSwitcher.RunTestAsync(dialogShot);
+            return;
+        }
         if (options.ToolTipText is { } tip && options.ScreenshotPath is { } tipShot)
         {
             await SaveToolTipScreenshotAsync(tip, tipShot);

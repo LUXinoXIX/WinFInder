@@ -61,6 +61,9 @@ public sealed class AppSettings
     /// <summary>Okná a karty pri poslednom zatvorení (pozri <see cref="Finder.Core.Tabs.SessionState"/>).</summary>
     public List<Finder.Core.Tabs.WindowSession> Session { get; set; } = new();
 
+    /// <summary>Prepínanie dialógov Otvoriť / Uložiť ako iných aplikácií na priečinky z Findra (Ctrl+G, tlačidlo pri dialógu).</summary>
+    public bool DialogSwitch { get; set; } = true;
+
     /// <summary>Uložené hľadania (inteligentné priečinky) v ľavom paneli pod Obľúbenými.</summary>
     public List<SavedSearch> SavedSearches { get; set; } = new();
 

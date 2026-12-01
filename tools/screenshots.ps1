@@ -99,6 +99,22 @@ Shot '69-type-select-columns'  'light' '' '--send-keys "type:sk"'
 Shot '70-type-select-list'     'light' '' '--view list --send-keys "type:zo"'
 # Obnovenie okien a kariet po reštarte: dve karty (aktívna Projekty) a druhé okno
 Shot '71-restore-session'      'light' '' "--session `"$folder\Fotky|*$folder\Projekty;$folder\Hudba`""
+# Prepínanie dialógov Otvoriť / Uložiť ako: iný proces otvorí systémový dialóg (WinForms → IFileDialog) v C:\Windows,
+# Finder ukáže tlačidlo s ponukou (72-…-menu.png) a prepne dialóg do svojho priečinka ako Ctrl+G (72-….png, log .dialog.txt)
+$dlgScript = Join-Path $env:TEMP 'finder-open-dialog.ps1'
+Set-Content -Path $dlgScript -Encoding UTF8 -Value @'
+Add-Type -AssemblyName System.Windows.Forms
+[System.Windows.Forms.Application]::EnableVisualStyles()
+$d = New-Object System.Windows.Forms.OpenFileDialog
+$d.InitialDirectory = $env:WINDIR
+$d.Title = 'Open (test)'
+$d.FileName = 'dokument.txt'
+[void]$d.ShowDialog()
+'@
+$dlg = Start-Process powershell -ArgumentList "-NoProfile -STA -ExecutionPolicy Bypass -File `"$dlgScript`"" -PassThru
+Start-Sleep -Seconds 4
+Shot '72-dialog-switch'        'light' 'Projekty' '--dialog-test'
+if (-not $dlg.HasExited) { $dlg.Kill() }
 
 # O aplikácii (dialóg v okne) a Kôš / Tento počítač vo Finderi
 Shot '23-about'             'light' $logo '--about'
