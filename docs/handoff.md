@@ -551,3 +551,7 @@ Body 1, 3, 4, 5 z porovnania s Finderom a Prieskumníkom (bod 2 „skryté súbo
 - Quick Look: okraj na zmenu veľkosti 8 px; natívny náhľad (`PreviewHandlerHost`, vlastné HWND) má okraj 8 px, inak prekrýval okraje okna a dalo sa ťahať len hore. Neoverené v CI (zmena veľkosti myšou sa nedá nasnímať).
 - `FolderShape`: plný priečinok má list papiera a prednú stranu (ako macOS), prázdny ostáva ako predtým. Zisťuje sa na pozadí (prvá neskrytá položka), pamäť 20 s, sieťové a virtuálne cesty sa nezisťujú (kreslia sa ako plné).
 - Fajka „dostupné v zariadení" (OneDrive a iné cloudy) je modrá namiesto zelenej (`FinderCloudGreenBrush`, tokens `cloudGreen`), na želanie používateľa.
+
+### 8.37 Presúvanie sekcií ľavého panela (1. 12. 2026)
+- Sekcie Obľúbené, Cloud, Miesta a Štítky sa presúvajú ťahaním nadpisu (modrá čiarka ukáže miesto). Poradie je v `SidebarOrder["sections"]`, platí pre všetky okná. Pravý klik na nadpis: „Obnoviť pôvodné poradie sekcií". Vysúvateľné médiá a Sieť sú podskupiny Miest, nie samostatné sekcie.
+- Screenshot `78-sidebar-section-order` (`--section-order`). Samotné ťahanie myšou sa v CI nesníma.

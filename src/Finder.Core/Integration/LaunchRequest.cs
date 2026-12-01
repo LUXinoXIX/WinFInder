@@ -61,7 +61,7 @@ public sealed record LaunchRequest(string? Folder, string? Select, string? Root 
 
     private static bool TakesValue(string option) => option.ToLowerInvariant() is "--open" or "--select" or "--screenshot" or "--theme"
         or "--view" or "--search" or "--sidebar" or "--tab-style" or "--tabs" or "--tag" or "--favorite" or "--session"
-        or "--send-keys" or "--context-menu" or "--tooltip" or "--demo-root" or "--icon-size" or "--group";
+        or "--send-keys" or "--context-menu" or "--tooltip" or "--demo-root" or "--icon-size" or "--group" or "--section-order";
 
     private static string Normalize(string path)
     {

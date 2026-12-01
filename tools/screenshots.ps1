@@ -96,6 +96,8 @@ Shot '74-this-pc-list-dark'    'dark'  '' "--demo-drives --demo-root `"$folder`"
 Shot '75-cloud-sidebar'        'light' 'Fotky' '--demo-drives'
 Shot '76-cloud-menu'           'dark'  'Fotky' '--demo-drives --context-menu "sidebar:Synology Drive"'
 Shot '77-cloud-settings'       'light' 'Fotky' '--demo-drives --settings'
+# Sekcie ľavého panela presunuté ťahaním nadpisu (Štítky a Cloud hore)
+Shot '78-sidebar-section-order' 'light' 'Fotky' '--demo-drives --section-order "tags,cloud,favorites,places"'
 # Vysunúť USB / odpojiť sieťovú jednotku (tlačidlo ⏏ a kontextové menu v ľavom paneli)
 Shot '66-sidebar-eject'        'light' $logo '--demo-drives'
 Shot '67-sidebar-eject-menu'   'light' $logo '--demo-drives --context-menu "sidebar:USB disk"'

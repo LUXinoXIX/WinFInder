@@ -30,6 +30,9 @@ public sealed class AppOptions
     public bool Info { get; init; }
     /// <summary>--context-menu "Podmenu": kontextové menu vybranej položky s otvoreným podmenu (screenshot).</summary>
     public string? ContextMenu { get; init; }
+
+    /// <summary>--section-order "tags,places,favorites,cloud": poradie sekcií ľavého panela (screenshot).</summary>
+    public string? SectionOrder { get; init; }
     /// <summary>--tooltip "text": ukáže tooltip položky bočného panela s týmto textom (screenshot).</summary>
     public string? ToolTipText { get; init; }
     /// <summary>--demo-root priečinok: kam ukazujú ukážkové disky (--demo-drives), keď sa otvára „Tento počítač".</summary>
@@ -88,6 +91,7 @@ public sealed class AppOptions
             Search = Get("--search"),
             Info = args.Any(a => a.Equals("--info", StringComparison.OrdinalIgnoreCase)),
             ContextMenu = Get("--context-menu"),
+            SectionOrder = Get("--section-order"),
             ToolTipText = Get("--tooltip"),
             DemoRoot = Get("--demo-root"),
             Session = Get("--session"),
