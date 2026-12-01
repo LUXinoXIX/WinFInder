@@ -358,6 +358,7 @@ public partial class MainWindow
         menu.Items.Add(new Separator());
         menu.Items.Add(TagRow(menu, item));
         menu.Items.Add(new Separator());
+        menu.Items.Add(Item(T("Vlastnosti"), "Alt+Enter", () => ShellOperations.ShowProperties(Hwnd, item.FullPath), "\uE946"));   // pôvodné okno Windowsu
         menu.Items.Add(Item(T("Zobraziť ďalšie možnosti"), "Shift+F10", () => ShowNativeMenu(item, atMouse: true), ""));
         return menu;
     }
@@ -384,7 +385,7 @@ public partial class MainWindow
         AddUndoItem(menu);
         menu.Items.Add(Item(T("Obnoviť"), "F5", RefreshAll, ""));
         menu.Items.Add(Item(T("Kopírovať ako cestu"), null, () => Clipboard.SetText($"\"{folder}\""), ""));
-        menu.Items.Add(Item(T("Informácie o priečinku"), null, () => ShellOperations.ShowProperties(Hwnd, folder), ""));
+        menu.Items.Add(Item(T("Vlastnosti"), null, () => ShellOperations.ShowProperties(Hwnd, folder), ""));
         menu.Items.Add(Item(T("Možnosti zobrazenia…"), "Ctrl+J", () => ShowViewOptions(), "\uE771"));
         return menu;
     }
