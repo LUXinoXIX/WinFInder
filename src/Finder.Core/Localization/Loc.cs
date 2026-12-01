@@ -79,7 +79,12 @@ public static class Loc
     /// Názov s latinkou a zátvorkou na konci („Windows (C:)") v rozhraní sprava doľava: znak LRM na konci
     /// udrží zátvorku na mieste (inak sa zobrazí „(:Windows (C").
     /// </summary>
-    public static string Ltr(string text) => IsRightToLeft && text.Length > 0 && text[^1] == ')' ? text + "\u200E" : text;
+    public static string Ltr(string text)
+    {
+        if (!IsRightToLeft || text.Length == 0) return text;
+        if (text[0] == '(') text = "\u200E" + text;   // „(T:) nav_objednavky": zátvorka na začiatku by inak skočila na koniec
+        return text[^1] == ')' ? text + "\u200E" : text;
+    }
 
     /// <summary>Preložený text (kľúč = slovenský text).</summary>
     public static string T(string sk) => _table.TryGetValue(sk, out var text) && text.Length > 0 ? text : sk;

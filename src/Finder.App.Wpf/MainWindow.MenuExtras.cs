@@ -178,6 +178,26 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Screenshot tooltipu položky bočného panela (--tooltip), napr. cesta sieťovej jednotky.</summary>
+    private async Task SaveToolTipScreenshotAsync(string text, string path)
+    {
+        try
+        {
+            await Task.Delay(2500);
+            var button = Descendants(SidebarPanel).OfType<Button>().FirstOrDefault(b => Equals(b.ToolTip, text));
+            if (button is null) return;
+            var tip = new ToolTip { Content = text, PlacementTarget = button, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, HorizontalOffset = 40 };
+            button.ToolTip = tip;
+            tip.IsOpen = true;
+            await Task.Delay(800);
+            await ComposeScreenshotAsync(path, tip);
+        }
+        finally
+        {
+            Application.Current.Shutdown();
+        }
+    }
+
     private async Task RenderContextMenuAsync(string submenuHeader, string path)
     {
         await Task.Delay(2500);
@@ -199,6 +219,13 @@ public partial class MainWindow
             popup = parent.Template.FindName("PART_Popup", parent) as System.Windows.Controls.Primitives.Popup;
         }
 
+        await ComposeScreenshotAsync(path, menu, popup?.Child as FrameworkElement);
+        menu.IsOpen = false;
+    }
+
+    /// <summary>Okno a nad ním vyskakovacie prvky (menu, podmenu, tooltip) do jedného obrázka.</summary>
+    private async Task ComposeScreenshotAsync(string path, params FrameworkElement?[] overlays)
+    {
         const double scale = 2.0;
         var size = new Size(RootBorder.Width, RootBorder.Height);
         System.Windows.Media.Imaging.RenderTargetBitmap Render(FrameworkElement element)
@@ -221,9 +248,9 @@ public partial class MainWindow
         using (var dc = visual.RenderOpen())
         {
             dc.DrawImage(Render(RootGrid), new Rect(size));
-            dc.DrawImage(Render(menu), new Rect(Offset(menu), new Size(menu.ActualWidth, menu.ActualHeight)));
-            if (popup?.Child is FrameworkElement child && child.IsVisible)
-                dc.DrawImage(Render(child), new Rect(Offset(child), new Size(child.ActualWidth, child.ActualHeight)));
+            foreach (var overlay in overlays)
+                if (overlay is { IsVisible: true, ActualWidth: > 0 })
+                    dc.DrawImage(Render(overlay), new Rect(Offset(overlay), new Size(overlay.ActualWidth, overlay.ActualHeight)));
         }
         var result = new System.Windows.Media.Imaging.RenderTargetBitmap((int)(size.Width * scale), (int)(size.Height * scale),
             96 * scale, 96 * scale, System.Windows.Media.PixelFormats.Pbgra32);
@@ -232,7 +259,17 @@ public partial class MainWindow
         encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(result));
         var full = Path.GetFullPath(path);
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-        await using (var stream = File.Create(full)) encoder.Save(stream);
-        menu.IsOpen = false;
+        await using var stream = File.Create(full);
+        encoder.Save(stream);
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            yield return child;
+            foreach (var nested in Descendants(child)) yield return nested;
+        }
     }
 }
