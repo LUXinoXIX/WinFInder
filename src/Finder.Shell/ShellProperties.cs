@@ -35,7 +35,6 @@ public static class ShellProperties
         // Staré dokumenty Office (.doc, .xls, .ppt) a iné formáty s vlastnosťami dokumentu; docx/xlsx/pptx číta DocumentDetails.
         ("System.Subject", T("Predmet")),
         ("System.Document.LastAuthor", T("Naposledy uložil")),
-        ("System.Document.DateSaved", T("Naposledy uložené")),
         ("System.Document.TotalEditingTime", T("Čas úprav")),
         ("System.Document.RevisionNumber", T("Revízia")),
         ("System.Company", T("Firma")),
