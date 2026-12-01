@@ -321,7 +321,7 @@ public partial class MainWindow
 
         // Disk v „Tento počítač": vysunúť USB / odpojiť sieťovú jednotku (ako v Prieskumníkovi).
         if (item.Drive == DriveGroup.Removable)
-            menu.Items.Add(Item(T("Vysunúť"), null, () => _ = EjectDriveAsync(item.FullPath), EjectGlyph));
+            menu.Items.Add(EjectItem(() => _ = EjectDriveAsync(item.FullPath)));
         else if (item.Drive == DriveGroup.Network && item.FullPath.TrimEnd('\\').Length == 2)
             menu.Items.Add(Item(T("Odpojiť sieťovú jednotku"), null, () => _ = DisconnectDriveAsync(item.FullPath), "\uE8CD"));
         menu.Items.Add(Item(T("Informácie"), "Ctrl+I", () => ShowInfoWindows(new[] { item }), ""));

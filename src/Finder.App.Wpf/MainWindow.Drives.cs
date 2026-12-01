@@ -134,6 +134,8 @@ public partial class MainWindow
             var button = AddEntry(d.Glyph, d.Title, d.Path, indent: true, toolTip: d.ToolTip, group: GroupNetwork,
                 trailing: letter is null ? null : EjectButton(T("Odpojiť sieťovú jednotku"), () => _ = DisconnectDriveAsync(letter)));
             if (button is not null) AddDriveMenu(button, d.Path, letter, network: true);
+            // Dlhé názvy zdieľaných priečinkov: ⏏ len pod myšou, inak by sa názov skracoval.
+            if (button is not null && letter is not null) ShowTrailingOnHover(button);
         }
 
         // Vysúvateľné médiá: len keď je niečo pripojené (USB, CD/DVD, karta, externé SSD).
