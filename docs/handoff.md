@@ -544,3 +544,4 @@ Body 1, 3, 4, 5 z porovnania s Finderom a Prieskumníkom (bod 2 „skryté súbo
 - Ctrl+G (hlásené: „nič sa nestane, Windows cinkne"): dialóg príde do popredia skôr, ako má pole Názov súboru, takže sa nerozpoznal a skratka sa nezaregistrovala. Teraz sa okno `#32770` skúša ešte 3 s. Ak Ctrl+G vlastní iný program, použije sa nízkoúrovňový hook klávesnice len kým je dialóg v popredí. Bez priečinka vo Finderi Ctrl+G ukáže ponuku.
 - Test v CI (`--dialog-test`) teraz ide skutočnou cestou (udalosť popredia + stlačenie Ctrl+G cez `keybd_event`), stav zapíše do `.dialog.txt`.
 - Neoverené: dialógy aplikácií spustených ako správca (UIPI blokuje správy z neelevovaného Findra).
+- Kontextová ponuka položky: „Vlastnosti" (Alt+Enter, pôvodné okno Windowsu cez `SHObjectProperties`) nad „Zobraziť ďalšie možnosti"; v ponuke pozadia premenované „Informácie o priečinku" → „Vlastnosti" (otváralo to isté okno).
