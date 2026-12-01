@@ -498,3 +498,8 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - Aktualizuje sa pri štarte, po uložení nastavení (zmena obľúbených) a po zápise priečinka do histórie (spojené do jednej aktualizácie po 3 s). Pri vypnutej histórii len Pripnuté.
 - Nie je: pripínanie z ponuky (Windows to dovolí len pre vlastné kategórie Recent/Frequent registrovaných typov súborov); položku sa dá odobrať pravým klikom. „Hľadať…" a „Nová karta" by potrebovali nové prepínače pre druhú inštanciu.
 - Neoverené: panel úloh v CI nevidno, overiť na Windows.
+
+### 8.28 Tento počítač v skupinách, sieťové disky ako „nav_objednavky (T:)" (1. 12. 2026)
+- „Tento počítač" (všetky zobrazenia okrem Ikon/Galérie) vždy so skupinami ako dni v Stiahnutých: Pevné disky, Sieťové jednotky, Vysúvateľné médiá; v skupine abecedne (`ItemGroups.Drive`, `SortDrives`, `FileSystemItem.Drive`; + test).
+- Sieťové jednotky (ľavý panel aj Tento počítač) ako pevný disk: „nav_objednavky (T:)" (`DriveGroups.NetworkDriveTitle`). Celá cesta k serveru v tooltipe panela a v náhľade ako riadok „Sieťová cesta" (`VirtualFolderProvider.NetworkPaths`).
+- Screenshoty 62, 63 (`--demo-drives --demo-root <priečinok>` ukáže ukážkové disky aj v Tento počítač).

@@ -122,8 +122,19 @@ public sealed class VirtualFolderProvider : IFolderProvider
         lock (list) return list.ToList();
     }
 
+    /// <summary>Ukážkové disky pre screenshoty v CI (tam nie je sieť ani USB). Null = skutočné disky.</summary>
+    public static Func<IReadOnlyList<FileSystemItem>>? ThisPcOverride { get; set; }
+
+    /// <summary>Koreň sieťovej jednotky → cesta k serveru (\\server\share), pre náhľad „Sieťová cesta".</summary>
+    public static System.Collections.Concurrent.ConcurrentDictionary<string, string> NetworkPaths { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Disky v „Tento počítač": Pevné disky, Sieťové jednotky, Vysúvateľné médiá (skupiny ako v ľavom paneli),
+    /// v skupine abecedne. Sieťová jednotka ako „nav_objednavky (T:)", cesta k serveru je v náhľade.
+    /// </summary>
     private static IReadOnlyList<FileSystemItem> ThisPcItems()
     {
+        if (ThisPcOverride is { } demo) return ItemGroups.SortDrives(demo());
         var list = new List<FileSystemItem>();
         foreach (var drive in DriveInfo.GetDrives())
         {
@@ -131,15 +142,21 @@ public sealed class VirtualFolderProvider : IFolderProvider
             {
                 if (!drive.IsReady) continue;
                 var root = drive.RootDirectory.FullName;
-                var label = Ltr(Drives.DisplayName(root)
-                            ?? F("{0} ({1})", (string.IsNullOrWhiteSpace(drive.VolumeLabel) ? T("Miestny disk") : drive.VolumeLabel), root.TrimEnd('\\')));
-                list.Add(new FileSystemItem(label, root, true, 0, drive.RootDirectory.LastWriteTimeUtc));
+                var external = drive.DriveType == DriveType.Fixed && Drives.IsExternalBus(root);
+                var group = DriveGroups.Classify((DriveKind)(int)drive.DriveType, external) ?? DriveGroup.ThisPc;
+                var remote = group == DriveGroup.Network ? Drives.RemotePath(root) : null;
+                if (remote is not null) NetworkPaths[root] = remote.TrimEnd('\\');
+                var label = remote is not null
+                    ? Ltr(DriveGroups.NetworkDriveTitle(root, remote, root))
+                    : Ltr(Drives.DisplayName(root)
+                          ?? F("{0} ({1})", (string.IsNullOrWhiteSpace(drive.VolumeLabel) ? T("Miestny disk") : drive.VolumeLabel), root.TrimEnd('\\')));
+                list.Add(new FileSystemItem(label, root, true, 0, drive.RootDirectory.LastWriteTimeUtc, Drive: group));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
             }
         }
-        return list;
+        return ItemGroups.SortDrives(list);
     }
 
     // ---------------------------------------------------------------- Shell (IShellItem + IEnumShellItems)
