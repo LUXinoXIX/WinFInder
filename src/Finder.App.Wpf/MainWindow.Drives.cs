@@ -102,7 +102,8 @@ public partial class MainWindow
         new(DriveGroup.Removable, GlyphRemovable, Ltr("SD karta (G:)"), Path.Combine(target, "Projekty", "Finder pre Windows"), @"G:\"),
     };
 
-    private void AddDriveGroups()
+    /// <summary>Disky pre ľavý panel (ukážkové v --demo-drives). Volá sa raz pri každom prestavaní panela.</summary>
+    private List<SidebarDrive> SidebarDrives()
     {
         var demoTarget = App.Options.DemoRoot is { } demoRoot && Directory.Exists(demoRoot) ? Path.GetFullPath(demoRoot)
             : App.Options.StartPath is { } start && Directory.Exists(start) ? start : null;
@@ -124,29 +125,44 @@ public partial class MainWindow
                 .Select((name, i) => new FileSystemItem(name, Path.Combine(target, i % 2 == 0 ? "Fotky" : "Hudba"), true, 0, DateTimeOffset.MinValue))
                 .ToList();
         }
+        return drives;
+    }
 
+    /// <summary>Tento počítač a pevné disky (v sekcii Miesta).</summary>
+    private void AddPcDrives(List<SidebarDrive> drives)
+    {
         AddPlaceMenu(AddEntry(GlyphThisPc, T("Tento počítač"), VirtualPlaces.ThisPc, toolTip: T("Všetky disky")));
         foreach (var d in Ordered(drives, DriveGroup.ThisPc, GroupPc))
             AddEntry(d.Glyph, d.Title, d.Path, indent: true, toolTip: d.ToolTip, group: GroupPc);
 
-        // Vysúvateľné médiá: len keď je niečo pripojené (USB, CD/DVD, karta, externé SSD).
+    }
+
+    /// <summary>Samostatná sekcia Vysúvateľné médiá: len keď je niečo pripojené (USB, CD/DVD, karta, externé SSD).</summary>
+    private void AddRemovableSection(List<SidebarDrive> drives)
+    {
         var removable = Ordered(drives, DriveGroup.Removable, GroupRemovable);
-        if (removable.Count > 0) AddEntry(GlyphRemovable, T("Vysúvateľné médiá"), null);
+        if (removable.Count == 0) return;
+        AddHeader(T("Vysúvateľné médiá"), SectionRemovable);
         foreach (var d in removable)
         {
             var root = DriveLetterRoot(d) ?? d.Path;
-            var button = AddEntry(d.Glyph, d.Title, d.Path, indent: true, toolTip: d.ToolTip, group: GroupRemovable,
+            var button = AddEntry(d.Glyph, d.Title, d.Path, toolTip: d.ToolTip, group: GroupRemovable,
                 trailing: EjectButton(T("Vysunúť"), () => _ = EjectDriveAsync(root)));
             if (button is not null) AddDriveMenu(button, d.Path, root, network: false);
         }
 
-        // Sieť: vždy (klik otvorí sieťové okolie v Prieskumníkovi), pod ňou namapované jednotky a shary.
-        AddPlaceMenu(AddEntry(GlyphNetwork, T("Sieť"), VirtualPlaces.Network, toolTip: T("Počítače a zdieľané priečinky v sieti")));
+    }
+
+    /// <summary>Samostatná sekcia Sieť: vždy (počítače v sieti), pod ňou namapované jednotky a zdieľané priečinky.</summary>
+    private void AddNetworkSection(List<SidebarDrive> drives)
+    {
+        AddHeader(T("Sieť"), SectionNetwork);
+        AddPlaceMenu(AddEntry(GlyphNetwork, T("Počítače v sieti"), VirtualPlaces.Network, toolTip: T("Počítače a zdieľané priečinky v sieti")));
         foreach (var d in Ordered(drives, DriveGroup.Network, GroupNetwork))
         {
             // Namapovaná jednotka (T:) sa dá odpojiť; zdieľaný priečinok bez písmena (\\Mac\Home) nie.
             var letter = DriveLetterRoot(d);
-            var button = AddEntry(d.Glyph, d.Title, d.Path, indent: true, toolTip: d.ToolTip, group: GroupNetwork,
+            var button = AddEntry(d.Glyph, d.Title, d.Path, toolTip: d.ToolTip, group: GroupNetwork,
                 trailing: letter is null ? null : EjectButton(T("Odpojiť sieťovú jednotku"), () => _ = DisconnectDriveAsync(letter)));
             if (button is not null) AddDriveMenu(button, d.Path, letter, network: true);
             // Dlhé názvy zdieľaných priečinkov: ⏏ len pod myšou, inak by sa názov skracoval.
