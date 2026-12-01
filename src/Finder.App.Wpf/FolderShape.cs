@@ -80,10 +80,10 @@ public sealed class FolderShape : FrameworkElement
     {
         try
         {
-            // Skryté a systémové (desktop.ini, Thumbs.db) sa nerátajú, ako vo Finderi.
+            // Skryté a systémové (desktop.ini, Thumbs.db) sa nerátajú, ako vo Finderi a vo výpise stĺpca.
             var options = new EnumerationOptions { AttributesToSkip = FileAttributes.Hidden | FileAttributes.System, IgnoreInaccessible = true };
-            using var entries = Directory.EnumerateFileSystemEntries(path, "*", options).GetEnumerator();
-            return entries.MoveNext();
+            // Rovnako ako výpis: súbory začínajúce bodkou (.gitkeep, .DS_Store) sú skryté.
+            return new DirectoryInfo(path).EnumerateFileSystemInfos("*", options).Any(e => !e.Name.StartsWith('.'));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException or ArgumentException)
         {
