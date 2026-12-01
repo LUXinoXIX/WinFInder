@@ -121,7 +121,8 @@ public partial class MainWindow
         DockPanel.SetDock(name, Dock.Left);
         grid.Children.Add(name);
 
-        var valuePanel = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        // DockPanel (nie vodorovný StackPanel): dlhá hodnota (napr. sieťová cesta) sa zalomí a neprekryje popis.
+        var valuePanel = new DockPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(12, 0, 0, 0) };
         if (glyph is not null)
         {
             var icon = new TextBlock
@@ -133,9 +134,14 @@ public partial class MainWindow
                 VerticalAlignment = VerticalAlignment.Center,
             };
             if (glyphBrushKey is not null) icon.SetResourceReference(TextBlock.ForegroundProperty, glyphBrushKey);
+            DockPanel.SetDock(icon, Dock.Left);
             valuePanel.Children.Add(icon);
         }
-        valuePanel.Children.Add(new TextBlock { Text = value, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+        valuePanel.Children.Add(new TextBlock
+        {
+            Text = value, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Right,
+            ToolTip = value.Length > 30 ? value : null,
+        });
         grid.Children.Add(valuePanel);
         row.Child = grid;
 
