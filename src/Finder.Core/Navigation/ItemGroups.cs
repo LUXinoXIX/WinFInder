@@ -33,8 +33,8 @@ public static class ItemGroups
     public static DateGroup DriveGroupOf(FileSystemItem item) => item.Drive switch
     {
         DriveGroup.ThisPc => new DateGroup(0, T("Pevné disky")),
-        DriveGroup.Network => new DateGroup(1, T("Sieťové jednotky")),
-        DriveGroup.Removable => new DateGroup(2, T("Vysúvateľné médiá")),
+        DriveGroup.Removable => new DateGroup(1, T("Vysúvateľné médiá")),
+        DriveGroup.Network => new DateGroup(2, T("Sieťové jednotky")),
         _ => new DateGroup(3, ""),
     };
 

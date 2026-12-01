@@ -28,7 +28,7 @@ public static class Formats
 
     /// <summary>„87 GB voľných z 512 GB" pod názvom disku v Tento počítač.</summary>
     public static IValueConverter SpaceText { get; } = new Converter(v => v is DriveSpace s
-        ? F("{0} voľných z {1}", MainWindow.FormatSize(s.Free, decimals: false), MainWindow.FormatSize(s.Total, decimals: false))
+        ? F("{0} voľných z {1}", MainWindow.FormatSize(s.Free), MainWindow.FormatSize(s.Total))
         : "");
 
     /// <summary>Šírka obsadenej časti pásika (hodnota = DriveSpace, parameter = celá šírka pásika).</summary>

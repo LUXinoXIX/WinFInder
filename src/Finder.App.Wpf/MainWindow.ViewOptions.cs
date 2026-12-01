@@ -40,11 +40,14 @@ public partial class MainWindow
         Resources["IconFolderHeight"] = icon * 0.82;
         Resources["IconLabelSize"] = text - 1;
         Resources["IconLabelMaxHeight"] = (text - 1) * 3;
-        var tileWidth = Math.Max(104, icon + 40);
+        // Tento počítač: pod názvom disku je ešte pásik obsadenia a „X voľných z Y" (vyššia a širšia dlaždica).
+        var drives = string.Equals(_viewOptionsFolder, Finder.Core.Navigation.VirtualPlaces.ThisPc, StringComparison.OrdinalIgnoreCase);
+        var extra = drives ? 26 : 0;
+        var tileWidth = Math.Max(drives ? 140 : 104, icon + 40);
         Resources["IconTileWidth"] = tileWidth;
-        Resources["IconTileHeight"] = icon + 12 + (text - 1) * 3 + 6;
+        Resources["IconTileHeight"] = icon + 12 + (text - 1) * 3 + 6 + extra;
         Resources["IconCellWidth"] = tileWidth + 8;
-        Resources["IconCellHeight"] = icon + 12 + (text - 1) * 3 + 14;
+        Resources["IconCellHeight"] = icon + 12 + (text - 1) * 3 + 14 + extra;
         foreach (var list in new Control[] { ColumnsScroll, DetailsList, IconsList, SearchList })
             list.FontSize = text;
         if (changedIcon && _view == ViewMode.Icons)

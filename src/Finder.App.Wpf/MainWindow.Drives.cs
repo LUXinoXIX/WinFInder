@@ -129,6 +129,17 @@ public partial class MainWindow
         foreach (var d in Ordered(drives, DriveGroup.ThisPc, GroupPc))
             AddEntry(d.Glyph, d.Title, d.Path, indent: true, toolTip: d.ToolTip, group: GroupPc);
 
+        // Vysúvateľné médiá: len keď je niečo pripojené (USB, CD/DVD, karta, externé SSD).
+        var removable = Ordered(drives, DriveGroup.Removable, GroupRemovable);
+        if (removable.Count > 0) AddEntry(GlyphRemovable, T("Vysúvateľné médiá"), null);
+        foreach (var d in removable)
+        {
+            var root = DriveLetterRoot(d) ?? d.Path;
+            var button = AddEntry(d.Glyph, d.Title, d.Path, indent: true, toolTip: d.ToolTip, group: GroupRemovable,
+                trailing: EjectButton(T("Vysunúť"), () => _ = EjectDriveAsync(root)));
+            if (button is not null) AddDriveMenu(button, d.Path, root, network: false);
+        }
+
         // Sieť: vždy (klik otvorí sieťové okolie v Prieskumníkovi), pod ňou namapované jednotky a shary.
         AddPlaceMenu(AddEntry(GlyphNetwork, T("Sieť"), VirtualPlaces.Network, toolTip: T("Počítače a zdieľané priečinky v sieti")));
         foreach (var d in Ordered(drives, DriveGroup.Network, GroupNetwork))
@@ -140,18 +151,6 @@ public partial class MainWindow
             if (button is not null) AddDriveMenu(button, d.Path, letter, network: true);
             // Dlhé názvy zdieľaných priečinkov: ⏏ len pod myšou, inak by sa názov skracoval.
             if (button is not null && letter is not null) ShowTrailingOnHover(button);
-        }
-
-        // Vysúvateľné médiá: len keď je niečo pripojené (USB, CD/DVD, karta, externé SSD).
-        var removable = Ordered(drives, DriveGroup.Removable, GroupRemovable);
-        if (removable.Count == 0) return;
-        AddEntry(GlyphRemovable, T("Vysúvateľné médiá"), null);
-        foreach (var d in removable)
-        {
-            var root = DriveLetterRoot(d) ?? d.Path;
-            var button = AddEntry(d.Glyph, d.Title, d.Path, indent: true, toolTip: d.ToolTip, group: GroupRemovable,
-                trailing: EjectButton(T("Vysunúť"), () => _ = EjectDriveAsync(root)));
-            if (button is not null) AddDriveMenu(button, d.Path, root, network: false);
         }
     }
 
