@@ -54,7 +54,7 @@ public partial class MainWindow
         var hidden = new HashSet<string>(App.Settings.HiddenCloud, StringComparer.OrdinalIgnoreCase);
         var visible = DetectedClouds.Where(c => !hidden.Contains(c.Path)).ToList();
         if (visible.Count == 0) return;
-        AddHeader(T("Cloud"));
+        AddHeader(T("Cloud"), SectionCloud);
         var byPath = visible.ToDictionary(c => c.Path, StringComparer.OrdinalIgnoreCase);
         foreach (var key in Finder.Core.Sidebar.SidebarLists.Apply(byPath.Keys, App.Settings.SidebarOrder.GetValueOrDefault(GroupCloud)))
         {

@@ -105,6 +105,8 @@ public partial class MainWindow : Window
         Loaded += async (_, _) => await OnLoadedAsync();
         InitActions();
         InitSidebarDrop();
+        if (App.Options.SectionOrder is { } sectionOrder)
+            App.Settings.SidebarOrder[GroupSections] = sectionOrder.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList();
         if (App.Options.Favorites.Count > 0)
             App.Settings.Favorites = DefaultFavorites().Concat(App.Options.Favorites.Select(f => Path.GetFullPath(f, Path.GetFullPath(App.Options.StartPath ?? ".")))).ToList();
         InitItemDrag();
@@ -840,7 +842,24 @@ public partial class MainWindow : Window
         _section = null;
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
-        AddHeader(T("Obľúbené"));
+        _sectionHeaders.Clear();
+        // Sekcie sa dajú presúvať ťahaním nadpisu (ako vo Finderi); poradie sa pamätá.
+        var builders = new Dictionary<string, Action>
+        {
+            [SectionFavorites] = AddFavoritesSection,
+            [SectionCloud] = AddCloudSection,
+            [SectionPlaces] = () => AddPlacesSection(home),
+            [SectionTags] = AddTagsSection,
+        };
+        foreach (var id in Finder.Core.Sidebar.SidebarLists.Apply(builders.Keys, App.Settings.SidebarOrder.GetValueOrDefault(GroupSections)))
+            builders[id]();
+
+        UpdateSidebarSelection();
+    }
+
+    private void AddFavoritesSection()
+    {
+        AddHeader(T("Obľúbené"), SectionFavorites);
         foreach (var path in App.Settings.Favorites ?? DefaultFavorites())
         {
             var (glyph, title) = FavoriteLook(path);
@@ -862,21 +881,23 @@ public partial class MainWindow : Window
             }, "\uE74D"));
             button.ContextMenu = menu;
         }
+    }
 
-        AddCloudSection();
-
-        AddHeader(T("Miesta"));
+    private void AddPlacesSection(string home)
+    {
+        AddHeader(T("Miesta"), SectionPlaces);
         AddEntry("", Environment.UserName.ToUpper(Sk), home);
         AddDriveGroups();
         // Kôš naspodku Miest (nad Štítkami), otvára sa vo Finderi.
         AddEntry(RecycleBinGlyph, T("Kôš"), VirtualPlaces.RecycleBin);
+    }
 
-        AddHeader(T("Štítky"));
+    private void AddTagsSection()
+    {
+        AddHeader(T("Štítky"), SectionTags);
         var tags = App.Tags.Tags.ToDictionary(t => "tag:" + t.Name, StringComparer.OrdinalIgnoreCase);
         foreach (var key in Finder.Core.Sidebar.SidebarLists.Apply(tags.Keys, App.Settings.SidebarOrder.GetValueOrDefault(GroupTags)))
             AddTag(tags[key]);
-
-        UpdateSidebarSelection();
     }
 
     private const string ChevronDown = "";
@@ -884,7 +905,7 @@ public partial class MainWindow : Window
     private StackPanel? _section;
 
     /// <summary>Nadpis sekcie; klik ju zbalí / rozbalí (ako vo Finderi). Stav sa pamätá.</summary>
-    private void AddHeader(string text)
+    private void AddHeader(string text, string? id = null)
     {
         var collapsed = App.Settings.CollapsedSections.Contains(text);
         var section = new StackPanel { Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible };
@@ -908,6 +929,7 @@ public partial class MainWindow : Window
         SidebarPanel.Children.Add(header);
         SidebarPanel.Children.Add(section);
         _section = section;
+        if (id is not null) RegisterSectionHeader(header, section, id);
     }
 
     private void AddSidebarItem(UIElement element) => (_section?.Children ?? SidebarPanel.Children).Add(element);
