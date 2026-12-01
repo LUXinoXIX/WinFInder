@@ -538,3 +538,9 @@ Body 1, 3, 4, 5 z porovnania s Finderom a Prieskumníkom (bod 2 „skryté súbo
 - Pravý klik → Skryť z ľavého panela; Nastavenia → Cloud v ľavom paneli (zaškrtnuté = zobrazené). `AppSettings.HiddenCloud`. Poradie sa dá meniť ťahaním (skupina „cloud").
 - Poradie diskov: Pevné disky, Vysúvateľné médiá, Sieť (panel aj Tento počítač).
 - Screenshoty 75–77. Neoverené na skutočnom PC s týmito službami (CI ich nemá; ukážkové položky pri `--demo-drives`).
+
+### 8.35 Ostré ikony diskov, oprava Ctrl+G v dialógoch
+- Ikony diskov boli symbol písma zväčšený cez `Viewbox` pri `TextFormattingMode=Display` (rozmazané, pixelové). Nový ovládací prvok `DeviceIcon`: disky sú vektorové kresby `DriveFixedImage` / `DriveRemovableImage` / `DriveNetworkImage` (App.xaml), ostatné zariadenia symbol písma vo veľkosti 64 s `Ideal`.
+- Ctrl+G (hlásené: „nič sa nestane, Windows cinkne"): dialóg príde do popredia skôr, ako má pole Názov súboru, takže sa nerozpoznal a skratka sa nezaregistrovala. Teraz sa okno `#32770` skúša ešte 3 s. Ak Ctrl+G vlastní iný program, použije sa nízkoúrovňový hook klávesnice len kým je dialóg v popredí. Bez priečinka vo Finderi Ctrl+G ukáže ponuku.
+- Test v CI (`--dialog-test`) teraz ide skutočnou cestou (udalosť popredia + stlačenie Ctrl+G cez `keybd_event`), stav zapíše do `.dialog.txt`.
+- Neoverené: dialógy aplikácií spustených ako správca (UIPI blokuje správy z neelevovaného Findra).

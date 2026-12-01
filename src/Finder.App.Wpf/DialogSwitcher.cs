@@ -34,6 +34,14 @@ internal static class DialogSwitcher
     private static IntPtr _dialog;
     private static Window? _button;
     private static DispatcherTimer? _tracker;
+    private static DispatcherTimer? _probe;          // dialog ešte nemá ovládacie prvky, keď príde do popredia
+    private static IntPtr _candidate;
+    private static int _probeTicks;
+    private static IntPtr _keyboardHook;             // náhrada za Ctrl+G, ak ho má zaregistrované iný program
+    private static LowLevelKeyboardProc? _keyboardProc;
+
+    /// <summary>Stav pre diagnostiku a test v CI.</summary>
+    public static string Status => $"hook={IsRunning} dialog={_dialog != IntPtr.Zero} hotkey={_hotkey} keyboardHook={_keyboardHook != IntPtr.Zero}";
 
     public static bool IsRunning => _foregroundHook != IntPtr.Zero;
 
@@ -68,14 +76,47 @@ internal static class DialogSwitcher
     {
         if (hwnd == _dialog) return;
         if (FileDialogs.IsFileDialog(hwnd)) Attach(hwnd);
-        else if (!IsOwnWindow(hwnd)) Detach();
+        else if (!IsOwnWindow(hwnd))
+        {
+            Detach();
+            // Dialóg príde do popredia skôr, ako má pole Názov súboru (najmä nový dialóg Windows 10/11): skúšať ešte 3 s.
+            if (hwnd != IntPtr.Zero && FileDialogs.ClassName(hwnd) == "#32770") Probe(hwnd);
+        }
+    }
+
+    private static void Probe(IntPtr hwnd)
+    {
+        _candidate = hwnd;
+        _probeTicks = 0;
+        _probe ??= new DispatcherTimer(TimeSpan.FromMilliseconds(150), DispatcherPriority.Background, (_, _) =>
+        {
+            if (_candidate == IntPtr.Zero || ++_probeTicks > 20 || GetForegroundWindow() != _candidate)
+            {
+                _candidate = IntPtr.Zero;
+                _probe!.Stop();
+                return;
+            }
+            if (!FileDialogs.IsFileDialog(_candidate)) return;
+            var dialog = _candidate;
+            _candidate = IntPtr.Zero;
+            _probe!.Stop();
+            Attach(dialog);
+        }, Dispatcher.CurrentDispatcher);
+        _probe.Stop();
+        _probe.Start();
     }
 
     private static void Attach(IntPtr dialog)
     {
         _dialog = dialog;
         if (!_hotkey && _messages is not null)
-            _hotkey = RegisterHotKey(_messages.Handle, HotkeyId, ModControl | ModNoRepeat, VkG);   // ak má Ctrl+G iný program, ostane len tlačidlo
+            _hotkey = RegisterHotKey(_messages.Handle, HotkeyId, ModControl | ModNoRepeat, VkG);
+        if (!_hotkey && _keyboardHook == IntPtr.Zero)
+        {
+            // Ctrl+G má zaregistrované iný program: zachytiť klávesy len kým je dialóg v popredí.
+            _keyboardProc = OnKeyboard;
+            _keyboardHook = SetWindowsHookEx(WhKeyboardLl, _keyboardProc, GetModuleHandle(null), 0);
+        }
         ShowButton();
         _tracker ??= new DispatcherTimer(TimeSpan.FromMilliseconds(200), DispatcherPriority.Background, (_, _) => Track(), Dispatcher.CurrentDispatcher);
         _tracker.Start();
@@ -86,6 +127,8 @@ internal static class DialogSwitcher
         _dialog = IntPtr.Zero;
         if (_hotkey && _messages is not null) UnregisterHotKey(_messages.Handle, HotkeyId);
         _hotkey = false;
+        if (_keyboardHook != IntPtr.Zero) UnhookWindowsHookEx(_keyboardHook);
+        _keyboardHook = IntPtr.Zero;
         _tracker?.Stop();
         if (_button is not null)
         {
@@ -122,11 +165,31 @@ internal static class DialogSwitcher
             if (msg == WmHotkey && wParam == (IntPtr)HotkeyId)
             {
                 handled = true;
-                if (CurrentFolder() is { } folder && _dialog != IntPtr.Zero) _ = SwitchAsync(_dialog, folder);
+                OnCtrlG();
             }
             return IntPtr.Zero;
         });
         return source;
+    }
+
+    /// <summary>Ctrl+G v dialógu: priečinok Findra; ak žiadny nie je (Finder má otvorené Tento počítač a pod.), ukáže ponuku.</summary>
+    private static void OnCtrlG()
+    {
+        if (_dialog == IntPtr.Zero) return;
+        if (CurrentFolder() is { } folder) _ = SwitchAsync(_dialog, folder);
+        else if ((_button?.Content as Border)?.Child is FrameworkElement anchor) _ = ShowMenuAsync(anchor);
+    }
+
+    private static IntPtr OnKeyboard(int code, IntPtr wParam, IntPtr lParam)
+    {
+        if (code >= 0 && (wParam == (IntPtr)0x0100 || wParam == (IntPtr)0x0104) && Marshal.ReadInt32(lParam) == VkG
+            && GetAsyncKeyState(0x11) < 0 && GetAsyncKeyState(0x12) >= 0 && GetAsyncKeyState(0x10) >= 0
+            && _dialog != IntPtr.Zero && GetForegroundWindow() == _dialog)
+        {
+            Dispatcher.CurrentDispatcher.BeginInvoke(OnCtrlG);
+            return (IntPtr)1;   // kláves nejde do dialógu
+        }
+        return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
     }
 
     /// <summary>Priečinok aktívnej karty naposledy aktívneho okna Findra (len ak sa dá napísať do dialógu).</summary>
@@ -294,9 +357,11 @@ internal static class DialogSwitcher
             }
             log.Add($"dialog={(dialog != IntPtr.Zero)}");
             if (dialog == IntPtr.Zero) return;
+            Start();   // skutočná cesta: udalosť popredia → rozpoznanie dialógu → Ctrl+G
             SetForegroundWindow(dialog);
-            await Task.Delay(800);
-            Attach(dialog);
+            await Task.Delay(1500);
+            log.Add("after-foreground: " + Status);
+            if (_dialog != dialog) Attach(dialog);
             await Task.Delay(800);
             log.Add($"edit-before={FileDialogs.GetText(FileDialogs.FindFileNameEdit(dialog))}");
             var menu = await BuildMenuAsync(dialog);
@@ -308,7 +373,10 @@ internal static class DialogSwitcher
             menu.IsOpen = false;
             var folder = CurrentFolder();
             log.Add($"folder={folder}");
-            if (folder is not null) log.Add($"switched={await FileDialogs.NavigateAsync(dialog, folder)}");
+            SetForegroundWindow(dialog);
+            await Task.Delay(300);
+            SendCtrlG();
+            log.Add("ctrl+g sent: " + Status);
             await Task.Delay(2000);
             log.Add($"edit-after={FileDialogs.GetText(FileDialogs.FindFileNameEdit(dialog))}");
             ScreenCapture.SaveAround(dialog, screenshot);
@@ -323,7 +391,24 @@ internal static class DialogSwitcher
         }
     }
 
+    private static void SendCtrlG()
+    {
+        keybd_event(0x11, 0, 0, UIntPtr.Zero);
+        keybd_event((byte)VkG, 0, 0, UIntPtr.Zero);
+        keybd_event((byte)VkG, 0, 2, UIntPtr.Zero);
+        keybd_event(0x11, 0, 2, UIntPtr.Zero);
+    }
+
     // ---------------------------------------------------------------- Win32
+
+    private const int WhKeyboardLl = 13;
+    private delegate IntPtr LowLevelKeyboardProc(int code, IntPtr wParam, IntPtr lParam);
+    [DllImport("user32.dll")] private static extern IntPtr SetWindowsHookEx(int id, LowLevelKeyboardProc proc, IntPtr module, uint thread);
+    [DllImport("user32.dll")] private static extern bool UnhookWindowsHookEx(IntPtr hook);
+    [DllImport("user32.dll")] private static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr wParam, IntPtr lParam);
+    [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
+    [DllImport("user32.dll")] private static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr GetModuleHandle(string? name);
 
     private delegate void WinEventProc(IntPtr hook, uint type, IntPtr hwnd, int idObject, int idChild, uint thread, uint time);
 
