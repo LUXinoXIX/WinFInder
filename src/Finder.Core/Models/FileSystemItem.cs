@@ -23,6 +23,6 @@ public sealed record FileSystemItem(
     Finder.Core.Navigation.DriveGroup? Drive = null,
     Finder.Core.Navigation.NetworkDevice? Device = null)
 {
-    /// <summary>Počítač alebo iné zariadenie v Sieti: ikona zariadenia namiesto priečinka.</summary>
-    public bool IsDevice => Device is not null;
+    /// <summary>Počítač v Sieti alebo disk v Tento počítač: ikona zariadenia / disku namiesto priečinka.</summary>
+    public bool IsDevice => Device is not null || Drive is not null;
 }

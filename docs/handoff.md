@@ -528,3 +528,6 @@ Body 1, 3, 4, 5 z porovnania s Finderom a Prieskumníkom (bod 2 „skryté súbo
 - Malé tlačidlo s ikonou Findra v titulnom pruhu dialógu (vlastné okno vlastnené dialógom, WS_EX_NOACTIVATE, ide s dialógom): ponuka Aktuálne vo Finderi, Otvorené karty (všetky okná), Pripnuté, Často používané. Len cesty, ktoré sa dajú napísať (nie Tento počítač, nie vnútro ZIP), každá raz.
 - Vypínač v Nastaveniach (predvolene zapnuté). Test v CI: `--dialog-test` (screenshot 72 a 72-…-menu, log .dialog.txt; dialóg otvorí PowerShell/WinForms).
 - Obmedzenie: v dialógu „Vybrať priečinok" stlačenie Vybrať priečinok s cestou priečinok rovno vyberie (zavrie dialóg). Neoverené: Office, staré dialógy GetOpenFileName, dialógy spustené ako správca (Finder bez správcu do nich nemôže písať – UIPI).
+
+### 8.33 Ikony diskov v Tento počítač (1. 12. 2026)
+- Disky v Tento počítač už nie sú žlté priečinky: ikona podľa druhu ako vo Finderi (pevný disk, sieťová jednotka, USB / karta / DVD) vo všetkých zobrazeniach a v náhľade (`FileSystemItem.IsDevice` platí aj pre `Drive`, `Formats.DeviceGlyph` berie položku). Stĺpec Druh: Pevný disk / Sieťová jednotka / Vysúvateľné médium. Screenshoty 62, 63, 73, 74.
