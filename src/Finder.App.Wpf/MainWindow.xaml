@@ -430,9 +430,9 @@
                 <local:TagDots DockPanel.Dock="Bottom" HorizontalAlignment="Center"/>
                 <!-- Disk v Tento počítač: pásik obsadenia a „87 GB voľných z 512 GB" (ako vo Finderi) -->
                 <StackPanel x:Name="SpaceInfo" DockPanel.Dock="Bottom" HorizontalAlignment="Center" Margin="0,3,0,0" Visibility="Collapsed">
-                  <Border Width="96" Height="4" CornerRadius="2" HorizontalAlignment="Center" Background="{DynamicResource FinderBorderBrush}">
+                  <Border Width="110" Height="4" CornerRadius="2" HorizontalAlignment="Center" Background="{DynamicResource FinderBorderBrush}">
                     <Border x:Name="SpaceUsed" HorizontalAlignment="Left" CornerRadius="2" Background="{DynamicResource FinderAccentBrush}"
-                            Width="{Binding Space, Converter={x:Static local:Formats.SpaceBarWidth}, ConverterParameter=96}"/>
+                            Width="{Binding Space, Converter={x:Static local:Formats.SpaceBarWidth}, ConverterParameter=110}"/>
                   </Border>
                   <TextBlock Text="{Binding Space, Converter={x:Static local:Formats.SpaceText}}" FontSize="11" Margin="0,2,0,0"
                              TextAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>

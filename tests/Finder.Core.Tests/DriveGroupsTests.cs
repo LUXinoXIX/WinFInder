@@ -41,7 +41,7 @@ public class DriveGroupsTests
     public void Share_name_without_server() => Assert.Equal("Home", DriveGroups.ShareName(@"\\Mac\Home"));
 
     [Fact]
-    public void This_pc_groups_fixed_then_network_then_removable_alphabetically()
+    public void This_pc_groups_fixed_then_removable_then_network_alphabetically()
     {
         Finder.Core.Models.FileSystemItem D(string name, DriveGroup group) => new(name, name, true, 0, DateTimeOffset.Now, Drive: group);
         var sorted = ItemGroups.SortDrives(new[]
@@ -49,7 +49,7 @@ public class DriveGroupsTests
             D("nav_faktury (U:)", DriveGroup.Network), D("USB (E:)", DriveGroup.Removable), D("Windows (C:)", DriveGroup.ThisPc),
             D("Dáta (D:)", DriveGroup.ThisPc), D("nav_objednavky (T:)", DriveGroup.Network),
         });
-        Assert.Equal(new[] { "Dáta (D:)", "Windows (C:)", "nav_faktury (U:)", "nav_objednavky (T:)", "USB (E:)" }, sorted.Select(d => d.Name));
+        Assert.Equal(new[] { "Dáta (D:)", "Windows (C:)", "USB (E:)", "nav_faktury (U:)", "nav_objednavky (T:)" }, sorted.Select(d => d.Name));
         Assert.True(ItemGroups.AreDrives(sorted));
         Assert.Equal(ItemGroups.DriveGroupOf(sorted[0]).Title, ItemGroups.DriveGroupOf(sorted[1]).Title);
     }
