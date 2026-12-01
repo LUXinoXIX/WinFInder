@@ -11,7 +11,7 @@
   <SolidColorBrush x:Key="FinderBorderBrush" Color="#1AFFFFFF"/>
   <SolidColorBrush x:Key="FinderHoverBrush" Color="#0FFFFFFF"/>
   <SolidColorBrush x:Key="FinderCloudBlueBrush" Color="#60CDFF"/>
-  <SolidColorBrush x:Key="FinderCloudGreenBrush" Color="#6CCB5F"/>
+  <SolidColorBrush x:Key="FinderCloudGreenBrush" Color="#60CDFF"/>  <!-- fajka „dostupné v zariadení": modrá (želanie používateľa), názov kľúča ostal -->
   <SolidColorBrush x:Key="FinderFieldBrush" Color="#2D2D2D"/>
   <SolidColorBrush x:Key="FinderFolderBrush" Color="#F7C948"/>
   <SolidColorBrush x:Key="FinderTitleBarBrush" Color="#181818"/>
