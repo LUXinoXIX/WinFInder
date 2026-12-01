@@ -844,14 +844,17 @@ public partial class MainWindow : Window
 
         _sectionHeaders.Clear();
         // Sekcie sa dajú presúvať ťahaním nadpisu (ako vo Finderi); poradie sa pamätá.
+        var drives = SidebarDrives();
         var builders = new Dictionary<string, Action>
         {
             [SectionFavorites] = AddFavoritesSection,
             [SectionCloud] = AddCloudSection,
-            [SectionPlaces] = () => AddPlacesSection(home),
+            [SectionPlaces] = () => AddPlacesSection(home, drives),
+            [SectionRemovable] = () => AddRemovableSection(drives),
+            [SectionNetwork] = () => AddNetworkSection(drives),
             [SectionTags] = AddTagsSection,
         };
-        foreach (var id in Finder.Core.Sidebar.SidebarLists.Apply(builders.Keys, App.Settings.SidebarOrder.GetValueOrDefault(GroupSections)))
+        foreach (var id in Finder.Core.Sidebar.SidebarLists.WithDefaults(DefaultSectionOrder, App.Settings.SidebarOrder.GetValueOrDefault(GroupSections)))
             builders[id]();
 
         UpdateSidebarSelection();
@@ -883,11 +886,11 @@ public partial class MainWindow : Window
         }
     }
 
-    private void AddPlacesSection(string home)
+    private void AddPlacesSection(string home, List<SidebarDrive> drives)
     {
         AddHeader(T("Miesta"), SectionPlaces);
         AddEntry("", Environment.UserName.ToUpper(Sk), home);
-        AddDriveGroups();
+        AddPcDrives(drives);
         // Kôš naspodku Miest (nad Štítkami), otvára sa vo Finderi.
         AddEntry(RecycleBinGlyph, T("Kôš"), VirtualPlaces.RecycleBin);
     }

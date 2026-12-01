@@ -42,4 +42,22 @@ public class SidebarListsTests
     [InlineData(@"D:\x\", @"D:\x")]
     [InlineData(@"\\Mac\Home\", @"\\Mac\Home")]
     public void Normalize_paths(string input, string expected) => Assert.Equal(expected, SidebarLists.Normalize(input));
+
+    [Fact]
+    public void WithDefaults_inserts_new_sections_after_their_default_neighbour()
+    {
+        var defaults = new[] { "favorites", "cloud", "places", "removable", "network", "tags" };
+        // Uložené pred pridaním sekcií Vysúvateľné médiá a Sieť (Štítky ťahané hore).
+        var result = SidebarLists.WithDefaults(defaults, new[] { "tags", "favorites", "cloud", "places" });
+        Assert.Equal(new[] { "tags", "favorites", "cloud", "places", "removable", "network" }, result);
+    }
+
+    [Fact]
+    public void WithDefaults_keeps_saved_order_drops_unknown_and_handles_empty()
+    {
+        var defaults = new[] { "a", "b", "c" };
+        Assert.Equal(new[] { "c", "a", "b" }, SidebarLists.WithDefaults(defaults, new[] { "c", "x", "a", "b" }));
+        Assert.Equal(defaults, SidebarLists.WithDefaults(defaults, null));
+        Assert.Equal(new[] { "a", "c", "b" }, SidebarLists.WithDefaults(defaults, new[] { "c", "b" }));
+    }
 }

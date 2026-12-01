@@ -555,3 +555,4 @@ Body 1, 3, 4, 5 z porovnania s Finderom a Prieskumníkom (bod 2 „skryté súbo
 ### 8.37 Presúvanie sekcií ľavého panela (1. 12. 2026)
 - Sekcie Obľúbené, Cloud, Miesta a Štítky sa presúvajú ťahaním nadpisu (modrá čiarka ukáže miesto). Poradie je v `SidebarOrder["sections"]`, platí pre všetky okná. Pravý klik na nadpis: „Obnoviť pôvodné poradie sekcií". Vysúvateľné médiá a Sieť sú podskupiny Miest, nie samostatné sekcie.
 - Screenshot `78-sidebar-section-order` (`--section-order`). Samotné ťahanie myšou sa v CI nesníma.
+- Vysúvateľné médiá a Sieť sú samostatné sekcie (`removable`, `network`), presúvajú sa ako ostatné. V sekcii Sieť je prvá položka „Počítače v sieti" (sieťové okolie). Staré uložené poradie: nové sekcie sa vložia za svojho predvoleného suseda (`SidebarLists.WithDefaults`, testy).

@@ -20,7 +20,10 @@ public partial class MainWindow
     private const string GroupFavorites = "fav", GroupPc = "pc", GroupNetwork = "net", GroupRemovable = "rem", GroupTags = "tags";
     private const string SidebarDragFormat = "FinderSidebarItem";
     private const string GroupSections = "sections";
-    private const string SectionFavorites = "favorites", SectionCloud = "cloud", SectionPlaces = "places", SectionTags = "tags";
+    private const string SectionFavorites = "favorites", SectionCloud = "cloud", SectionPlaces = "places",
+        SectionRemovable = "removable", SectionNetwork = "network", SectionTags = "tags";
+    private static readonly string[] DefaultSectionOrder =
+        { SectionFavorites, SectionCloud, SectionPlaces, SectionRemovable, SectionNetwork, SectionTags };
 
     /// <summary>Nadpis sekcie → (id, obsah sekcie). Sekcie sa presúvajú ťahaním nadpisu.</summary>
     private readonly Dictionary<Button, (string Id, Panel Section)> _sectionHeaders = new();
@@ -161,8 +164,8 @@ public partial class MainWindow
         var index = order.IndexOf(targetId) + (after ? 1 : 0);
         var moved = SidebarLists.Move(order, id, index);
         // Skryté sekcie (napr. Cloud bez služieb) sa nestratia, idú na koniec.
-        var saved = App.Settings.SidebarOrder.GetValueOrDefault(GroupSections) ?? new List<string> { SectionFavorites, SectionCloud, SectionPlaces, SectionTags };
-        App.Settings.SidebarOrder[GroupSections] = SidebarLists.Apply(saved.Union(moved), moved);
+        var saved = SidebarLists.WithDefaults(DefaultSectionOrder, App.Settings.SidebarOrder.GetValueOrDefault(GroupSections));
+        App.Settings.SidebarOrder[GroupSections] = SidebarLists.Apply(saved, moved);
         App.Settings.Save();
         RebuildSidebarEverywhere();
     }
