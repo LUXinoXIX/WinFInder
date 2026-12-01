@@ -34,6 +34,7 @@ public partial class MainWindow
         PreviewFolderIcon.Visibility = item.IsDirectory && !item.IsDevice ? Visibility.Visible : Visibility.Collapsed;
         PreviewDeviceIcon.Visibility = item.IsDevice ? Visibility.Visible : Visibility.Collapsed;
         if (item.IsDevice) PreviewDeviceIcon.Item = item;
+        else if (item.IsDirectory) PreviewFolderIcon.Item = item;
         PreviewFileIcon.Visibility = Visibility.Collapsed;
 
         PreviewName.Text = item.Name;

@@ -85,6 +85,7 @@ public partial class MainWindow : Window
         InitTabs();
         InitSearch();
         InitRename();
+        PreviewMouseWheel += WheelScroll.OnPreviewMouseWheel;   // o chlp pomalšie rolovanie v zoznamoch
 
         SourceInitialized += (_, _) =>
         {

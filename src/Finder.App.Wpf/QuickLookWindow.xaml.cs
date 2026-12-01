@@ -306,6 +306,7 @@ public partial class QuickLookWindow : Window
     {
         if (keepImage) return;
         FolderIcon.Visibility = folder ? Visibility.Visible : Visibility.Collapsed;
+        FolderIcon.Item = item;
         InfoName.Text = item.Name;
         InfoDetails.Text = details;
         InfoPanel.Visibility = Visibility.Visible;

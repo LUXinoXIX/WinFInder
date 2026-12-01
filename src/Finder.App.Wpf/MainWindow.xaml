@@ -27,8 +27,7 @@
         <Grid DockPanel.Dock="Left" Width="18" Height="18" Margin="0,0,9,0" VerticalAlignment="Center">
           <!-- Súbor: systémová ikona; priečinok: žltý priečinok z dizajnu -->
           <local:FileIcon x:Name="Icon" Width="16" Height="16"/>
-          <Path x:Name="FolderIcon" Width="18" Height="16" Stretch="Uniform" Visibility="Collapsed"
-                Data="{StaticResource FolderGeometry}" Fill="{DynamicResource FinderFolderBrush}"/>
+          <local:FolderShape x:Name="FolderIcon" Width="18" Height="16" Visibility="Collapsed"/>
           <local:DeviceIcon x:Name="DeviceIcon" Width="18" Height="16" Visibility="Collapsed"/>
         </Grid>
         <local:TagDots DockPanel.Dock="Right" Margin="6,0,0,0"/>
@@ -82,8 +81,7 @@
                     <StackPanel Orientation="Horizontal">
                       <Grid Width="18" Height="18" Margin="0,0,8,0">
                         <local:FileIcon x:Name="Icon" Width="16" Height="16"/>
-                        <Path x:Name="FolderIcon" Width="18" Height="16" Stretch="Uniform" Visibility="Collapsed"
-                              Data="{StaticResource FolderGeometry}" Fill="{DynamicResource FinderFolderBrush}"/>
+                        <local:FolderShape x:Name="FolderIcon" Width="18" Height="16" Visibility="Collapsed"/>
                         <local:DeviceIcon x:Name="DeviceIcon" Width="18" Height="16" Visibility="Collapsed"/>
                       </Grid>
                       <Grid>
@@ -318,7 +316,7 @@
                 <Border Width="{Binding Width}" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource FinderBorderBrush}">
                   <Grid>
                   <!-- Výber NIE je viazaný (žiadne TwoWay): riadi ho MainWindow podľa ColumnNavigatora -->
-                  <ListBox Tag="{Binding}" ItemsSource="{Binding Items}" SelectionMode="Extended"
+                  <ListBox Tag="{Binding}" ItemsSource="{Binding Items}" SelectionMode="Extended" VirtualizingPanel.ScrollUnit="Pixel"
                            BorderThickness="0" Background="Transparent" Padding="0,6"
                            Foreground="{DynamicResource FinderTextBrush}"
                            ItemContainerStyle="{StaticResource ColumnItemStyle}"
@@ -363,7 +361,7 @@
         <!-- ============ Zoznam ============ -->
         <ListView x:Name="DetailsList" GridViewColumnHeader.Click="OnListHeaderClick" Visibility="Collapsed" ItemContainerStyle="{StaticResource RowStyle}" BorderThickness="0" Background="Transparent"
                   Foreground="{DynamicResource FinderTextBrush}" SelectionMode="Extended"
-                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
                   SelectionChanged="OnAltViewSelectionChanged" MouseDoubleClick="OnAltViewDoubleClick"
                   PreviewKeyDown="OnAltViewKeyDown" ContextMenuOpening="OnAltViewContextMenuOpening"
                   PreviewMouseLeftButtonDown="OnListPreviewMouseDown" PreviewMouseDown="OnListMiddleClick">
@@ -439,8 +437,7 @@
                 </Grid>
                 <Grid Width="{DynamicResource IconSize}" Height="{DynamicResource IconSize}" HorizontalAlignment="Center">
                   <local:FileIcon x:Name="Icon" Width="{DynamicResource IconSize}" Height="{DynamicResource IconSize}" Thumbnail="True"/>
-                  <Path x:Name="FolderIcon" Width="{DynamicResource IconFolderWidth}" Height="{DynamicResource IconFolderHeight}" Stretch="Uniform" Visibility="Collapsed"
-                        Data="{StaticResource FolderGeometry}" Fill="{DynamicResource FinderFolderBrush}"/>
+                  <local:FolderShape x:Name="FolderIcon" Width="{DynamicResource IconFolderWidth}" Height="{DynamicResource IconFolderHeight}" Visibility="Collapsed"/>
                   <local:DeviceIcon x:Name="DeviceIcon" Width="{DynamicResource IconFolderWidth}" Height="{DynamicResource IconFolderHeight}" Visibility="Collapsed"/>
                 </Grid>
               </DockPanel>
@@ -476,8 +473,7 @@
                    RenderOptions.BitmapScalingMode="HighQuality"/>
             <TextBlock x:Name="GalleryText" Margin="24" FontFamily="Cascadia Mono, Consolas" TextWrapping="Wrap"
                        TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
-            <Path x:Name="GalleryFolder" Width="120" Height="104" Stretch="Uniform" Visibility="Collapsed"
-                  Data="{StaticResource FolderGeometry}" Fill="{DynamicResource FinderFolderBrush}"/>
+            <local:FolderShape x:Name="GalleryFolder" Width="120" Height="104" Visibility="Collapsed"/>
           </Grid>
           <ListBox x:Name="GalleryStrip" Grid.Row="1" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource FinderBorderBrush}"
                    Background="Transparent" Foreground="{DynamicResource FinderTextBrush}" Padding="8,6"
@@ -499,8 +495,7 @@
                              TextTrimming="CharacterEllipsis" FontSize="11" Margin="0,4,0,0"/>
                   <Grid Width="56" Height="56" HorizontalAlignment="Center">
                     <local:FileIcon x:Name="Icon" Width="56" Height="56" Thumbnail="True"/>
-                    <Path x:Name="FolderIcon" Width="52" Height="46" Stretch="Uniform" Visibility="Collapsed"
-                          Data="{StaticResource FolderGeometry}" Fill="{DynamicResource FinderFolderBrush}"/>
+                    <local:FolderShape x:Name="FolderIcon" Width="52" Height="46" Visibility="Collapsed"/>
                     <local:DeviceIcon x:Name="DeviceIcon" Width="52" Height="46" Visibility="Collapsed"/>
                   </Grid>
                 </DockPanel>
@@ -584,8 +579,7 @@
             <Border Height="200" CornerRadius="8" Background="{DynamicResource FinderPreviewBackgroundBrush}"
                     BorderThickness="1" BorderBrush="{DynamicResource FinderBorderBrush}" ClipToBounds="True">
               <Grid>
-                <Path x:Name="PreviewFolderIcon" Width="96" Height="84" Stretch="Uniform" Visibility="Collapsed"
-                      Data="{StaticResource FolderGeometry}" Fill="{DynamicResource FinderFolderBrush}"/>
+                <local:FolderShape x:Name="PreviewFolderIcon" Width="96" Height="84" Visibility="Collapsed"/>
                 <local:DeviceIcon x:Name="PreviewDeviceIcon" Width="112" Height="112" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
                 <Path x:Name="PreviewFileIcon" Width="64" Height="80" Stretch="Uniform" Visibility="Collapsed"
                       Data="{StaticResource FileGeometry}" Fill="{DynamicResource FinderContentBrush}"

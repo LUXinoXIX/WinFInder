@@ -30,18 +30,22 @@
     </Style>
     <Style TargetType="ScrollBar">
       <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="Width" Value="8"/>
-      <Setter Property="MinWidth" Value="8"/>
+      <Setter Property="Width" Value="14"/>
+      <Setter Property="MinWidth" Value="14"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ScrollBar">
             <Grid Background="Transparent">
-              <Track x:Name="PART_Track" IsDirectionReversed="True" Margin="2,2,2,2">
+              <Track x:Name="PART_Track" IsDirectionReversed="True" Margin="5,2,4,2">
                 <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource FinderScrollPageButton}" Command="ScrollBar.PageUpCommand"/></Track.DecreaseRepeatButton>
                 <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource FinderScrollPageButton}" Command="ScrollBar.PageDownCommand"/></Track.IncreaseRepeatButton>
                 <Track.Thumb><Thumb Style="{StaticResource FinderScrollThumb}" MinHeight="24"/></Track.Thumb>
               </Track>
             </Grid>
+            <ControlTemplate.Triggers>
+              <!-- pri prejdení myšou sa posuvník rozšíri (ako vo Windows 11), aby sa dal chytiť -->
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="PART_Track" Property="Margin" Value="2,2,2,2"/></Trigger>
+            </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
@@ -49,18 +53,22 @@
         <Trigger Property="Orientation" Value="Horizontal">
           <Setter Property="Width" Value="Auto"/>
           <Setter Property="MinWidth" Value="0"/>
-          <Setter Property="Height" Value="8"/>
-          <Setter Property="MinHeight" Value="8"/>
+          <Setter Property="Height" Value="14"/>
+          <Setter Property="MinHeight" Value="14"/>
           <Setter Property="Template">
             <Setter.Value>
               <ControlTemplate TargetType="ScrollBar">
                 <Grid Background="Transparent">
-                  <Track x:Name="PART_Track" IsDirectionReversed="False" Margin="2,2,2,2">
+                  <Track x:Name="PART_Track" IsDirectionReversed="False" Margin="2,5,2,4">
                     <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource FinderScrollPageButton}" Command="ScrollBar.PageLeftCommand"/></Track.DecreaseRepeatButton>
                     <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource FinderScrollPageButton}" Command="ScrollBar.PageRightCommand"/></Track.IncreaseRepeatButton>
                     <Track.Thumb><Thumb Style="{StaticResource FinderScrollThumb}" MinWidth="24"/></Track.Thumb>
                   </Track>
                 </Grid>
+                <ControlTemplate.Triggers>
+                  <!-- pri prejdení myšou sa posuvník rozšíri (ako vo Windows 11), aby sa dal chytiť -->
+                  <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="PART_Track" Property="Margin" Value="2,2,2,2"/></Trigger>
+                </ControlTemplate.Triggers>
               </ControlTemplate>
             </Setter.Value>
           </Setter>
