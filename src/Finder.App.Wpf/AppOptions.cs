@@ -58,6 +58,9 @@ public sealed class AppOptions
     public string? TabStripe { get; init; }
     public bool SortByDate { get; init; }
     public bool DemoDrives { get; init; }
+
+    /// <summary>--sidebar-end: ľavý panel posunutý na koniec (screenshot Koša naspodku).</summary>
+    public bool SidebarEnd { get; init; }
     public bool About { get; init; }
     public bool QuickLook { get; init; }
 
@@ -113,6 +116,7 @@ public sealed class AppOptions
             QuickLook = args.Any(a => a.Equals("--quicklook", StringComparison.OrdinalIgnoreCase)),
             Settings = args.Any(a => a.Equals("--settings", StringComparison.OrdinalIgnoreCase)),
             DemoDrives = args.Any(a => a.Equals("--demo-drives", StringComparison.OrdinalIgnoreCase)),
+            SidebarEnd = args.Any(a => a.Equals("--sidebar-end", StringComparison.OrdinalIgnoreCase)),
             Tabs = int.TryParse(Get("--tabs"), out var tabs) ? Math.Clamp(tabs, 1, 9) : 1,
             Tags = args.Select((a, i) => (a, i))
                 .Where(p => p.a.Equals("--tag", StringComparison.OrdinalIgnoreCase) && p.i + 1 < args.Length && args[p.i + 1].Contains('='))

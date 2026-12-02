@@ -164,12 +164,15 @@ public partial class MainWindow
 
     }
 
-    /// <summary>Samostatná sekcia Sieť: vždy (počítače v sieti), pod ňou namapované jednotky a zdieľané priečinky.</summary>
+    /// <summary>
+    /// Samostatná sekcia Sieť: najprv sieťové umiestnenia a zdieľané priečinky bez písmena, potom namapované jednotky
+    /// s písmenom (ťahaním sa dá zmeniť), Počítače v sieti vždy naspodku.
+    /// </summary>
     private void AddNetworkSection(List<SidebarDrive> drives)
     {
         AddHeader(T("Sieť"), SectionNetwork);
-        AddPlaceMenu(AddEntry(GlyphNetwork, T("Počítače v sieti"), VirtualPlaces.Network, toolTip: T("Počítače a zdieľané priečinky v sieti")));
-        foreach (var d in Ordered(drives, DriveGroup.Network, GroupNetwork))
+        var network = drives.Where(d => d.Group == DriveGroup.Network).OrderBy(d => d.Location || DriveLetterRoot(d) is null ? 0 : 1).ToList();
+        foreach (var d in Ordered(network, DriveGroup.Network, GroupNetwork))
         {
             // Namapovaná jednotka (T:) sa dá odpojiť; zdieľaný priečinok bez písmena (\\Mac\Home) nie.
             var letter = DriveLetterRoot(d);
@@ -179,6 +182,7 @@ public partial class MainWindow
             // Dlhé názvy zdieľaných priečinkov: ⏏ len pod myšou, inak by sa názov skracoval.
             if (button is not null && letter is not null) ShowTrailingOnHover(button);
         }
+        AddPlaceMenu(AddEntry(GlyphNetwork, T("Počítače v sieti"), VirtualPlaces.Network, toolTip: T("Počítače a zdieľané priečinky v sieti")));
     }
 
     /// <summary>Jednotky skupiny v poradí, ktoré si používateľ nastavil ťahaním.</summary>
