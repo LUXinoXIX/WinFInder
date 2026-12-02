@@ -87,7 +87,7 @@ public sealed class FolderShape : FrameworkElement
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException or ArgumentException)
         {
-            return false;
+            return true;   // nedá sa zistiť (priečinok v ZIP, bez prístupu): kresliť ako plný, prázdny by klamal
         }
     }
 
