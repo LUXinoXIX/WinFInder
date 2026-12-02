@@ -559,3 +559,4 @@ Body 1, 3, 4, 5 z porovnania s Finderom a Prieskumníkom (bod 2 „skryté súbo
 
 ### 8.38 Spúšťanie stiahnutých .exe (2. 12. 2026)
 - Hlásené: stiahnuté .exe v Stiahnutých sa z Findra nespustí (ako predtým ZIP s inštalátorom). Príčina nepotvrdená (príznak a error.log od používateľa chýbajú). `OpenFile`: ak ShellExecuteEx zlyhá, alebo vráti „zrušené" (1223) skôr ako za 1,5 s (výzva SmartScreen sa vôbec neukázala), súbor sa otvorí cez `explorer.exe <cesta>` – rovnako ako dvojklik v Prieskumníkovi. Každé zlyhanie sa zapíše do error.log s kódom a časom.
+- Kontrola kódu (2. 12.): pri presune sekcie ostanú práve skryté sekcie (Vysúvateľné médiá bez USB) za svojím susedom, nie na konci (`WithDefaults(saved, moved)`, test). `FolderShape`: priečinok, ktorý sa nedá prečítať (v ZIP, bez prístupu), sa kreslí ako plný.

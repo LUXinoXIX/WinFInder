@@ -163,9 +163,10 @@ public partial class MainWindow
         var order = _sectionHeaders.Values.Select(v => v.Id).ToList();   // poradie, ako je zobrazené
         var index = order.IndexOf(targetId) + (after ? 1 : 0);
         var moved = SidebarLists.Move(order, id, index);
-        // Skryté sekcie (napr. Cloud bez služieb) sa nestratia, idú na koniec.
+        // Práve skryté sekcie (Vysúvateľné médiá bez USB, Cloud bez služieb) ostanú za svojím doterajším susedom,
+        // nie na konci – inak by sa USB po pripojení ukázalo pod Štítkami.
         var saved = SidebarLists.WithDefaults(DefaultSectionOrder, App.Settings.SidebarOrder.GetValueOrDefault(GroupSections));
-        App.Settings.SidebarOrder[GroupSections] = SidebarLists.Apply(saved, moved);
+        App.Settings.SidebarOrder[GroupSections] = SidebarLists.WithDefaults(saved, moved);
         App.Settings.Save();
         RebuildSidebarEverywhere();
     }

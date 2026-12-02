@@ -60,4 +60,14 @@ public class SidebarListsTests
         Assert.Equal(defaults, SidebarLists.WithDefaults(defaults, null));
         Assert.Equal(new[] { "a", "c", "b" }, SidebarLists.WithDefaults(defaults, new[] { "c", "b" }));
     }
+
+    [Fact]
+    public void WithDefaults_keeps_hidden_section_next_to_its_previous_neighbour_after_a_move()
+    {
+        // Uložené poradie, Vysúvateľné médiá sú práve skryté (nie je pripojené USB); Štítky sa ťahajú na začiatok.
+        var saved = new[] { "favorites", "cloud", "places", "removable", "network", "tags" };
+        var visibleAfterMove = new[] { "tags", "favorites", "cloud", "places", "network" };
+        Assert.Equal(new[] { "tags", "favorites", "cloud", "places", "removable", "network" },
+            SidebarLists.WithDefaults(saved, visibleAfterMove));
+    }
 }

@@ -915,7 +915,7 @@ public partial class MainWindow : Window
         AddHeader(T("Miesta"), SectionPlaces);
         AddEntry("", Environment.UserName.ToUpper(Sk), home);
         AddPcDrives(drives);
-        // Kôš naspodku Miest (nad Štítkami), otvára sa vo Finderi.
+        // Kôš naspodku Miest, otvára sa vo Finderi.
         AddEntry(RecycleBinGlyph, T("Kôš"), VirtualPlaces.RecycleBin);
     }
 
