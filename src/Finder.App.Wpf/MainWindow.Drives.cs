@@ -13,9 +13,10 @@ public partial class MainWindow
 {
     private const int WmDeviceChange = 0x0219;
     private const string GlyphThisPc = "\uE977", GlyphDisk = "\uEDA2", GlyphNetwork = "\uE968",
-        GlyphNetworkDrive = "\uE8CE", GlyphRemovable = "\uE88E";
+        GlyphNetworkDrive = "\uE8CE", GlyphRemovable = "\uE88E", GlyphNetworkLocation = "\uE8B7";
 
-    private sealed record SidebarDrive(DriveGroup Group, string Glyph, string Title, string Path, string? ToolTip);
+    /// <param name="Location">Sieťové umiestnenie z Prieskumníka: existencia sa neoveruje (nedostupný server by zdržal panel).</param>
+    private sealed record SidebarDrive(DriveGroup Group, string Glyph, string Title, string Path, string? ToolTip, bool Location = false);
 
     private static readonly Dictionary<string, string> DisplayNames = new(StringComparer.OrdinalIgnoreCase);
 
@@ -85,6 +86,14 @@ public partial class MainWindow
         {
             if (mappedShares.Contains(share)) continue;
             result.Add(new SidebarDrive(DriveGroup.Network, GlyphNetworkDrive, DriveGroups.ShareName(share), share, share));
+            mappedShares.Add(share);
+        }
+
+        // Sieťové umiestnenia z Prieskumníka („Pridať sieťové umiestnenie"): cesta UNC bez písmena jednotky.
+        foreach (var location in NetworkLocations.Read())
+        {
+            if (!mappedShares.Add(location.Path)) continue;   // už je ako namapovaná jednotka
+            result.Add(new SidebarDrive(DriveGroup.Network, GlyphNetworkLocation, Ltr(location.Name), location.Path, location.Path, Location: true));
         }
         return result;
     }
@@ -100,6 +109,8 @@ public partial class MainWindow
         new(DriveGroup.Removable, GlyphRemovable, Ltr("USB disk (E:)"), Path.Combine(target, "Účtovníctvo"), @"E:\"),
         new(DriveGroup.Removable, GlyphRemovable, Ltr("Jednotka DVD RW (F:)"), Path.Combine(target, "Projekty"), @"F:\"),
         new(DriveGroup.Removable, GlyphRemovable, Ltr("SD karta (G:)"), Path.Combine(target, "Projekty", "Finder pre Windows"), @"G:\"),
+        // Sieťové umiestnenie (Prieskumník → Pridať sieťové umiestnenie), bez písmena jednotky; nie je v Tento počítač.
+        new(DriveGroup.Network, GlyphNetworkLocation, "Zdieľané projekty", Path.Combine(target, "Projekty"), @"\\enas.eis.local\projekty", Location: true),
     };
 
     /// <summary>Disky pre ľavý panel (ukážkové v --demo-drives). Volá sa raz pri každom prestavaní panela.</summary>
@@ -118,7 +129,7 @@ public partial class MainWindow
                 Space: i < space.Length ? new DriveSpace(space[i].Total * Gb, space[i].Free * Gb) : null)).ToList();
             foreach (var d in drives.Where(d => d.Group == DriveGroup.Network && d.ToolTip is not null))
                 VirtualFolderProvider.NetworkPaths[d.Path] = d.ToolTip!;
-            VirtualFolderProvider.ThisPcOverride = () => demo.Where(i => !i.Name.StartsWith("Home")).ToList();
+            VirtualFolderProvider.ThisPcOverride = () => demo.Where((i, n) => !i.Name.StartsWith("Home") && !drives[n].Location).ToList();
             // Sieť: ukážkové počítače a zariadenia (PC, Mac, NAS, TV…), ukazujú na podpriečinky.
             var target = demoTarget;
             VirtualFolderProvider.NetworkOverride = () => new[] { "DESKTOP-UCTOVNICTVO", "enas.eis.local", "Mac", "MacBook-Pro-Martin", "Samsung-TV", "SRV-FILE01" }
@@ -162,7 +173,7 @@ public partial class MainWindow
         {
             // Namapovaná jednotka (T:) sa dá odpojiť; zdieľaný priečinok bez písmena (\\Mac\Home) nie.
             var letter = DriveLetterRoot(d);
-            var button = AddEntry(d.Glyph, d.Title, d.Path, toolTip: d.ToolTip, group: GroupNetwork,
+            var button = AddEntry(d.Glyph, d.Title, d.Path, toolTip: d.ToolTip, group: GroupNetwork, mustExist: !d.Location,
                 trailing: letter is null ? null : EjectButton(T("Odpojiť sieťovú jednotku"), () => _ = DisconnectDriveAsync(letter)));
             if (button is not null) AddDriveMenu(button, d.Path, letter, network: true);
             // Dlhé názvy zdieľaných priečinkov: ⏏ len pod myšou, inak by sa názov skracoval.

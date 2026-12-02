@@ -850,7 +850,8 @@ public partial class MainWindow : Window
     {
         try
         {
-            return string.Join("|", DriveInfo.GetDrives().Where(d => d.IsReady).Select(d => d.Name + d.VolumeLabel + d.DriveType));
+            return string.Join("|", DriveInfo.GetDrives().Where(d => d.IsReady).Select(d => d.Name + d.VolumeLabel + d.DriveType))
+                + "#" + NetworkLocations.Signature();   // pridané / odstránené sieťové umiestnenie
         }
         catch (IOException)
         {
@@ -965,9 +966,9 @@ public partial class MainWindow : Window
         SidebarPanel.Children.OfType<StackPanel>().SelectMany(p => p.Children.OfType<Button>());
 
     private Button? AddEntry(string glyph, string title, string? path, bool indent = false, Action? onClick = null, string? toolTip = null,
-        string? group = null, FrameworkElement? trailing = null)
+        string? group = null, FrameworkElement? trailing = null, bool mustExist = true)
     {
-        if (path is not null && !VirtualPlaces.IsVirtual(path) && !Directory.Exists(path)) return null;
+        if (mustExist && path is not null && !VirtualPlaces.IsVirtual(path) && !Directory.Exists(path)) return null;
 
         var icon = new TextBlock
         {
