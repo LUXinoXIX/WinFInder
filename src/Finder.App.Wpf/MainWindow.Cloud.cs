@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using Finder.Core.Integration;
@@ -31,7 +31,7 @@ public partial class MainWindow
             CloudServices.Override = () => new List<CloudLocation>
             {
                 new(CloudService.OneDrive, "OneDrive", Path.Combine(root, "Fotky")),
-                new(CloudService.OneDriveBusiness, "OneDrive – EIS s.r.o.", Path.Combine(root, "Projekty")),
+                new(CloudService.OneDriveBusiness, "OneDrive – Firma s.r.o.", Path.Combine(root, "Projekty")),
                 new(CloudService.Dropbox, "Dropbox", Path.Combine(root, "Hudba")),
                 new(CloudService.GoogleDrive, "Google Drive", Path.Combine(root, "Školenia")),
                 new(CloudService.ICloud, "iCloud Drive", Path.Combine(root, "Účtovníctvo")),

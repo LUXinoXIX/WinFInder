@@ -1,4 +1,4 @@
-namespace FinderApp;
+﻿namespace FinderApp;
 
 /// <summary>
 /// Parametre príkazového riadka (hlavne pre CI a automatické screenshoty):
@@ -14,6 +14,7 @@ namespace FinderApp;
 ///   --settings (otvorí Nastavenia, pre screenshot)
 ///   &lt;priečinok&gt; | /select,&lt;súbor&gt; (ako explorer.exe; spustenie namiesto Prieskumníka)
 ///   --quicklook (otvorí Quick Look na vybranej položke; screenshot je potom okno Quick Look z obrazovky)
+///   --user-name &lt;meno&gt; (meno používateľa v ľavom paneli namiesto skutočného, pre anonymné screenshoty)
 ///   --demo-drives (ukážkové sieťové a vysúvateľné jednotky v paneli, len pre screenshoty)
 ///   --screenshot &lt;súbor.png&gt; (uloží okno do PNG a skončí)
 /// </summary>
@@ -59,6 +60,12 @@ public sealed class AppOptions
     public bool SortByDate { get; init; }
     public bool DemoDrives { get; init; }
 
+    /// <summary>--user-name meno: zobrazené meno používateľa (ľavý panel, ponuka miest) namiesto Environment.UserName.</summary>
+    public string? UserName { get; init; }
+
+    /// <summary>Meno používateľa na zobrazenie (--user-name alebo skutočné).</summary>
+    public string DisplayUserName => string.IsNullOrWhiteSpace(UserName) ? Environment.UserName : UserName;
+
     /// <summary>--sidebar-end: ľavý panel posunutý na koniec (screenshot Koša naspodku).</summary>
     public bool SidebarEnd { get; init; }
     public bool About { get; init; }
@@ -97,6 +104,7 @@ public sealed class AppOptions
             SectionOrder = Get("--section-order"),
             ToolTipText = Get("--tooltip"),
             DemoRoot = Get("--demo-root"),
+            UserName = Get("--user-name"),
             Session = Get("--session"),
             DialogTest = args.Any(a => a.Equals("--dialog-test", StringComparison.OrdinalIgnoreCase)),
             IconSize = double.TryParse(Get("--icon-size"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var iconSize) ? iconSize : null,
