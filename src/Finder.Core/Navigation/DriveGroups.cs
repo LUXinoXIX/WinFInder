@@ -9,6 +9,8 @@ public enum DriveGroup
     Network,
     /// <summary>„Vysúvateľné médiá": USB, CD/DVD, pamäťové karty, externé SSD.</summary>
     Removable,
+    /// <summary>„Sieťové umiestnenia" z Prieskumníka: cesta UNC bez písmena jednotky (len v Tento počítač).</summary>
+    NetworkLocation,
 }
 
 /// <summary>Druh jednotky nezávislý od Windows (zodpovedá System.IO.DriveType).</summary>

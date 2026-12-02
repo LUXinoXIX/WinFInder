@@ -109,7 +109,7 @@ public partial class MainWindow
         new(DriveGroup.Removable, GlyphRemovable, Ltr("USB disk (E:)"), Path.Combine(target, "Účtovníctvo"), @"E:\"),
         new(DriveGroup.Removable, GlyphRemovable, Ltr("Jednotka DVD RW (F:)"), Path.Combine(target, "Projekty"), @"F:\"),
         new(DriveGroup.Removable, GlyphRemovable, Ltr("SD karta (G:)"), Path.Combine(target, "Projekty", "Finder pre Windows"), @"G:\"),
-        // Sieťové umiestnenie (Prieskumník → Pridať sieťové umiestnenie), bez písmena jednotky; nie je v Tento počítač.
+        // Sieťové umiestnenie (Prieskumník → Pridať sieťové umiestnenie), bez písmena jednotky.
         new(DriveGroup.Network, GlyphNetworkLocation, "Zdieľané projekty", Path.Combine(target, "Projekty"), @"\\enas.eis.local\projekty", Location: true),
     };
 
@@ -125,11 +125,11 @@ public partial class MainWindow
             // Ukážkové obsadenie (GB): C:, D:, T:, U:, Home, E:, F:, G:; T: má málo miesta (červený pásik).
             (long Total, long Free)[] space = [(512, 87), (2000, 1240), (4000, 310), (4000, 2150), (1000, 600), (64, 51), (5, 0), (128, 30)];
             const long Gb = 1L << 30;
-            var demo = drives.Select((d, i) => new FileSystemItem(d.Title, d.Path, true, 0, DateTimeOffset.Now, Drive: d.Group,
+            var demo = drives.Select((d, i) => new FileSystemItem(d.Title, d.Path, true, 0, DateTimeOffset.Now, Drive: d.Location ? DriveGroup.NetworkLocation : d.Group,
                 Space: i < space.Length ? new DriveSpace(space[i].Total * Gb, space[i].Free * Gb) : null)).ToList();
             foreach (var d in drives.Where(d => d.Group == DriveGroup.Network && d.ToolTip is not null))
                 VirtualFolderProvider.NetworkPaths[d.Path] = d.ToolTip!;
-            VirtualFolderProvider.ThisPcOverride = () => demo.Where((i, n) => !i.Name.StartsWith("Home") && !drives[n].Location).ToList();
+            VirtualFolderProvider.ThisPcOverride = () => demo.Where(i => !i.Name.StartsWith("Home")).ToList();
             // Sieť: ukážkové počítače a zariadenia (PC, Mac, NAS, TV…), ukazujú na podpriečinky.
             var target = demoTarget;
             VirtualFolderProvider.NetworkOverride = () => new[] { "DESKTOP-UCTOVNICTVO", "enas.eis.local", "Mac", "MacBook-Pro-Martin", "Samsung-TV", "SRV-FILE01" }

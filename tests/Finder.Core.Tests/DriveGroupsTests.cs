@@ -53,4 +53,18 @@ public class DriveGroupsTests
         Assert.True(ItemGroups.AreDrives(sorted));
         Assert.Equal(ItemGroups.DriveGroupOf(sorted[0]).Title, ItemGroups.DriveGroupOf(sorted[1]).Title);
     }
+
+    [Fact]
+    public void Network_locations_sort_after_network_drives()
+    {
+        var items = new[]
+        {
+            new Finder.Core.Models.FileSystemItem("Zdieľané", @"\\nas\zdielane", true, 0, DateTimeOffset.MinValue, Drive: DriveGroup.NetworkLocation),
+            new Finder.Core.Models.FileSystemItem("nav (T:)", @"T:\", true, 0, DateTimeOffset.MinValue, Drive: DriveGroup.Network),
+            new Finder.Core.Models.FileSystemItem("Windows (C:)", @"C:\", true, 0, DateTimeOffset.MinValue, Drive: DriveGroup.ThisPc),
+        };
+        var sorted = ItemGroups.SortDrives(items);
+        Assert.Equal(new[] { "Windows (C:)", "nav (T:)", "Zdieľané" }, sorted.Select(i => i.Name));
+        Assert.NotEqual(ItemGroups.DriveGroupOf(sorted[1]).Title, ItemGroups.DriveGroupOf(sorted[2]).Title);
+    }
 }

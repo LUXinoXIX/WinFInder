@@ -27,7 +27,7 @@ public sealed class DeviceIcon : Decorator
     /// <summary>Kľúč kresby disku v App.xaml, alebo null, ak položka nie je disk.</summary>
     public static string? DriveImageKey(object? item) => item is FileSystemItem { Drive: { } drive } ? drive switch
     {
-        DriveGroup.Network => "DriveNetworkImage",
+        DriveGroup.Network or DriveGroup.NetworkLocation => "DriveNetworkImage",
         DriveGroup.Removable => "DriveRemovableImage",
         _ => "DriveFixedImage",
     } : null;

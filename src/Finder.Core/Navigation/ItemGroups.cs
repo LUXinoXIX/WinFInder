@@ -35,7 +35,8 @@ public static class ItemGroups
         DriveGroup.ThisPc => new DateGroup(0, T("Pevné disky")),
         DriveGroup.Removable => new DateGroup(1, T("Vysúvateľné médiá")),
         DriveGroup.Network => new DateGroup(2, T("Sieťové jednotky")),
-        _ => new DateGroup(3, ""),
+        DriveGroup.NetworkLocation => new DateGroup(3, T("Sieťové umiestnenia")),
+        _ => new DateGroup(4, ""),
     };
 
     /// <summary>Položky „Tento počítač" (disky): zoskupiť vždy, ak sú to len disky.</summary>
