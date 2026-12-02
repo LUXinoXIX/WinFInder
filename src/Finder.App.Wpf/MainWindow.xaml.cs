@@ -196,6 +196,12 @@ public partial class MainWindow : Window
         if (options.Settings) ShowSettings();
         if (options.QuickLook) ToggleQuickLook();
         if (options.Info) ShowInfoWindows(SelectedItems);
+        if (options.SidebarEnd && SidebarPanel.Parent is ScrollViewer sidebarScroll)
+        {
+            sidebarScroll.UpdateLayout();
+            sidebarScroll.ScrollToEnd();
+            sidebarScroll.UpdateLayout();
+        }
         if (options.SendKeys is { } keys && options.ScreenshotPath is { } keysShot) await KeyTest.RunAsync(this, keys, keysShot);
         if (options.DialogTest && options.ScreenshotPath is { } dialogShot)
         {
@@ -881,6 +887,11 @@ public partial class MainWindow : Window
         };
         foreach (var id in Finder.Core.Sidebar.SidebarLists.WithDefaults(DefaultSectionOrder, App.Settings.SidebarOrder.GetValueOrDefault(GroupSections)))
             builders[id]();
+        // Kôš vždy úplne naspodku ľavého panela, mimo sekcií (nepresúva sa s nimi ani sa nezbalí).
+        var bin = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };   // vlastný panel: výber v ľavom paneli hľadá tlačidlá v paneloch sekcií
+        SidebarPanel.Children.Add(bin);
+        _section = bin;
+        AddEntry(RecycleBinGlyph, T("Kôš"), VirtualPlaces.RecycleBin);
 
         UpdateSidebarSelection();
     }
@@ -916,8 +927,6 @@ public partial class MainWindow : Window
         AddHeader(T("Miesta"), SectionPlaces);
         AddEntry("", Environment.UserName.ToUpper(Sk), home);
         AddPcDrives(drives);
-        // Kôš naspodku Miest, otvára sa vo Finderi.
-        AddEntry(RecycleBinGlyph, T("Kôš"), VirtualPlaces.RecycleBin);
     }
 
     private void AddTagsSection()

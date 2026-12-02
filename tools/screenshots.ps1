@@ -106,6 +106,8 @@ $lnk.TargetPath = '\\localhost\C$'
 $lnk.Save()
 Shot '79-network-location'       'light' 'Fotky' '--section-order "network,favorites,cloud,places,removable,tags"'
 Shot '80-this-pc-network-location' 'light' '' '' 'shell:MyComputerFolder'
+# Koniec ľavého panela: Sieť (umiestnenia bez písmena, jednotky, Počítače v sieti naspodku), Kôš úplne dole
+Shot '81-sidebar-bottom'          'light' 'Fotky' '--demo-drives --sidebar-end --section-order "favorites,cloud,places,removable,tags,network"'
 Remove-Item -Recurse -Force $netLoc -ErrorAction SilentlyContinue
 # Vysunúť USB / odpojiť sieťovú jednotku (tlačidlo ⏏ a kontextové menu v ľavom paneli)
 Shot '66-sidebar-eject'        'light' $logo '--demo-drives'
