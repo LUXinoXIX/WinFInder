@@ -1,0 +1,2 @@
+start: windows=1 tabs=1 focus=ListBox selected=none
+type:sk: tabs=1 focus=ListBoxItem selected=Školenia
