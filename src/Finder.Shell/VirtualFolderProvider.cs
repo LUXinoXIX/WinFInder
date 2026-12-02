@@ -162,6 +162,11 @@ public sealed class VirtualFolderProvider : IFolderProvider
             {
             }
         }
+        // Sieťové umiestnenia ako v Prieskumníku (bez písmena jednotky); server sa nekontaktuje, voľné miesto sa nezisťuje.
+        var mapped = new HashSet<string>(NetworkPaths.Values, StringComparer.OrdinalIgnoreCase);
+        foreach (var location in NetworkLocations.Read())
+            if (!mapped.Contains(location.Path))
+                list.Add(new FileSystemItem(Ltr(location.Name), location.Path, true, 0, DateTimeOffset.MinValue, Drive: DriveGroup.NetworkLocation));
         return ItemGroups.SortDrives(list);
     }
 

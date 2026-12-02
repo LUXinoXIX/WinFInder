@@ -15,6 +15,7 @@ public static class Formats
         ? i.Drive is { } drive ? drive switch
             {
                 Finder.Core.Navigation.DriveGroup.Network => T("Sieťová jednotka"),
+                Finder.Core.Navigation.DriveGroup.NetworkLocation => T("Sieťové umiestnenie"),
                 Finder.Core.Navigation.DriveGroup.Removable => T("Vysúvateľné médium"),
                 _ => T("Pevný disk"),
             }
@@ -50,7 +51,7 @@ public static class Formats
     {
         Finder.Core.Models.FileSystemItem { Drive: { } drive } => drive switch
         {
-            Finder.Core.Navigation.DriveGroup.Network => "\uE8CE",     // sieťová jednotka
+            Finder.Core.Navigation.DriveGroup.Network or Finder.Core.Navigation.DriveGroup.NetworkLocation => "\uE8CE",     // sieťová jednotka / umiestnenie
             Finder.Core.Navigation.DriveGroup.Removable => "\uE88E",   // USB / karta / DVD
             _ => "\uEDA2",                                             // pevný disk
         },
