@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using Finder.Core.Models;
 using Finder.Core.Navigation;
 using Finder.Shell;
@@ -61,7 +61,7 @@ public partial class MainWindow
                 if (group == DriveGroup.Network && Drives.RemotePath(root) is { } remote)
                 {
                     mappedShares.Add(remote.TrimEnd('\\'));
-                    // „nav_objednavky (T:)" ako „Windows (C:)"; celá cesta k serveru len v tooltipe.
+                    // „objednavky (T:)" ako „Windows (C:)"; celá cesta k serveru len v tooltipe.
                     toolTip = remote.TrimEnd('\\');
                     name = Ltr(DriveGroups.NetworkDriveTitle(root, remote, root));
                 }
@@ -103,14 +103,14 @@ public partial class MainWindow
     {
         new(DriveGroup.ThisPc, GlyphDisk, Ltr("Windows (C:)"), target, @"C:\"),
         new(DriveGroup.ThisPc, GlyphDisk, Ltr("Dáta (D:)"), Path.Combine(target, "Projekty", "Marketing"), @"D:\"),
-        new(DriveGroup.Network, GlyphNetworkDrive, Ltr(DriveGroups.NetworkDriveTitle(@"T:\", @"\\enas.eis.local\nav_objednavky", "")), Path.Combine(target, "Fotky"), @"\\enas.eis.local\nav_objednavky"),
-        new(DriveGroup.Network, GlyphNetworkDrive, Ltr(DriveGroups.NetworkDriveTitle(@"U:\", @"\\enas.eis.local\nav_faktury", "")), Path.Combine(target, "Hudba"), @"\\enas.eis.local\nav_faktury"),
+        new(DriveGroup.Network, GlyphNetworkDrive, Ltr(DriveGroups.NetworkDriveTitle(@"T:\", @"\\nas.firma.local\objednavky", "")), Path.Combine(target, "Fotky"), @"\\nas.firma.local\objednavky"),
+        new(DriveGroup.Network, GlyphNetworkDrive, Ltr(DriveGroups.NetworkDriveTitle(@"U:\", @"\\nas.firma.local\faktury", "")), Path.Combine(target, "Hudba"), @"\\nas.firma.local\faktury"),
         new(DriveGroup.Network, GlyphNetworkDrive, DriveGroups.ShareName(@"\\Mac\Home"), Path.Combine(target, "Školenia"), @"\\Mac\Home"),
         new(DriveGroup.Removable, GlyphRemovable, Ltr("USB disk (E:)"), Path.Combine(target, "Účtovníctvo"), @"E:\"),
         new(DriveGroup.Removable, GlyphRemovable, Ltr("Jednotka DVD RW (F:)"), Path.Combine(target, "Projekty"), @"F:\"),
         new(DriveGroup.Removable, GlyphRemovable, Ltr("SD karta (G:)"), Path.Combine(target, "Projekty", "Finder pre Windows"), @"G:\"),
         // Sieťové umiestnenie (Prieskumník → Pridať sieťové umiestnenie), bez písmena jednotky.
-        new(DriveGroup.Network, GlyphNetworkLocation, "Zdieľané projekty", Path.Combine(target, "Projekty"), @"\\enas.eis.local\projekty", Location: true),
+        new(DriveGroup.Network, GlyphNetworkLocation, "Zdieľané projekty", Path.Combine(target, "Projekty"), @"\\nas.firma.local\projekty", Location: true),
     };
 
     /// <summary>Disky pre ľavý panel (ukážkové v --demo-drives). Volá sa raz pri každom prestavaní panela.</summary>
@@ -132,7 +132,7 @@ public partial class MainWindow
             VirtualFolderProvider.ThisPcOverride = () => demo.Where(i => !i.Name.StartsWith("Home")).ToList();
             // Sieť: ukážkové počítače a zariadenia (PC, Mac, NAS, TV…), ukazujú na podpriečinky.
             var target = demoTarget;
-            VirtualFolderProvider.NetworkOverride = () => new[] { "DESKTOP-UCTOVNICTVO", "enas.eis.local", "Mac", "MacBook-Pro-Martin", "Samsung-TV", "SRV-FILE01" }
+            VirtualFolderProvider.NetworkOverride = () => new[] { "PC-UCTOVNICTVO", "nas.firma.local", "Mac", "MacBook-Pro", "Samsung-TV", "SRV-FILE01" }
                 .Select((name, i) => new FileSystemItem(name, Path.Combine(target, i % 2 == 0 ? "Fotky" : "Hudba"), true, 0, DateTimeOffset.MinValue))
                 .ToList();
         }

@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Finder.Core.Models;
@@ -136,7 +136,7 @@ public sealed class VirtualFolderProvider : IFolderProvider
 
     /// <summary>
     /// Disky v „Tento počítač": Pevné disky, Sieťové jednotky, Vysúvateľné médiá (skupiny ako v ľavom paneli),
-    /// v skupine abecedne. Sieťová jednotka ako „nav_objednavky (T:)", cesta k serveru je v náhľade.
+    /// v skupine abecedne. Sieťová jednotka ako „objednavky (T:)", cesta k serveru je v náhľade.
     /// </summary>
     private static IReadOnlyList<FileSystemItem> ThisPcItems()
     {

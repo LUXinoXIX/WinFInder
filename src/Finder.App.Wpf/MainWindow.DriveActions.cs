@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
@@ -24,7 +24,7 @@ public partial class MainWindow
     {
         foreach (var candidate in new[] { drive.Path, drive.ToolTip })
             if (candidate is { Length: >= 2 } c && char.IsLetter(c[0]) && c[1] == ':' && c.TrimEnd('\\').Length == 2) return c[..2] + "\\";
-        // Ukážková sieťová jednotka v CI: písmeno len v názve „nav_objednavky (T:)".
+        // Ukážková sieťová jednotka v CI: písmeno len v názve „objednavky (T:)".
         return Regex.Match(drive.Title, @"\(([A-Za-z]):\)") is { Success: true } m ? m.Groups[1].Value + ":\\" : null;
     }
 

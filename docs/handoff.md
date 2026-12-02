@@ -565,3 +565,8 @@ Body 1, 3, 4, 5 z porovnania s Finderom a Prieskumníkom (bod 2 „skryté súbo
 - Sekcia Sieť ukazuje aj sieťové umiestnenia z Prieskumníka (`%APPDATA%\Microsoft\Windows\Network Shortcuts`, `target.lnk` alebo `.lnk` → cesta UNC). `Finder.Shell.NetworkLocations`; existencia sa neoveruje (nedostupný server nezdrží panel), duplicita s namapovanou jednotkou sa vynechá, FTP/http sa vynechajú. Zmena priečinka sa prejaví pri aktivovaní okna (podpis v `DriveSignature`). V Tento počítač sú v skupine „Sieťové umiestnenia" (`DriveGroup.NetworkLocation`, bez voľného miesta). Screenshot 80.
 - Screenshot `79-network-location` vytvorí skutočné umiestnenie na `\\localhost\C$`.
 - Kôš a pod ním Štítky sú vždy naspodku ľavého panela (nepresúvajú sa; Kôš má vlastný panel). Sekcia Sieť: najprv umiestnenia a zdieľané priečinky bez písmena, potom jednotky s písmenom (predvolené; ťahanie poradie mení), „Počítače v sieti" vždy naspodku. Screenshot 81 (`--sidebar-end`).
+
+## Prezentácia (2. 12. 2026)
+- `tools/presentation/presentation-shots.ps1` (+ `.cmd`): anonymné screenshoty na prezentáciu do `artifacts/screenshots/prezentacia/` (v CI aj vo vetve `screenshots/<vetva>`). Ukážkové súbory sa skopírujú do `C:\Dokumenty` (+ vymyslené fotky z `tools/presentation/Fotky`), UI po slovensky, meno používateľa „DEMO".
+- Nový parameter `--user-name <meno>`: zobrazené meno v ľavom paneli namiesto skutočného účtu.
+- Ukážkové disky, cloud a sieť (`--demo-drives`) majú neutrálne názvy (`\\nas.firma.local\objednavky`, `OneDrive – Firma s.r.o.`, `MacBook-Pro`, `PC-UCTOVNICTVO`).

@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -925,7 +925,7 @@ public partial class MainWindow : Window
     private void AddPlacesSection(string home, List<SidebarDrive> drives)
     {
         AddHeader(T("Miesta"), SectionPlaces);
-        AddEntry("", Environment.UserName.ToUpper(Sk), home);
+        AddEntry("", App.Options.DisplayUserName.ToUpper(Sk), home);
         AddPcDrives(drives);
     }
 
@@ -1195,7 +1195,7 @@ public partial class MainWindow : Window
         {
             if (!string.IsNullOrEmpty(path) && Directory.Exists(path)) menu.Items.Add(Folder(title, path, glyph));
         }
-        AddKnown(Environment.UserName.ToUpper(Sk), home, "");
+        AddKnown(App.Options.DisplayUserName.ToUpper(Sk), home, "");
         AddKnown(T("Plocha"), Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "");
         AddKnown(T("Dokumenty"), Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "");
         AddKnown(T("Stiahnuté"), KnownFolders.GetPath(KnownFolders.Downloads), "");

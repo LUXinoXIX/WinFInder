@@ -83,13 +83,13 @@ Shot '19-sort-date-list'      'dark'  '' '--sort-date --view list'
 # Disky v paneli: Tento počítač / Sieť / Vysúvateľné médiá (ukážkové jednotky)
 Shot '21-sidebar-drives'      'light' $logo '--demo-drives --favorite Projekty --favorite "Projekty\Finder pre Windows"'
 Shot '22-sidebar-drives-blue' 'dark'  $logo '--demo-drives --sidebar blue'
-Shot '48-network-drive-tooltip' 'light' $logo '--demo-drives --tooltip "\\enas.eis.local\nav_objednavky"'
+Shot '48-network-drive-tooltip' 'light' $logo '--demo-drives --tooltip "\\nas.firma.local\objednavky"'
 Shot '49-network-drives-he'   'light' $logo '--demo-drives --lang he'
 # Tento počítač: skupiny Pevné disky / Sieťové jednotky / Vysúvateľné médiá, náhľad sieťovej jednotky so sieťovou cestou
-Shot '62-this-pc-groups'      'light' 'nav_objednavky (T:)' "--demo-drives --demo-root `"$folder`"" 'shell:MyComputerFolder'
-Shot '63-this-pc-groups-list' 'dark'  'nav_objednavky (T:)' "--demo-drives --demo-root `"$folder`" --view list" 'shell:MyComputerFolder'
-Shot '64-network-devices'     'light' 'MacBook-Pro-Martin' "--demo-drives --demo-root `"$folder`"" 'shell:NetworkPlacesFolder'
-Shot '65-network-devices-icons' 'dark' 'enas.eis.local' "--demo-drives --demo-root `"$folder`" --view icons" 'shell:NetworkPlacesFolder'
+Shot '62-this-pc-groups'      'light' 'objednavky (T:)' "--demo-drives --demo-root `"$folder`"" 'shell:MyComputerFolder'
+Shot '63-this-pc-groups-list' 'dark'  'objednavky (T:)' "--demo-drives --demo-root `"$folder`" --view list" 'shell:MyComputerFolder'
+Shot '64-network-devices'     'light' 'MacBook-Pro' "--demo-drives --demo-root `"$folder`"" 'shell:NetworkPlacesFolder'
+Shot '65-network-devices-icons' 'dark' 'nas.firma.local' "--demo-drives --demo-root `"$folder`" --view icons" 'shell:NetworkPlacesFolder'
 Shot '73-this-pc-icons'        'light' '' "--demo-drives --demo-root `"$folder`" --view icons" 'shell:MyComputerFolder'
 Shot '74-this-pc-list-dark'    'dark'  '' "--demo-drives --demo-root `"$folder`" --view list" 'shell:MyComputerFolder'
 # Sekcia Cloud v ľavom paneli (ukážkové služby pri --demo-drives), menu Skryť a Nastavenia s prepínačmi
@@ -112,7 +112,7 @@ Remove-Item -Recurse -Force $netLoc -ErrorAction SilentlyContinue
 # Vysunúť USB / odpojiť sieťovú jednotku (tlačidlo ⏏ a kontextové menu v ľavom paneli)
 Shot '66-sidebar-eject'        'light' $logo '--demo-drives'
 Shot '67-sidebar-eject-menu'   'light' $logo '--demo-drives --context-menu "sidebar:USB disk"'
-Shot '68-sidebar-network-menu' 'dark'  $logo '--demo-drives --context-menu "sidebar:nav_objednavky"'
+Shot '68-sidebar-network-menu' 'dark'  $logo '--demo-drives --context-menu "sidebar:objednavky"'
 # Skok písaním názvu (skutočné stlačenia): „sk" → Školenia (bez diakritiky), v Zozname „zo" → Zoznam úloh.txt
 Shot '69-type-select-columns'  'light' '' '--send-keys "type:sk"'
 Shot '70-type-select-list'     'light' '' '--view list --send-keys "type:zo"'

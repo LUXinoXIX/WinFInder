@@ -62,6 +62,12 @@ jobs:
         shell: pwsh
         run: ./tools/screenshots.ps1
 
+      # Anonymné screenshoty na prezentáciu (C:\Dokumenty, meno DEMO, vymyslené disky a sieť)
+      - name: Presentation screenshots
+        continue-on-error: true
+        shell: pwsh
+        run: ./tools/presentation/presentation-shots.ps1
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
