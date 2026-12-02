@@ -18,6 +18,27 @@ if (Test-Path $folder) { Remove-Item -Recurse -Force $folder }
 Copy-Item -Recurse (Join-Path $root 'tests/fixtures/Dokumenty') $folder
 Copy-Item (Join-Path $PSScriptRoot 'Fotky\*') (Join-Path $folder 'Fotky')
 Get-ChildItem -Recurse -Force $folder -Filter '.gitkeep' | Where-Object { $_.Directory.Name -eq 'Fotky' } | Remove-Item -Force
+# Krajší obsah ukážkových súborov (len v kópii) a skutočné PDF namiesto zástupného
+$utf8 = New-Object System.Text.UTF8Encoding $false
+[System.IO.File]::WriteAllText((Join-Path $folder 'Zoznam úloh.txt'), "Zoznam úloh`r`n`r`n[x] Pripraviť podklady na poradu`r`n[x] Poslať ponuku klientovi`r`n[ ] Skontrolovať faktúry za november`r`n[ ] Objednať nové tonery`r`n[ ] Zálohovať fotky z výletu`r`n", $utf8)
+[System.IO.File]::WriteAllText((Join-Path $folder 'Projekty\Finder pre Windows\Poznámky.md'), "# Poznámky z porady`r`n`r`n## Rozhodnuté`r`n- Stĺpcové zobrazenie ako predvolené`r`n- Quick Look na medzerník`r`n- Karty a štítky ako vo Finderi`r`n`r`n## Ďalšie kroky`r`n1. Otestovať na Windows 11`r`n2. Pripraviť prezentáciu`r`n", $utf8)
+function New-Pdf([string]$path, [string]$title, [string]$line) {
+    $stream = "BT /F1 30 Tf 72 690 Td ($title) Tj 0 -44 Td /F1 16 Tf ($line) Tj 0 -28 Td (Stlpce, Quick Look, karty, stitky, cloud a siet.) Tj ET 0.0 0.4 0.75 rg 72 520 468 6 re f"
+    $objs = @("<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+      "<< /Length $($stream.Length) >>`nstream`n$stream`nendstream", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+    $sb = New-Object System.Text.StringBuilder
+    [void]$sb.Append("%PDF-1.4`n"); $offsets = @()
+    for ($i = 0; $i -lt $objs.Count; $i++) { $offsets += $sb.Length; [void]$sb.Append("$($i + 1) 0 obj`n$($objs[$i])`nendobj`n") }
+    $xref = $sb.Length
+    [void]$sb.Append("xref`n0 $($objs.Count + 1)`n0000000000 65535 f `n")
+    foreach ($o in $offsets) { [void]$sb.Append(('{0:D10} 00000 n {1}' -f $o, "`n")) }
+    [void]$sb.Append("trailer`n<< /Size $($objs.Count + 1) /Root 1 0 R >>`nstartxref`n$xref`n%%EOF`n")
+    [System.IO.File]::WriteAllText($path, $sb.ToString(), [System.Text.Encoding]::ASCII)
+}
+New-Pdf (Join-Path $folder 'Projekty\Finder pre Windows\Architektúra.pdf') 'Finder pre Windows' 'Architektura aplikacie - prehlad'
+try { Clear-RecycleBin -Force -ErrorAction SilentlyContinue } catch { }
+
 $dates = @{ 'Fotky' = -1; 'Hudba' = -3; 'Školenia' = -12; 'Účtovníctvo' = -75; 'Zoznam úloh.txt' = -420 }
 foreach ($name in $dates.Keys) { (Get-Item -LiteralPath (Join-Path $folder $name)).LastWriteTime = (Get-Date).AddDays($dates[$name]) }
 
@@ -83,11 +104,12 @@ try {
         [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($tmp, 'OnlyErrorDialogs', 'SendToRecycleBin')
     }
 } catch { Write-Warning "Kôš: $_" }
-Shot '31-kos'                  'light' '' '--view list' 'shell:RecycleBinFolder'
+Shot '31-kos'                  'light' '' "$drives --view list" 'shell:RecycleBinFolder'
 # ZIP ako priečinok
-$zip = Join-Path $env:TEMP 'Projekty.zip'
+New-Item -ItemType Directory -Force -Path 'C:\Archiv' | Out-Null
+$zip = 'C:\Archiv\Projekty.zip'
 Compress-Archive -Path (Join-Path $folder 'Projekty') -DestinationPath $zip -Force
-Shot '32-zip'                  'light' 'Projekty\Finder pre Windows\logo.png' '' $zip
+Shot '32-zip'                  'light' 'Projekty\Finder pre Windows\logo.png' $drives $zip
 Remove-Item $zip
 # Nastavenia a O aplikácii
 Shot '33-nastavenia'           'light' $logo "$drives --settings"
