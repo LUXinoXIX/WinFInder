@@ -883,15 +883,15 @@ public partial class MainWindow : Window
             [SectionPlaces] = () => AddPlacesSection(home, drives),
             [SectionRemovable] = () => AddRemovableSection(drives),
             [SectionNetwork] = () => AddNetworkSection(drives),
-            [SectionTags] = AddTagsSection,
         };
         foreach (var id in Finder.Core.Sidebar.SidebarLists.WithDefaults(DefaultSectionOrder, App.Settings.SidebarOrder.GetValueOrDefault(GroupSections)))
             builders[id]();
-        // Kôš vždy úplne naspodku ľavého panela, mimo sekcií (nepresúva sa s nimi ani sa nezbalí).
+        // Kôš a pod ním Štítky vždy naspodku ľavého panela; nepresúvajú sa s ostatnými sekciami.
         var bin = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };   // vlastný panel: výber v ľavom paneli hľadá tlačidlá v paneloch sekcií
         SidebarPanel.Children.Add(bin);
         _section = bin;
         AddEntry(RecycleBinGlyph, T("Kôš"), VirtualPlaces.RecycleBin);
+        AddTagsSection();
 
         UpdateSidebarSelection();
     }
@@ -931,7 +931,7 @@ public partial class MainWindow : Window
 
     private void AddTagsSection()
     {
-        AddHeader(T("Štítky"), SectionTags);
+        AddHeader(T("Štítky"));
         var tags = App.Tags.Tags.ToDictionary(t => "tag:" + t.Name, StringComparer.OrdinalIgnoreCase);
         foreach (var key in Finder.Core.Sidebar.SidebarLists.Apply(tags.Keys, App.Settings.SidebarOrder.GetValueOrDefault(GroupTags)))
             AddTag(tags[key]);

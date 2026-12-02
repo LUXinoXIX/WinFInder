@@ -21,9 +21,9 @@ public partial class MainWindow
     private const string SidebarDragFormat = "FinderSidebarItem";
     private const string GroupSections = "sections";
     private const string SectionFavorites = "favorites", SectionCloud = "cloud", SectionPlaces = "places",
-        SectionRemovable = "removable", SectionNetwork = "network", SectionTags = "tags";
+        SectionRemovable = "removable", SectionNetwork = "network";
     private static readonly string[] DefaultSectionOrder =
-        { SectionFavorites, SectionCloud, SectionPlaces, SectionRemovable, SectionNetwork, SectionTags };
+        { SectionFavorites, SectionCloud, SectionPlaces, SectionRemovable, SectionNetwork };   // Kôš a Štítky sú vždy naspodku
 
     /// <summary>Nadpis sekcie → (id, obsah sekcie). Sekcie sa presúvajú ťahaním nadpisu.</summary>
     private readonly Dictionary<Button, (string Id, Panel Section)> _sectionHeaders = new();
