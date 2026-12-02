@@ -675,15 +675,39 @@ public partial class MainWindow : Window
     /// <summary>Otvorí súbor ako Prieskumník (SmartScreen, UAC pri inštalátoroch, pracovný priečinok = priečinok súboru).</summary>
     private bool OpenFile(FileSystemItem file)
     {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
         var error = ShellLaunch.Open(Hwnd, file.FullPath);
         if (error == 0) return true;
-        if (error == ShellLaunch.ErrorCancelled) return false;   // používateľ zrušil SmartScreen alebo UAC
+        // „Zrušené" po viac ako sekunde: používateľ zavrel SmartScreen alebo UAC. Hneď: Windows výzvu vôbec neukázal.
+        if (error == ShellLaunch.ErrorCancelled && watch.ElapsedMilliseconds > 1500) return false;
         var ex = new System.ComponentModel.Win32Exception(error);
-        App.LogError(new InvalidOperationException($"ShellExecuteEx „{file.FullPath}“ zlyhalo ({error})", ex));
+        App.LogError(new InvalidOperationException($"ShellExecuteEx „{file.FullPath}“ zlyhalo ({error}, {watch.ElapsedMilliseconds} ms), skúša sa Prieskumník", ex));
+        // Náhrada: nechať súbor otvoriť Prieskumník (rovnako ako dvojklik v ňom – stiahnuté .exe, SmartScreen, UAC).
+        if (OpenThroughExplorer(file.FullPath)) return true;
         // 5 / 32 / 225: nový stiahnutý súbor ešte kontroluje antivírus (Defender ho na chvíľu zamkne), alebo ho drží iný program.
         var hint = error is 5 or 32 or 225 ? "\n\n" + T("Súbor práve kontroluje antivírus alebo ho používa iný program. Skúste to o chvíľu znova.") : "";
         MessageBox.Show(this, F("Súbor sa nedá otvoriť:\n{0}\n\n{1}", file.FullPath, ex.Message) + hint, AppTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
         return false;
+    }
+
+    private static bool OpenThroughExplorer(string path)
+    {
+        try
+        {
+            var explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(explorer)
+            {
+                UseShellExecute = false,
+                ArgumentList = { path },
+                WorkingDirectory = Path.GetDirectoryName(path) ?? "",
+            });
+            return process is not null;
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            App.LogError(ex);
+            return false;
+        }
     }
 
     private void OnOpenClick(object sender, RoutedEventArgs e)
