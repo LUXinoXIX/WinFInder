@@ -98,6 +98,14 @@ Shot '76-cloud-menu'           'dark'  'Fotky' '--demo-drives --context-menu "si
 Shot '77-cloud-settings'       'light' 'Fotky' '--demo-drives --settings'
 # Sekcie ľavého panela presunuté ťahaním nadpisu (Vysúvateľné médiá a Sieť hore)
 Shot '78-sidebar-section-order' 'light' 'Fotky' '--demo-drives --section-order "removable,network,favorites,places,cloud,tags"'
+# Skutočné sieťové umiestnenie Windowsu (Network Shortcuts\<názov>\target.lnk → \\localhost\C$), bez ukážkových diskov
+$netLoc = Join-Path $env:APPDATA 'Microsoft\Windows\Network Shortcuts\Zdieľané CI'
+New-Item -ItemType Directory -Force -Path $netLoc | Out-Null
+$lnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $netLoc 'target.lnk'))
+$lnk.TargetPath = '\\localhost\C$'
+$lnk.Save()
+Shot '79-network-location'       'light' 'Fotky' '--section-order "network,favorites,cloud,places,removable,tags"'
+Remove-Item -Recurse -Force $netLoc -ErrorAction SilentlyContinue
 # Vysunúť USB / odpojiť sieťovú jednotku (tlačidlo ⏏ a kontextové menu v ľavom paneli)
 Shot '66-sidebar-eject'        'light' $logo '--demo-drives'
 Shot '67-sidebar-eject-menu'   'light' $logo '--demo-drives --context-menu "sidebar:USB disk"'
