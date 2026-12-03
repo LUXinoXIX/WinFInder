@@ -160,10 +160,14 @@ public partial class MainWindow
         if (ActiveItem is not { } item) return;
 
         _quickLook = new QuickLookWindow { Owner = this };
+        // Náhľad Office v paneli zavrieť: dva náhľady toho istého dokumentu naraz Office nevykreslí. Po zavretí sa vráti.
+        ClearPreviewHandler();
+        _previewItem = null;
         _quickLook.Closed += (_, _) =>
         {
             _quickLook = null;
             FocusColumn(_activeIndex);
+            UpdatePreview();
         };
         _quickLook.OpenRequested += (_, target) => OpenItem(target);
         ShowInQuickLook(item);
@@ -193,7 +197,8 @@ public partial class MainWindow
         // Výber viacerých: Quick Look ostane na položke, kým je vo výbere (← → listuje sám).
         if (selected.Count > 1 && _quickLook.HasSet && _quickLook.Item is { } shown && selected.Contains(shown)
             && selected.All(_quickLook.ContainsInSet)) return;
-        if (selected.Count > 1 || _quickLook.HasSet || !Equals(_quickLook.Item, item)) ShowInQuickLook(item);
+        // Porovnať obsah, nie inštanciu: obnovenie priečinka nesmie náhľad (Office) spustiť odznova.
+        if (selected.Count > 1 || _quickLook.HasSet || !SameFile(_quickLook.Item, item) && !Equals(_quickLook.Item, item)) ShowInQuickLook(item);
     }
 
     private string Details(FileSystemItem item)

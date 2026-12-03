@@ -13,8 +13,17 @@ public partial class MainWindow
 {
     private CancellationTokenSource? _previewCts;
 
+    /// <summary>Súbor, ktorého náhľad panel práve ukazuje (null = priečinok, viac položiek alebo nič).</summary>
+    private FileSystemItem? _previewItem;
+
+    /// <summary>Obnovenie priečinka (sledovanie zmien, OneDrive, zámok ~$ od Wordu) nesmie náhľad spustiť odznova, inak sa pomalý náhľad Office nikdy nedokreslí.</summary>
+    private static bool SameFile(FileSystemItem? a, FileSystemItem? b) => FileSystemItem.SameFile(a, b);
+
     private void UpdatePreview()
     {
+        var single = SelectedItems.Count < 2 ? CurrentItem : null;
+        if (SameFile(_previewItem, single) && PreviewContent.Visibility == Visibility.Visible) return;
+        _previewItem = null;
         _previewCts?.Cancel();
         _previewCts = new CancellationTokenSource();
         var token = _previewCts.Token;
@@ -74,6 +83,7 @@ public partial class MainWindow
             AddPreviewRow(T("Sieťová cesta"), unc);
 
         OpenButton.Content = T("Otvoriť");
+        if (!item.IsDirectory) _previewItem = item;
         if (!item.IsDirectory) _ = LoadPreviewAsync(item, token);
         if (!item.IsDirectory && item.Cloud != CloudState.OnlineOnly && Path.IsPathRooted(item.FullPath)
             && !item.FullPath.StartsWith("shell:", StringComparison.OrdinalIgnoreCase))
@@ -139,8 +149,9 @@ public partial class MainWindow
         ".vsd", ".vsdx",
     };
 
-    private static bool UsePanelHandler(FileSystemItem item) =>
-        !item.IsDirectory && item.Cloud != CloudState.OnlineOnly && Path.IsPathRooted(item.FullPath)
+    private bool UsePanelHandler(FileSystemItem item) =>
+        _quickLook is null   // Quick Look ukazuje ten istý súbor: druhý náhľad Office naraz by ostal prázdny
+        && !item.IsDirectory && item.Cloud != CloudState.OnlineOnly && Path.IsPathRooted(item.FullPath)
         && OfficeExtensions.Contains(Path.GetExtension(item.Name))
         && App.Options.ScreenshotPath is null;   // v CI nie je Office; handler kreslí do cudzieho okna (screenshot by ho nezachytil)
 
