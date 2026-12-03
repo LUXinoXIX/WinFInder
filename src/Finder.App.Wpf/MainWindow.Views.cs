@@ -80,7 +80,7 @@ public partial class MainWindow
         try
         {
             // Zoznam má pri zoradení podľa dátumu oddeľovače (Dnes, Včera, …); Ikony a Galéria nie.
-            DateGrouping.SetItems(list, column.Items, list == DetailsList ? CurrentGroup : Finder.Core.Navigation.GroupMode.None, _sortDescending, driveGroups: list == DetailsList);
+            DateGrouping.SetItems(list, column.Items, list == DetailsList ? GroupFor(column.Path) : Finder.Core.Navigation.GroupMode.None, SortFor(column.Path).Descending, driveGroups: list == DetailsList);
             SetSelection(list, column.SelectedItems);
         }
         finally
@@ -195,13 +195,6 @@ public partial class MainWindow
             GalleryText.Visibility = Visibility.Visible;
         }
     }
-
-    /// <summary>Oddeľovače podľa dátumu pri zoradení podľa dátumu zmeny (ako Finder).</summary>
-    /// <summary>Zoskupenie (Zoradiť ▾ → Zoskupiť podľa). Auto = podľa dátumu, keď sa radí podľa dátumu.</summary>
-    private Finder.Core.Navigation.GroupMode CurrentGroup =>
-        Finder.Core.Navigation.ItemGroups.Effective(
-            Enum.TryParse<Finder.Core.Navigation.GroupMode>(App.Settings.GroupBy, out var mode) ? mode : Finder.Core.Navigation.GroupMode.Auto,
-            _sortField);
 
     /// <summary>Klik na hlavičku stĺpca v zobrazení Zoznam zoradí (znova = opačné poradie), ako vo Finderi.</summary>
     private void OnListHeaderClick(object sender, RoutedEventArgs e)

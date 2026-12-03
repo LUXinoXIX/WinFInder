@@ -350,7 +350,7 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - UI: klik na Tento počítač ukáže disky; Sieť a Kôš (nový v paneli naspodku Miest) sa otvárajú v okne; v Koši tlačidlo „Vyprázdniť kôš", kontextové menu Obnoviť / Zmazať natrvalo; súbor v Koši sa neotvára (ako na Macu), Quick Look áno. Vo virtuálnych miestach nejde Nový / Premenovať / Zmazať disk.
 - O aplikácii: dialóg priamo v okne (ContentDialog štýl, nie samostatné okno, ktoré sa v Parallels občas vykreslilo prázdne), menší, s QR Buy me a coffee (`Assets/BuyMeACoffee.png`). `--about` pre screenshot.
 - Neoverené na Windows: Sieť (zisťovanie počítačov môže trvať), Obnoviť / Zmazať natrvalo v Koši.
-- **Radenie podľa priečinka (28. 11.):** Stiahnuté a Nedávne predvolene podľa dátumu zmeny zostupne, ostatné podľa abecedy; ručná zmena (Zoradiť ▾, hlavička zoznamu) sa zapamätá pre koreňový priečinok karty (`settings.json` → `FolderSort`). Logika `Finder.Core/Navigation/FolderSort.cs` (+ testy). Radenie už nie je spoločné pre všetky karty.
+- **Radenie podľa priečinka (28. 11.):** Stiahnuté a Nedávne predvolene podľa dátumu zmeny zostupne, ostatné podľa abecedy; ručná zmena (Zoradiť ▾, hlavička zoznamu) sa zapamätá pre priečinok aktívneho stĺpca (od 3. 12., pozri 8.40) (`settings.json` → `FolderSort`). Logika `Finder.Core/Navigation/FolderSort.cs` (+ testy). Radenie už nie je spoločné pre všetky karty.
 
 ### 8.7 História otvárania pre iné aplikácie (28. 11. 2026)
 - Finder zapisuje otvorenia súborov a priečinkov do `%LOCALAPPDATA%\FinderForWindows\history.jsonl` a do Nedávnych položiek Windows (`SHAddToRecentDocs`), aby ich videla aplikácia histórie používateľa. Formát a pravidlá: `docs/history-format.md`.
@@ -565,3 +565,10 @@ Body 1, 3, 4, 5 z porovnania s Finderom a Prieskumníkom (bod 2 „skryté súbo
 - Sekcia Sieť ukazuje aj sieťové umiestnenia z Prieskumníka (`%APPDATA%\Microsoft\Windows\Network Shortcuts`, `target.lnk` alebo `.lnk` → cesta UNC). `Finder.Shell.NetworkLocations`; existencia sa neoveruje (nedostupný server nezdrží panel), duplicita s namapovanou jednotkou sa vynechá, FTP/http sa vynechajú. Zmena priečinka sa prejaví pri aktivovaní okna (podpis v `DriveSignature`). V Tento počítač sú v skupine „Sieťové umiestnenia" (`DriveGroup.NetworkLocation`, bez voľného miesta). Screenshot 80.
 - Screenshot `79-network-location` vytvorí skutočné umiestnenie na `\\localhost\C$`.
 - Kôš a pod ním Štítky sú vždy naspodku ľavého panela (nepresúvajú sa; Kôš má vlastný panel). Sekcia Sieť: najprv umiestnenia a zdieľané priečinky bez písmena, potom jednotky s písmenom (predvolené; ťahanie poradie mení), „Počítače v sieti" vždy naspodku. Screenshot 81 (`--sidebar-end`).
+
+### 8.40 Radenie len pre aktuálny priečinok (3. 12. 2026)
+- Zmena radenia (Zoradiť ▾, hlavička Zoznamu) platí len pre priečinok aktívneho stĺpca (kde používateľ je) a zapamätá sa preň (`FolderSort`). Ostatné stĺpce cesty sa radia každý podľa svojho priečinka: `ColumnNavigator.ComparerFor(path)` (Core, test `Sort_choice_for_a_folder_applies_only_to_its_own_column`), vo WPF `ComparerFor`/`SortFor`/`GroupFor` v `MainWindow.Actions.cs`. Aj zoskupenie Auto (podľa dátumu) je per stĺpec. Menu Zoradiť ukazuje radenie aktívneho stĺpca (`SyncFolderSort` v `SetActiveColumn`).
+- Predtým sa voľba ukladala pre koreň karty a platila pre všetky stĺpce. Staré uložené voľby ostanú platiť pre svoje priečinky.
+- Screenshot `82-sort-per-folder` (`--sort-date-here`): posledný stĺpec podľa dátumu, nadradené podľa názvu.
+- Možnosti zobrazenia (Ctrl+J) sa ukazovali len ako nadpis: panel bol vložený do ContextMenu a šablóna MenuItem má pevnú výšku 32 px. Teraz je to `Popup` so vzhľadom menu; pribudli voľby Zoradiť podľa a Zoskupiť podľa. Screenshot `83-view-options`.
+- Zoskupiť podľa ▸ malo prázdnu poslednú položku (`GroupMode.Drive`, pevné zoskupenie diskov); v menu sa už neukazuje (`UserGroupModes`). Text Auto: „Automaticky (Dnes, Včera… pri radení podľa dátumu)".

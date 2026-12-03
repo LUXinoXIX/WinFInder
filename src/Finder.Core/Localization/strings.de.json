@@ -11,7 +11,7 @@
  "Aplikácie": "Programme",
  "Archív nemá priečinok.": "Das Archiv enthält keinen Ordner.",
  "Archívy": "Archive",
- "Automaticky (podľa dátumu pri radení podľa dátumu)": "Automatisch (nach Datum beim Sortieren nach Datum)",
+ "Automaticky (Dnes, Včera… pri radení podľa dátumu)": "Automatisch (Heute, Gestern … bei Sortierung nach Datum)",
  "Autor": "Autor",
  "Autori": "Autoren",
  "Bez skupín": "Keine Gruppen",
@@ -434,5 +434,6 @@
  "Žltá": "Gelb",
  "„{0}“ je v Koši. Ak ho chcete otvoriť, najprv ho obnovte (pravý klik → Obnoviť).": "„{0}“ befindet sich im Papierkorb. Um es zu öffnen, stellen Sie es zuerst wieder her (Rechtsklick → Wiederherstellen).",
  "„{0}“ sa nepodarilo otvoriť.": "„{0}“ konnte nicht geöffnet werden.",
- "„{0}“ sa nepodarilo rozbaliť: {1}": "„{0}“ konnte nicht entpackt werden: {1}"
+ "„{0}“ sa nepodarilo rozbaliť: {1}": "„{0}“ konnte nicht entpackt werden: {1}",
+ "Zoradiť podľa": "Sortieren nach"
 }

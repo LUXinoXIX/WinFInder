@@ -11,7 +11,7 @@
  "Aplikácie": "Aplikacje",
  "Archív nemá priečinok.": "Archiwum nie zawiera folderu.",
  "Archívy": "Archiwa",
- "Automaticky (podľa dátumu pri radení podľa dátumu)": "Automatycznie (według daty przy sortowaniu według daty)",
+ "Automaticky (Dnes, Včera… pri radení podľa dátumu)": "Automatycznie (Dzisiaj, Wczoraj… przy sortowaniu według daty)",
  "Autor": "Autor",
  "Autori": "Autorzy",
  "Bez skupín": "Bez grup",
@@ -434,5 +434,6 @@
  "Žltá": "Żółty",
  "„{0}“ je v Koši. Ak ho chcete otvoriť, najprv ho obnovte (pravý klik → Obnoviť).": "„{0}” jest w Koszu. Aby go otworzyć, najpierw go przywróć (prawy przycisk → Przywróć).",
  "„{0}“ sa nepodarilo otvoriť.": "Nie udało się otworzyć „{0}”.",
- "„{0}“ sa nepodarilo rozbaliť: {1}": "Nie udało się rozpakować „{0}”: {1}"
+ "„{0}“ sa nepodarilo rozbaliť: {1}": "Nie udało się rozpakować „{0}”: {1}",
+ "Zoradiť podľa": "Sortuj według"
 }

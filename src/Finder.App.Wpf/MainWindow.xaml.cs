@@ -164,6 +164,7 @@ public partial class MainWindow : Window
             await RunAsync(() => RevealAsync(select));
         else if (options.StartPath is null && App.Launch?.Select is { } launchSelect)
             await RunAsync(() => RevealAsync(launchSelect));
+        if (options.SortByDateHere) ApplySort(SortField.Modified, descending: true);
 
         switch (options.View)
         {
@@ -207,6 +208,21 @@ public partial class MainWindow : Window
         {
             await Task.Delay(1500);
             await DialogSwitcher.RunTestAsync(dialogShot);
+            return;
+        }
+        if (options.ViewOptionsShot && options.ScreenshotPath is { } optionsShot)
+        {
+            try
+            {
+                await Task.Delay(2000);
+                var popup = ShowViewOptions(SortButton);
+                await Task.Delay(800);
+                await ComposeScreenshotAsync(optionsShot, popup.Child as FrameworkElement);
+            }
+            finally
+            {
+                Application.Current.Shutdown();
+            }
             return;
         }
         if (options.ToolTipText is { } tip && options.ScreenshotPath is { } tipShot)
@@ -303,7 +319,6 @@ public partial class MainWindow : Window
 
     private void OnNavigatorChanged()
     {
-        SyncFolderSort();
         SyncViewOptions();
         SyncColumns();
         SetActiveColumn(Math.Clamp(_activeIndex, 0, Math.Max(0, _vms.Count - 1)));
@@ -348,7 +363,7 @@ public partial class MainWindow : Window
         for (var i = same; i < columns.Count; i++) _vms.Add(new ColumnVM(columns[i], i, WidthFor(i)));
         foreach (var vm in _vms)
         {
-            if (vm.List is { } list) DateGrouping.SetItems(list, vm.Items, CurrentGroup, _sortDescending);
+            if (vm.List is { } list) DateGrouping.SetItems(list, vm.Items, GroupFor(vm.Column.Path), SortFor(vm.Column.Path).Descending);
             ApplySelection(vm);
         }
     }
@@ -375,6 +390,7 @@ public partial class MainWindow : Window
     {
         _activeIndex = index;
         foreach (var vm in _vms) vm.IsActive = vm.Index == index;
+        SyncFolderSort();
     }
 
     private void OnBackClick(object sender, RoutedEventArgs e) => Navigate(() => _nav.GoBackAsync());
@@ -541,7 +557,7 @@ public partial class MainWindow : Window
     {
         if (sender is not ListBox { Tag: ColumnVM vm } list) return;
         vm.List = list;
-        DateGrouping.SetItems(list, vm.Items, CurrentGroup, _sortDescending);
+        DateGrouping.SetItems(list, vm.Items, GroupFor(vm.Column.Path), SortFor(vm.Column.Path).Descending);
         ApplySelection(vm);
         if (vm.Index == _activeIndex && _vms.Count > 0 && list.IsKeyboardFocusWithin == false && IsActive)
             FocusColumn(vm.Index);

@@ -11,7 +11,7 @@
  "Aplikácie": "יישומים",
  "Archív nemá priečinok.": "בארכיון אין תיקייה.",
  "Archívy": "ארכיונים",
- "Automaticky (podľa dátumu pri radení podľa dátumu)": "אוטומטי (לפי תאריך במיון לפי תאריך)",
+ "Automaticky (Dnes, Včera… pri radení podľa dátumu)": "אוטומטי (היום, אתמול… במיון לפי תאריך)",
  "Autor": "מחבר",
  "Autori": "מחברים",
  "Bez skupín": "ללא קבוצות",
@@ -434,5 +434,6 @@
  "Žltá": "צהוב",
  "„{0}“ je v Koši. Ak ho chcete otvoriť, najprv ho obnovte (pravý klik → Obnoviť).": "\"{0}\" נמצא בסל המחזור. כדי לפתוח אותו, שחזרו אותו תחילה (לחיצה ימנית ← שחזר).",
  "„{0}“ sa nepodarilo otvoriť.": "לא ניתן לפתוח את \"{0}\".",
- "„{0}“ sa nepodarilo rozbaliť: {1}": "לא ניתן לחלץ את \"{0}\": {1}"
+ "„{0}“ sa nepodarilo rozbaliť: {1}": "לא ניתן לחלץ את \"{0}\": {1}",
+ "Zoradiť podľa": "מיין לפי"
 }

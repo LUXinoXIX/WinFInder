@@ -11,7 +11,7 @@
  "Aplikácie": "Applications",
  "Archív nemá priečinok.": "The archive has no folder.",
  "Archívy": "Archives",
- "Automaticky (podľa dátumu pri radení podľa dátumu)": "Automatic (by date when sorting by date)",
+ "Automaticky (Dnes, Včera… pri radení podľa dátumu)": "Automatic (Today, Yesterday… when sorting by date)",
  "Autor": "Author",
  "Autori": "Authors",
  "Bez skupín": "No groups",
@@ -434,5 +434,6 @@
  "Žltá": "Yellow",
  "„{0}“ je v Koši. Ak ho chcete otvoriť, najprv ho obnovte (pravý klik → Obnoviť).": "“{0}” is in the Recycle Bin. To open it, restore it first (right-click → Restore).",
  "„{0}“ sa nepodarilo otvoriť.": "Couldn't open “{0}”.",
- "„{0}“ sa nepodarilo rozbaliť: {1}": "Couldn't extract “{0}”: {1}"
+ "„{0}“ sa nepodarilo rozbaliť: {1}": "Couldn't extract “{0}”: {1}",
+ "Zoradiť podľa": "Sort by"
 }

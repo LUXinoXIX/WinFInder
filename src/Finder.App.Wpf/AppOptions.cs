@@ -57,6 +57,12 @@ public sealed class AppOptions
     /// <summary>--tab-stripe top|bottom: poloha modrého pásika na aktívnej karte.</summary>
     public string? TabStripe { get; init; }
     public bool SortByDate { get; init; }
+
+    /// <summary>--sort-date-here: po výbere (--select) zoradí podľa dátumu len aktívny stĺpec (screenshot radenia per priečinok).</summary>
+    public bool SortByDateHere { get; init; }
+
+    /// <summary>--view-options: screenshot okienka Možnosti zobrazenia (Ctrl+J).</summary>
+    public bool ViewOptionsShot { get; init; }
     public bool DemoDrives { get; init; }
 
     /// <summary>--sidebar-end: ľavý panel posunutý na koniec (screenshot Koša naspodku).</summary>
@@ -107,6 +113,8 @@ public sealed class AppOptions
             TabStyle = Get("--tab-style")?.ToLowerInvariant(),
             TabStripe = Get("--tab-stripe")?.ToLowerInvariant(),
             SortByDate = args.Any(a => a.Equals("--sort-date", StringComparison.OrdinalIgnoreCase)),
+            ViewOptionsShot = args.Any(a => a.Equals("--view-options", StringComparison.OrdinalIgnoreCase)),
+            SortByDateHere = args.Any(a => a.Equals("--sort-date-here", StringComparison.OrdinalIgnoreCase)),
             Favorites = args.Select((a, i) => (a, i))
                 .Where(p => p.a.Equals("--favorite", StringComparison.OrdinalIgnoreCase) && p.i + 1 < args.Length)
                 .Select(p => args[p.i + 1]).ToList(),

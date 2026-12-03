@@ -323,4 +323,20 @@ public class ColumnNavigatorSortAndErrorTests
         Assert.Equal(2, nav.Columns[0].SelectedItems.Count);
         Assert.Single(nav.Columns);
     }
+
+    [Fact]
+    public async Task Sort_choice_for_a_folder_applies_only_to_its_own_column()
+    {
+        var nav = new ColumnNavigator(ColumnNavigatorTests.Tree())
+        {
+            // Len priečinok luky je radený zostupne podľa názvu; ostatné stĺpce ostávajú podľa abecedy.
+            ComparerFor = path => path.EndsWith("luky", StringComparison.OrdinalIgnoreCase) ? new ItemComparer(SortField.Name, true) : null,
+        };
+        await nav.OpenAsync(@"C:\Users\luky\Docs\Projekty", root: @"C:\Users\luky");
+        await nav.RefreshAsync();
+
+        Assert.Equal(new[] { "Music", "Docs", "a.txt" }, nav.Columns[0].Items.Select(i => i.Name));   // luky: zostupne
+        Assert.Equal("Docs", nav.Columns[0].Selected?.Name);                                            // výber ostal
+        Assert.Equal(new[] { "Projekty", "b.txt" }, nav.Columns[1].Items.Select(i => i.Name));         // Docs: predvolene
+    }
 }

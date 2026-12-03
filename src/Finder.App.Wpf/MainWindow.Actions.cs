@@ -774,7 +774,8 @@ public partial class MainWindow
         menu.Items.Add(new Separator());
         var group = Item(T("Zoskupiť podľa"), null, null, "\uF168");
         var chosen = Enum.TryParse<GroupMode>(App.Settings.GroupBy, out var g) ? g : GroupMode.Auto;
-        foreach (var mode in Enum.GetValues<GroupMode>())
+        // Drive (Tento počítač) je pevné zoskupenie diskov, nie voľba: v menu nemá byť (bola tam prázdna položka).
+        foreach (var mode in UserGroupModes)
         {
             var m = mode;
             group.Items.Add(Item(ItemGroups.Title(mode), null, () => ApplyGroup(m), chosen == mode ? "\uE73E" : null));
@@ -786,23 +787,28 @@ public partial class MainWindow
             App.Settings.Save();
             FolderSizeText.Refresh();
         }, App.Settings.CalculateFolderSizes ? "\uE73E" : null));
-        menu.Items.Add(Item(T("Možnosti zobrazenia…"), "Ctrl+J", () => ShowViewOptions(), "\uE771"));
+        menu.Items.Add(Item(T("Možnosti zobrazenia…"), "Ctrl+J", () => ShowViewOptions(SortButton), "\uE771"));
         menu.IsOpen = true;
     }
 
-    /// <summary>Ručná zmena radenia: platí pre aktuálnu kartu a zapamätá sa pre jej priečinok (ako vo Finderi).</summary>
+    /// <summary>
+    /// Ručná zmena radenia: platí len pre priečinok, v ktorom používateľ práve je (aktívny stĺpec),
+    /// a zapamätá sa preň (ako vo Finderi). Ostatné stĺpce cesty si nechajú svoje radenie.
+    /// </summary>
     private void ApplySort(SortField field, bool descending)
     {
         _sortField = field;
         _sortDescending = descending;
-        if (SortFolder is { } folder)
+        if (SortTarget is { } folder)
         {
             Finder.Core.Navigation.FolderSort.Remember(App.Settings.FolderSort, folder, new SortChoice(field, descending), NewestFirstFolders);
             App.Settings.Save();
         }
-        _nav.Comparer = new ItemComparer(field, descending);
         _ = RunAsync(() => _nav.RefreshAsync());
     }
+
+    /// <summary>Zoskupenia, ktoré si používateľ môže zvoliť (bez pevného Drive).</summary>
+    private static readonly GroupMode[] UserGroupModes = { GroupMode.Auto, GroupMode.None, GroupMode.Date, GroupMode.Kind, GroupMode.Size };
 
     private void ApplyGroup(GroupMode mode)
     {
@@ -812,25 +818,40 @@ public partial class MainWindow
         UpdateAltView();
     }
 
-    /// <summary>Priečinok, podľa ktorého sa riadi radenie: koreň zobrazenia (prvý stĺpec).</summary>
+    /// <summary>Priečinok, podľa ktorého sa riadia možnosti zobrazenia: koreň zobrazenia (prvý stĺpec).</summary>
     private string? SortFolder => _nav.RootPath ?? _nav.CurrentPath;
+
+    /// <summary>Priečinok, ktorého radenie sa mení v menu Zoradiť: aktívny stĺpec (kde používateľ práve je).</summary>
+    private string? SortTarget =>
+        _activeIndex >= 0 && _activeIndex < _vms.Count ? _vms[_activeIndex].Column.Path : _nav.CurrentPath;
 
     /// <summary>Priečinky radené predvolene od najnovších: Stiahnuté a Nedávne.</summary>
     private static string?[] NewestFirstFolders =>
         new[] { KnownFolders.GetPath(KnownFolders.Downloads), KnownFolders.GetPath(KnownFolders.Recent), Environment.GetFolderPath(Environment.SpecialFolder.Recent) };
 
-    /// <summary>
-    /// Po zmene priečinka nastaví radenie podľa neho: Stiahnuté a Nedávne od najnovších, ostatné podľa abecedy, alebo zapamätané.
-    /// Ak sa radenie zmenilo, stĺpce sa znova zoradia (obnovenie).
-    /// </summary>
+    /// <summary>Radenie daného priečinka: zapamätané, inak Stiahnuté a Nedávne od najnovších, ostatné podľa abecedy.</summary>
+    private static SortChoice SortFor(string? folder) =>
+        Finder.Core.Navigation.FolderSort.For(folder, App.Settings.FolderSort, NewestFirstFolders);
+
+    /// <summary>Porovnávač pre stĺpec daného priečinka (každý stĺpec sa radí podľa svojho priečinka).</summary>
+    private static IComparer<FileSystemItem> ComparerFor(string folder)
+    {
+        var choice = SortFor(folder);
+        return new ItemComparer(choice.Field, choice.Descending);
+    }
+
+    /// <summary>Zoskupenie pre stĺpec daného priečinka (Auto = podľa dátumu, keď sa ten priečinok radí podľa dátumu).</summary>
+    private Finder.Core.Navigation.GroupMode GroupFor(string? folder) =>
+        Finder.Core.Navigation.ItemGroups.Effective(
+            Enum.TryParse<Finder.Core.Navigation.GroupMode>(App.Settings.GroupBy, out var mode) ? mode : Finder.Core.Navigation.GroupMode.Auto,
+            SortFor(folder).Field);
+
+    /// <summary>Nastaví zobrazené radenie (menu Zoradiť, hlavičky Zoznamu) podľa aktívneho stĺpca.</summary>
     private void SyncFolderSort()
     {
-        var wanted = Finder.Core.Navigation.FolderSort.For(SortFolder, App.Settings.FolderSort, NewestFirstFolders);
+        var wanted = SortFor(SortTarget);
         _sortField = wanted.Field;
         _sortDescending = wanted.Descending;
-        if (_nav.Comparer is ItemComparer current && current.Field == wanted.Field && current.Descending == wanted.Descending) return;
-        _nav.Comparer = new ItemComparer(wanted.Field, wanted.Descending);
-        _ = RunAsync(() => _nav.RefreshAsync());
     }
 
     /// <summary>Štítky ▾: štítky vybranej položky (✓), klik pridá / odoberie. Bez výberu ukáže položky so štítkom.</summary>

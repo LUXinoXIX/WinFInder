@@ -36,6 +36,12 @@ public sealed class ColumnNavigator
         get => _comparer;
         set => _comparer = value ?? ItemComparer.FoldersFirstByName;
     }
+    /// <summary>
+    /// Zoradenie podľa priečinka (ako vo Finderi): ak je nastavené, každý stĺpec sa radí podľa svojho priečinka
+    /// a <see cref="Comparer"/> platí len ako záloha. Po zmene voľby pre priečinok zavolať <see cref="RefreshAsync"/>.
+    /// </summary>
+    public Func<string, IComparer<FileSystemItem>?>? ComparerFor { get; set; }
+
     public IReadOnlyList<Column> Columns => _columns;
     public event EventHandler? Changed;
 
@@ -301,7 +307,7 @@ public sealed class ColumnNavigator
         {
             items.Add(item);
         }
-        items.Sort(_comparer);
+        items.Sort(ComparerFor?.Invoke(path) ?? _comparer);
         return new Column(path, items);
     }
 }
