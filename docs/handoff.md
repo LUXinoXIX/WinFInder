@@ -572,3 +572,8 @@ Body 1, 3, 4, 5 z porovnania s Finderom a Prieskumníkom (bod 2 „skryté súbo
 - Screenshot `82-sort-per-folder` (`--sort-date-here`): posledný stĺpec podľa dátumu, nadradené podľa názvu.
 - Možnosti zobrazenia (Ctrl+J) sa ukazovali len ako nadpis: panel bol vložený do ContextMenu a šablóna MenuItem má pevnú výšku 32 px. Teraz je to `Popup` so vzhľadom menu; pribudli voľby Zoradiť podľa a Zoskupiť podľa. Screenshot `83-view-options`.
 - Zoskupiť podľa ▸ malo prázdnu poslednú položku (`GroupMode.Drive`, pevné zoskupenie diskov); v menu sa už neukazuje (`UserGroupModes`). Text Auto: „Automaticky (Dnes, Včera… pri radení podľa dátumu)".
+
+### 8.41 Náhľad Office v pravom paneli, spúšťanie mimo UI vlákna (3. 12. 2026)
+- Hlásené: pravý panel pri Word/Excel/PowerPoint ukazoval len ikonu alebo prázdny list (miniatúra Shellu z `IShellItemImageFactory`; Office ju často neuloží). Panel teraz pre dokumenty Office (`OfficeExtensions` v `MainWindow.Preview.cs`) po 300 ms pokoja výberu spustí preview handler Windows (`PreviewHandler`, rovnaký `PreviewHandlerHost` ako Quick Look), miniatúra ostáva ako zástupca, kým sa handler nenačíta alebo keď zlyhá. Súbory „iba online" nie. Natívne okno handlera sa neorezáva (airspace), preto sa skryje, keď je panel posunutý nadol.
+- Neoverené v CI (nie je tam Office a handler kreslí do cudzieho okna); v screenshot režime sa handler v paneli nespúšťa.
+- `error.log` od používateľa: chyby `IInitializeWithFile` z 30. 11. sú opravené v 8.23. Záznam `ShellExecuteEx … (5, 37031 ms)` je diagnostika náhrady cez Prieskumník; `ShellLaunch.OpenAsync` teraz spúšťa ShellExecuteEx na samostatnom vlákne STA, takže okno počas výzvy SmartScreen/UAC alebo kontroly antivírusom nezamrzne.

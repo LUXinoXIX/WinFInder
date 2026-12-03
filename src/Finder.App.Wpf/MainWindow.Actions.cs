@@ -237,7 +237,7 @@ public partial class MainWindow
             {
                 var temp = await Finder.Core.Archives.ZipFolderProvider.ExtractAsync(item.FullPath,
                     Path.Combine(Path.GetTempPath(), "FinderForWindows", "zip"));
-                if (OpenFile(item with { FullPath = temp })) RecordFileOpened(item.FullPath, temp);
+                if (await OpenFile(item with { FullPath = temp })) RecordFileOpened(item.FullPath, temp);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
             {
@@ -251,7 +251,7 @@ public partial class MainWindow
             Navigate(() => _nav.OpenAsync(target));
             return;
         }
-        if (OpenFile(item)) RecordFileOpened(item.FullPath);
+        if (await OpenFile(item)) RecordFileOpened(item.FullPath);
     }
 
     // ---------------------------------------------------------------- kontextové menu

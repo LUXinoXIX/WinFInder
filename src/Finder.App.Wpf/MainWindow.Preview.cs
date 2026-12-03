@@ -19,6 +19,7 @@ public partial class MainWindow
         _previewCts = new CancellationTokenSource();
         var token = _previewCts.Token;
 
+        ClearPreviewHandler();
         if (ShowMultiPreview()) return;
         var item = CurrentItem;
         if (item is null)
@@ -124,6 +125,61 @@ public partial class MainWindow
         {
             PreviewFileIcon.Visibility = Visibility.Visible;
         }
+
+        // Word, Excel, PowerPoint: miniatúra Shellu býva len ikona alebo prázdny list, skutočný obsah ukáže preview handler.
+        if (UsePanelHandler(item)) await ShowPanelHandlerAsync(item, token);
+    }
+
+    /// <summary>Dokumenty Office, ktoré panel ukáže cez preview handler Windows (nie súbory „iba online", tie by sa sťahovali).</summary>
+    public static readonly HashSet<string> OfficeExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".doc", ".docx", ".docm", ".dot", ".dotx", ".dotm", ".rtf", ".odt",
+        ".xls", ".xlsx", ".xlsm", ".xlsb", ".xlt", ".xltx", ".ods",
+        ".ppt", ".pptx", ".pptm", ".pps", ".ppsx", ".pot", ".potx", ".odp",
+        ".vsd", ".vsdx",
+    };
+
+    private static bool UsePanelHandler(FileSystemItem item) =>
+        !item.IsDirectory && item.Cloud != CloudState.OnlineOnly && Path.IsPathRooted(item.FullPath)
+        && OfficeExtensions.Contains(Path.GetExtension(item.Name))
+        && App.Options.ScreenshotPath is null;   // v CI nie je Office; handler kreslí do cudzieho okna (screenshot by ho nezachytil)
+
+    private bool _panelHandlerShown;
+
+    private async Task ShowPanelHandlerAsync(FileSystemItem item, CancellationToken token)
+    {
+        // Pri prechádzaní šípkami nespúšťať Office pre každú položku: až keď výber chvíľu stojí.
+        try { await Task.Delay(300, token); } catch (OperationCanceledException) { return; }
+        if (token.IsCancellationRequested) return;
+        PreviewHandler.Visibility = Visibility.Visible;
+        await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Loaded);   // okno handlera už má rozmer
+        if (token.IsCancellationRequested) return;
+        if (await PreviewHandler.ShowAsync(item.FullPath, token) && !token.IsCancellationRequested)
+        {
+            _panelHandlerShown = true;
+            UpdatePanelHandlerVisibility();
+            return;
+        }
+        if (!token.IsCancellationRequested) PreviewHandler.Visibility = Visibility.Collapsed;
+    }
+
+    private void ClearPreviewHandler()
+    {
+        _panelHandlerShown = false;
+        PreviewHandler.Clear();
+        PreviewHandler.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>
+    /// Natívne okno handlera sa neorezáva podľa WPF (airspace): pri posunutí panela by prekrylo susedné prvky,
+    /// preto sa ukazuje len vtedy, keď je panel celkom hore.
+    /// </summary>
+    private void UpdatePanelHandlerVisibility() =>
+        PreviewHandler.Visibility = _panelHandlerShown && PreviewScroll.VerticalOffset < 1 ? Visibility.Visible : Visibility.Collapsed;
+
+    private void OnPreviewScrollChanged(object sender, ScrollChangedEventArgs e)
+    {
+        if (_panelHandlerShown) UpdatePanelHandlerVisibility();
     }
 
     private void AddPreviewRow(string label, string value, string? glyph = null, string? glyphBrushKey = null, int insertAt = -1)

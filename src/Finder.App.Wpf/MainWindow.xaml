@@ -574,7 +574,7 @@
       <!-- ============ Náhľadový panel ============ -->
       <Border Grid.Column="2" Background="{DynamicResource FinderContentBrush}" BorderThickness="1,1,0,0"
               BorderBrush="{DynamicResource FinderBorderBrush}">
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <ScrollViewer x:Name="PreviewScroll" VerticalScrollBarVisibility="Auto" ScrollChanged="OnPreviewScrollChanged">
           <StackPanel x:Name="PreviewContent" Margin="16,20,16,16" Visibility="Collapsed">
             <Border Height="200" CornerRadius="8" Background="{DynamicResource FinderPreviewBackgroundBrush}"
                     BorderThickness="1" BorderBrush="{DynamicResource FinderBorderBrush}" ClipToBounds="True">
@@ -589,6 +589,8 @@
                 <TextBlock x:Name="PreviewText" Margin="14,12" FontFamily="Cascadia Mono, Consolas" FontSize="11"
                            TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Visibility="Collapsed"
                            Foreground="{DynamicResource FinderTextBrush}"/>
+                <!-- Word, Excel, PowerPoint: skutočný náhľad cez preview handler Windows (ako panel ukážky v Prieskumníkovi) -->
+                <local:PreviewHandlerHost x:Name="PreviewHandler" Margin="1" Visibility="Collapsed"/>
               </Grid>
             </Border>
 
