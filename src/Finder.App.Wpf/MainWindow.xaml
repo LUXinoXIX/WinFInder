@@ -208,7 +208,7 @@
             </RadioButton>
           </StackPanel>
         </Border>
-        <Button Style="{StaticResource FlatButton}" ToolTip="{local:T 'Zoradiť'}" Click="OnSortClick">
+        <Button x:Name="SortButton" Style="{StaticResource FlatButton}" ToolTip="{local:T 'Zoradiť'}" Click="OnSortClick">
           <TextBlock><Run Text="{local:T 'Zoradiť'}"/><Run Text=" ▾" FontSize="10"/></TextBlock>
         </Button>
         <Button Style="{StaticResource FlatButton}" ToolTip="{local:T 'Štítky'}" Click="OnTagsClick">

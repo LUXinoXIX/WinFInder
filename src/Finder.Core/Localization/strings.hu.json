@@ -11,7 +11,7 @@
  "Aplikácie": "Alkalmazások",
  "Archív nemá priečinok.": "Az archívumban nincs mappa.",
  "Archívy": "Archívumok",
- "Automaticky (podľa dátumu pri radení podľa dátumu)": "Automatikus (dátum szerint, ha dátum szerint rendez)",
+ "Automaticky (Dnes, Včera… pri radení podľa dátumu)": "Automatikus (Ma, Tegnap… dátum szerinti rendezéskor)",
  "Autor": "Szerző",
  "Autori": "Szerzők",
  "Bez skupín": "Nincs csoportosítás",
@@ -434,5 +434,6 @@
  "Žltá": "Sárga",
  "„{0}“ je v Koši. Ak ho chcete otvoriť, najprv ho obnovte (pravý klik → Obnoviť).": "„{0}” a Lomtárban van. A megnyitáshoz először állítsa vissza (jobb kattintás → Visszaállítás).",
  "„{0}“ sa nepodarilo otvoriť.": "„{0}” nem nyitható meg.",
- "„{0}“ sa nepodarilo rozbaliť: {1}": "„{0}” nem bontható ki: {1}"
+ "„{0}“ sa nepodarilo rozbaliť: {1}": "„{0}” nem bontható ki: {1}",
+ "Zoradiť podľa": "Rendezés"
 }

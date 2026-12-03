@@ -1,6 +1,8 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Media;
 using Finder.Core.Navigation;
 
 namespace FinderApp;
@@ -58,16 +60,19 @@ public partial class MainWindow
         }
     }
 
-    private void ShowViewOptions(UIElement? placement = null)
+    private System.Windows.Controls.Primitives.Popup ShowViewOptions(UIElement? placement = null)
     {
         var folder = SortFolder;
         var current = OptionsFor(folder);
-        var menu = new ContextMenu { StaysOpen = true };
-        if (placement is not null)
+        // Vlastné okienko (Popup), nie ContextMenu: položka menu má pevnú výšku 32 px a panel by orezala na nadpis.
+        var menu = new System.Windows.Controls.Primitives.Popup
         {
-            menu.PlacementTarget = placement;
-            menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
-        }
+            StaysOpen = false,
+            AllowsTransparency = true,
+            PlacementTarget = placement ?? (UIElement)ColumnsHost,
+            Placement = placement is not null ? System.Windows.Controls.Primitives.PlacementMode.Bottom : System.Windows.Controls.Primitives.PlacementMode.MousePoint,
+            FlowDirection = FlowDirection,
+        };
 
         var name = folder is null ? "" : DisplayName(PathSegments.Split(folder)[^1]);
         var panel = new StackPanel { Margin = new Thickness(12, 8, 12, 8), Width = 260 };
@@ -84,13 +89,48 @@ public partial class MainWindow
         textSize.SelectedItem = (int)current.TextSize;
         panel.Children.Add(textSize);
 
+        // Zoradenie a zoskupenie (ako Cmd+J vo Finderi): radenie platí pre priečinok, kde používateľ je.
+        panel.Children.Add(new TextBlock { Text = T("Zoradiť podľa") });
+        var sortBox = new ComboBox { Margin = new Thickness(0, 4, 0, 12), HorizontalAlignment = HorizontalAlignment.Stretch };
+        var sortFields = new[] { (T("Názov"), SortField.Name), (T("Druh"), SortField.Kind), (T("Dátum zmeny"), SortField.Modified), (T("Veľkosť"), SortField.Size) };
+        foreach (var (title, _) in sortFields) sortBox.Items.Add(title);
+        sortBox.SelectedIndex = Array.FindIndex(sortFields, f => f.Item2 == _sortField);
+        sortBox.SelectionChanged += (_, _) =>
+        {
+            if (sortBox.SelectedIndex < 0) return;
+            var field = sortFields[sortBox.SelectedIndex].Item2;
+            if (field != _sortField) ApplySort(field, field == SortField.Modified);
+        };
+        panel.Children.Add(sortBox);
+
+        panel.Children.Add(new TextBlock { Text = T("Zoskupiť podľa") });
+        var groupBox = new ComboBox { Margin = new Thickness(0, 4, 0, 12), HorizontalAlignment = HorizontalAlignment.Stretch };
+        foreach (var mode in UserGroupModes) groupBox.Items.Add(ItemGroups.Title(mode));
+        var chosenGroup = Enum.TryParse<GroupMode>(App.Settings.GroupBy, out var g) ? g : GroupMode.Auto;
+        groupBox.SelectedIndex = Array.IndexOf(UserGroupModes, chosenGroup);
+        groupBox.SelectionChanged += (_, _) =>
+        {
+            if (groupBox.SelectedIndex >= 0) ApplyGroup(UserGroupModes[groupBox.SelectedIndex]);
+        };
+        panel.Children.Add(groupBox);
+
         var buttons = new StackPanel { Orientation = Orientation.Horizontal };
         var asDefault = new Button { Content = T("Použiť ako predvolené"), Style = (Style)FindResource("OutlineButton"), Margin = new Thickness(0, 0, 8, 0) };
         var close = new Button { Content = T("Hotovo"), Style = (Style)FindResource("AccentButton"), MinWidth = 70 };
         buttons.Children.Add(asDefault);
         buttons.Children.Add(close);
         panel.Children.Add(buttons);
-        menu.Items.Add(panel);
+        menu.Child = new Border
+        {
+            Margin = new Thickness(10, 4, 10, 14),
+            CornerRadius = new CornerRadius(8),
+            BorderThickness = new Thickness(1),
+            Background = (Brush)FindResource("FinderMenuBrush"),
+            BorderBrush = (Brush)FindResource("FinderBorderBrush"),
+            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 16, ShadowDepth = 4, Direction = 270, Opacity = 0.22 },
+            Child = panel,
+        };
+        TextElement.SetForeground(panel, (Brush)FindResource("FinderTextBrush"));
 
         ViewOptions Read() => new() { IconSize = iconSlider.Value, TextSize = textSize.SelectedItem is int t ? t : 13 };
         void Save(string key)
@@ -120,6 +160,8 @@ public partial class MainWindow
         };
         close.Click += (_, _) => menu.IsOpen = false;
         menu.IsOpen = true;
+        iconSlider.Focus();
+        return menu;
     }
 
     // ---------------------------------------------------------------- Prejsť na priečinok

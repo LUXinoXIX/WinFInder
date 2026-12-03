@@ -34,6 +34,7 @@ public partial class MainWindow
         var nav = new ColumnNavigator(new Finder.Core.Archives.ZipFolderProvider(new VirtualFolderProvider(new FileSystemProvider())), new ItemComparer(_sortField, _sortDescending))
         {
             IncludeHidden = HiddenToggle?.IsChecked == true,
+            ComparerFor = ComparerFor,
         };
         var tab = new TabState { Nav = nav };
         nav.Changed += (_, _) =>

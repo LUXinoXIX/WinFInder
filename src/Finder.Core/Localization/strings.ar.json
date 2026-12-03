@@ -11,7 +11,7 @@
  "Aplikácie": "التطبيقات",
  "Archív nemá priečinok.": "لا يحتوي الأرشيف على مجلد.",
  "Archívy": "الأرشيفات",
- "Automaticky (podľa dátumu pri radení podľa dátumu)": "تلقائي (حسب التاريخ عند الفرز حسب التاريخ)",
+ "Automaticky (Dnes, Včera… pri radení podľa dátumu)": "تلقائي (اليوم، أمس… عند الفرز حسب التاريخ)",
  "Autor": "المؤلف",
  "Autori": "المؤلفون",
  "Bez skupín": "بدون مجموعات",
@@ -434,5 +434,6 @@
  "Žltá": "أصفر",
  "„{0}“ je v Koši. Ak ho chcete otvoriť, najprv ho obnovte (pravý klik → Obnoviť).": "\"{0}\" موجود في سلة المحذوفات. لفتحه، قم باستعادته أولًا (انقر بزر الماوس الأيمن ← استعادة).",
  "„{0}“ sa nepodarilo otvoriť.": "تعذر فتح \"{0}\".",
- "„{0}“ sa nepodarilo rozbaliť: {1}": "تعذر استخراج \"{0}\": {1}"
+ "„{0}“ sa nepodarilo rozbaliť: {1}": "تعذر استخراج \"{0}\": {1}",
+ "Zoradiť podľa": "فرز حسب"
 }

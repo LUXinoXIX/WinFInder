@@ -79,6 +79,9 @@ foreach ($name in $dates.Keys) {
 }
 Shot '18-sort-date-columns'   'light' 'Projekty' '--sort-date'
 Shot '19-sort-date-list'      'dark'  '' '--sort-date --view list'
+# Radenie platí len pre priečinok, kde používateľ je: posledný stĺpec podľa dátumu, nadradené podľa názvu
+Shot '83-view-options'       'light' 'Projekty\Finder pre Windows\logo.png' '--view-options'
+Shot '82-sort-per-folder'     'light' 'Projekty\Finder pre Windows\logo.png' '--sort-date-here'
 
 # Disky v paneli: Tento počítač / Sieť / Vysúvateľné médiá (ukážkové jednotky)
 Shot '21-sidebar-drives'      'light' $logo '--demo-drives --favorite Projekty --favorite "Projekty\Finder pre Windows"'
