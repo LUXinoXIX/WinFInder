@@ -435,5 +435,6 @@
  "„{0}“ je v Koši. Ak ho chcete otvoriť, najprv ho obnovte (pravý klik → Obnoviť).": "\"{0}\" موجود في سلة المحذوفات. لفتحه، قم باستعادته أولًا (انقر بزر الماوس الأيمن ← استعادة).",
  "„{0}“ sa nepodarilo otvoriť.": "تعذر فتح \"{0}\".",
  "„{0}“ sa nepodarilo rozbaliť: {1}": "تعذر استخراج \"{0}\": {1}",
- "Zoradiť podľa": "فرز حسب"
+ "Zoradiť podľa": "فرز حسب",
+ "Iba online v OneDrive. Náhľad sa zobrazí po stiahnutí (Otvoriť).": "متصل فقط في OneDrive. ستظهر المعاينة بعد تنزيل الملف (فتح)."
 }

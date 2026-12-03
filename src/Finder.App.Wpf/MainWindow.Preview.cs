@@ -46,6 +46,7 @@ public partial class MainWindow
         if (item.IsDevice) PreviewDeviceIcon.Item = item;
         else if (item.IsDirectory) PreviewFolderIcon.Item = item;
         PreviewFileIcon.Visibility = Visibility.Collapsed;
+        PreviewCloudHint.Visibility = Visibility.Collapsed;
 
         PreviewName.Text = item.Name;
         PreviewRows.Children.Clear();
@@ -135,6 +136,9 @@ public partial class MainWindow
         {
             PreviewFileIcon.Visibility = Visibility.Visible;
         }
+        // „Iba online": náhľad sa nesťahuje, povedať prečo je len ikona.
+        PreviewCloudHint.Visibility = item.Cloud == CloudState.OnlineOnly && result?.Text is null && result?.IsPhoto != true
+            ? Visibility.Visible : Visibility.Collapsed;
 
         // Word, Excel, PowerPoint: miniatúra Shellu býva len ikona alebo prázdny list, skutočný obsah ukáže preview handler.
         if (UsePanelHandler(item)) await ShowPanelHandlerAsync(item, token);

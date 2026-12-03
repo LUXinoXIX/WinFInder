@@ -435,5 +435,6 @@
  "„{0}“ je v Koši. Ak ho chcete otvoriť, najprv ho obnovte (pravý klik → Obnoviť).": "„{0}“ befindet sich im Papierkorb. Um es zu öffnen, stellen Sie es zuerst wieder her (Rechtsklick → Wiederherstellen).",
  "„{0}“ sa nepodarilo otvoriť.": "„{0}“ konnte nicht geöffnet werden.",
  "„{0}“ sa nepodarilo rozbaliť: {1}": "„{0}“ konnte nicht entpackt werden: {1}",
- "Zoradiť podľa": "Sortieren nach"
+ "Zoradiť podľa": "Sortieren nach",
+ "Iba online v OneDrive. Náhľad sa zobrazí po stiahnutí (Otvoriť).": "Nur online in OneDrive. Die Vorschau erscheint nach dem Herunterladen (Öffnen)."
 }

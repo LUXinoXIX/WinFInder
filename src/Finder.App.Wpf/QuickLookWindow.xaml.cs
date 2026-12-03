@@ -143,6 +143,9 @@ public partial class QuickLookWindow : Window
 
     public async void Show(FileSystemItem item, string details)
     {
+        // „Iba online": obsah sa kvôli náhľadu nesťahuje (rozhodnutie používateľa), povedať prečo je len ikona.
+        if (!item.IsDirectory && item.Cloud == CloudState.OnlineOnly)
+            details += "\n" + T("Iba online v OneDrive. Náhľad sa zobrazí po stiahnutí (Otvoriť).");
         Item = item;
         _cts?.Cancel();
         _cts = new CancellationTokenSource();

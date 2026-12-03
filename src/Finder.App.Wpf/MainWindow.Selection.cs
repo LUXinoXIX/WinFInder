@@ -266,6 +266,7 @@ public partial class MainWindow
         PreviewImage.Visibility = Visibility.Collapsed;
         PreviewText.Visibility = Visibility.Collapsed;
         PreviewFileIcon.Visibility = Visibility.Collapsed;
+        PreviewCloudHint.Visibility = Visibility.Collapsed;
         PreviewFolderIcon.Visibility = Visibility.Visible;
         PreviewFolderIcon.Item = null;
         PreviewRows.Children.Clear();

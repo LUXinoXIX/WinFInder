@@ -590,6 +590,9 @@
                            TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Visibility="Collapsed"
                            Foreground="{DynamicResource FinderTextBrush}"/>
                 <!-- Word, Excel, PowerPoint: skutočný náhľad cez preview handler Windows (ako panel ukážky v Prieskumníkovi) -->
+                <TextBlock x:Name="PreviewCloudHint" Margin="12,0,12,10" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                           TextAlignment="Center" TextWrapping="Wrap" FontSize="11" Visibility="Collapsed"
+                           Foreground="{DynamicResource FinderTextSecondaryBrush}" Text="{local:T 'Iba online v OneDrive. Náhľad sa zobrazí po stiahnutí (Otvoriť).'}"/>
                 <local:PreviewHandlerHost x:Name="PreviewHandler" Margin="1" Visibility="Collapsed"/>
               </Grid>
             </Border>
