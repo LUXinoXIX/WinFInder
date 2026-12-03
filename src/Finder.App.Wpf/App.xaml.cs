@@ -85,6 +85,7 @@ public partial class App : Application
     {
         Options = AppOptions.Parse(e.Args);
         // Príkazy pre inštalátor (bez okna): zapnúť / vypnúť Finder namiesto Prieskumníka, uložiť záchranný skript.
+        Loc.SetLanguage(Loc.Resolve(null, System.Globalization.CultureInfo.CurrentUICulture), System.Globalization.CultureInfo.CurrentCulture);
         if (RunSetupCommand(e.Args) is { } exitCode)
         {
             Environment.Exit(exitCode);
@@ -98,8 +99,10 @@ public partial class App : Application
             return;
         }
         DispatcherUnhandledException += OnUnhandledException;
+        SessionEnding += (_, _) => FinderApp.MainWindow.SaveSession(final: true);
         AppDomain.CurrentDomain.UnhandledException += (_, args) => LogError(args.ExceptionObject as Exception);
         Settings = AppSettings.Load();
+        ApplyLanguage(Options.Language ?? Settings.Language);
         if (Options.SidebarAccent) Settings.SidebarStyle = "gray-blue";
         if (Options.SidebarStyle is { } sidebar) Settings.SidebarStyle = sidebar;
         if (Options.TabStyle is { } tabs)
@@ -121,6 +124,8 @@ public partial class App : Application
                 FinderApp.MainWindow.OpenFromOtherInstance(args, from);
             }));
             KeepExplorerIntegration();
+            TaskbarJumpList.Schedule();   // ponuka ikony na paneli úloh: Pripnuté, Často používané
+            DialogSwitcher.Apply();       // Ctrl+G a tlačidlo pri dialógoch Otvoriť / Uložiť ako iných aplikácií
         }
         // Sieť doplní počítače aj zo zdieľaných priečinkov v Obľúbených (\\Mac\Home → \\Mac).
         Finder.Shell.VirtualFolderProvider.KnownUncPaths = () => Settings.Favorites?.ToArray() ?? Array.Empty<string>();
@@ -154,11 +159,11 @@ public partial class App : Application
         LogError(e.Exception);
         e.Handled = true;
         if (Options.ScreenshotPath is not null) return;
-        MessageBox.Show($"Nastala neočakávaná chyba:\n{e.Exception.Message}\n\nPodrobnosti sú v súbore {ErrorLog}",
+        MessageBox.Show(F("Nastala neočakávaná chyba:\n{0}\n\nPodrobnosti sú v súbore {1}", e.Exception.Message, ErrorLog),
             "Finder", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
-    private static void LogError(Exception? ex)
+    internal static void LogError(Exception? ex)
     {
         if (ex is null) return;
         Console.Error.WriteLine(ex);
@@ -190,6 +195,19 @@ public partial class App : Application
     /// Voliteľný vzhľad: ľavý panel (sivý / sivý s modrým výberom / modrý s tmavšími modrými ikonami a výberom)
     /// a pruh kariet (tmavší). Kľúče sa nastavia nad slovníkom témy, takže fungujú vo svetlej aj tmavej.
     /// </summary>
+    /// <summary>
+    /// Jazyk aplikácie ("auto"/null = podľa Windowsu). Hebrejčina a arabčina zrkadlia všetky okná (sprava doľava).
+    /// Volá sa raz pri štarte pred vytvorením okien; zmena v Nastaveniach platí po reštarte.
+    /// </summary>
+    private static void ApplyLanguage(string? setting)
+    {
+        var ui = System.Globalization.CultureInfo.CurrentUICulture;
+        Loc.SetLanguage(Loc.Resolve(setting, ui), System.Globalization.CultureInfo.CurrentCulture);
+        System.Threading.Thread.CurrentThread.CurrentUICulture = Loc.Culture;
+        // Sprava doľava: každé okno si nastaví FlowDirection v konštruktore; šípky vyberá Glyphs
+        // (symboly písma sa nezrkadlia), obrázky WPF pri zrkadlení neprevracia.
+    }
+
     public static void ApplyAppearance()
     {
         var theme = Current.Resources.MergedDictionaries[0];

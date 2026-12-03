@@ -108,6 +108,7 @@ public sealed class ZipFolderProvider : IFolderProvider
             Directory.CreateDirectory(folder);
             var target = Path.Combine(folder, Path.GetFileName(entry.Name));
             entry.ExtractToFile(target, overwrite: true);
+            MarkOfTheWeb.Write(target, MarkOfTheWeb.ForExtracted(MarkOfTheWeb.Read(zip.Archive), zip.Archive));
             return target;
         }, token).ConfigureAwait(false);
     }

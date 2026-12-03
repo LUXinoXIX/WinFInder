@@ -46,13 +46,15 @@ public sealed class VirtualFolderProvider : IFolderProvider
     /// <summary>Ďalšie známe sieťové cesty (Obľúbené na \\server\share…), z ktorých sa doplnia počítače do Siete.</summary>
     public static Func<IEnumerable<string>>? KnownUncPaths { get; set; }
 
-    private const string NoComputersMessage =
-        "V sieti sa nenašli žiadne počítače. Skontrolujte, či je v Nastaveniach Windows zapnuté Zisťovanie siete "
-        + "(Sieť a internet → Rozšírené nastavenia siete → Rozšírené nastavenia zdieľania), alebo zadajte do adresného riadka \\\\počítač.";
+    private static string NoComputersMessage => T("V sieti sa nenašli žiadne počítače. Skontrolujte, či je v Nastaveniach Windows zapnuté Zisťovanie siete (Sieť a internet → Rozšírené nastavenia siete → Rozšírené nastavenia zdieľania), alebo zadajte do adresného riadka \\\\počítač.");
 
     /// <summary>Sieť: počítače zo Shellu (s časovým limitom) + počítače zo sieťových jednotiek a známych zdieľaných priečinkov.</summary>
+    /// <summary>Ukážkové počítače pre screenshoty v CI (tam sieť nie je). Null = skutočná sieť.</summary>
+    public static Func<IReadOnlyList<FileSystemItem>>? NetworkOverride { get; set; }
+
     private static async Task<IReadOnlyList<FileSystemItem>> NetworkItemsAsync(CancellationToken cancellationToken)
     {
+        if (NetworkOverride is { } demo) return demo().Select(i => i with { Device = NetworkDevices.Classify(i.Name) }).ToList();
         IReadOnlyList<FileSystemItem> found;
         try
         {
@@ -84,7 +86,9 @@ public sealed class VirtualFolderProvider : IFolderProvider
             }
             return paths;
         }, cancellationToken).ConfigureAwait(false);
-        var items = VirtualPlaces.MergeServers(found.Where(i => i.IsDirectory), known);
+        var items = VirtualPlaces.MergeServers(found.Where(i => i.IsDirectory), known)
+            .Select(i => i with { Device = NetworkDevices.Classify(i.Name) })   // ikona PC / Mac / NAS… namiesto priečinka
+            .ToList();
         if (items.Count == 0) throw new IOException(NoComputersMessage);
         return items;
     }
@@ -124,8 +128,19 @@ public sealed class VirtualFolderProvider : IFolderProvider
         lock (list) return list.ToList();
     }
 
+    /// <summary>Ukážkové disky pre screenshoty v CI (tam nie je sieť ani USB). Null = skutočné disky.</summary>
+    public static Func<IReadOnlyList<FileSystemItem>>? ThisPcOverride { get; set; }
+
+    /// <summary>Koreň sieťovej jednotky → cesta k serveru (\\server\share), pre náhľad „Sieťová cesta".</summary>
+    public static System.Collections.Concurrent.ConcurrentDictionary<string, string> NetworkPaths { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Disky v „Tento počítač": Pevné disky, Sieťové jednotky, Vysúvateľné médiá (skupiny ako v ľavom paneli),
+    /// v skupine abecedne. Sieťová jednotka ako „nav_objednavky (T:)", cesta k serveru je v náhľade.
+    /// </summary>
     private static IReadOnlyList<FileSystemItem> ThisPcItems()
     {
+        if (ThisPcOverride is { } demo) return ItemGroups.SortDrives(demo());
         var list = new List<FileSystemItem>();
         foreach (var drive in DriveInfo.GetDrives())
         {
@@ -133,15 +148,38 @@ public sealed class VirtualFolderProvider : IFolderProvider
             {
                 if (!drive.IsReady) continue;
                 var root = drive.RootDirectory.FullName;
-                var label = Drives.DisplayName(root)
-                            ?? $"{(string.IsNullOrWhiteSpace(drive.VolumeLabel) ? "Miestny disk" : drive.VolumeLabel)} ({root.TrimEnd('\\')})";
-                list.Add(new FileSystemItem(label, root, true, 0, drive.RootDirectory.LastWriteTimeUtc));
+                var external = drive.DriveType == DriveType.Fixed && Drives.IsExternalBus(root);
+                var group = DriveGroups.Classify((DriveKind)(int)drive.DriveType, external) ?? DriveGroup.ThisPc;
+                var remote = group == DriveGroup.Network ? Drives.RemotePath(root) : null;
+                if (remote is not null) NetworkPaths[root] = remote.TrimEnd('\\');
+                var label = remote is not null
+                    ? Ltr(DriveGroups.NetworkDriveTitle(root, remote, root))
+                    : Ltr(Drives.DisplayName(root)
+                          ?? F("{0} ({1})", (string.IsNullOrWhiteSpace(drive.VolumeLabel) ? T("Miestny disk") : drive.VolumeLabel), root.TrimEnd('\\')));
+                list.Add(new FileSystemItem(label, root, true, 0, drive.RootDirectory.LastWriteTimeUtc, Drive: group, Space: SpaceOf(drive)));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
             }
         }
-        return list;
+        // Sieťové umiestnenia ako v Prieskumníku (bez písmena jednotky); server sa nekontaktuje, voľné miesto sa nezisťuje.
+        var mapped = new HashSet<string>(NetworkPaths.Values, StringComparer.OrdinalIgnoreCase);
+        foreach (var location in NetworkLocations.Read())
+            if (!mapped.Contains(location.Path))
+                list.Add(new FileSystemItem(Ltr(location.Name), location.Path, true, 0, DateTimeOffset.MinValue, Drive: DriveGroup.NetworkLocation));
+        return ItemGroups.SortDrives(list);
+    }
+
+    private static DriveSpace? SpaceOf(DriveInfo drive)
+    {
+        try
+        {
+            return drive.TotalSize > 0 ? new DriveSpace(drive.TotalSize, drive.AvailableFreeSpace) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     // ---------------------------------------------------------------- Shell (IShellItem + IEnumShellItems)

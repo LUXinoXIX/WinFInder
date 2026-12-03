@@ -3,4 +3,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>Finder.Core</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Localization\strings.*.json" LogicalName="Finder.Core.Localization.%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
 </Project>

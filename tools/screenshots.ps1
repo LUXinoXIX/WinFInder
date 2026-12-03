@@ -18,12 +18,15 @@ function Shot([string]$name, [string]$theme, [string]$select, [string]$extra = '
     $argString = "--open `"$open`" --theme $theme --screenshot `"$png`""
     if ($select) { $argString += " --select `"$select`"" }
     if ($extra) { $argString += " $extra" }
-    $p = Start-Process -FilePath $exe.FullName -ArgumentList $argString -PassThru
+    $err = Join-Path $env:TEMP "$name.stderr.txt"
+    $p = Start-Process -FilePath $exe.FullName -ArgumentList $argString -PassThru -RedirectStandardError $err
     if (-not $p.WaitForExit(60000)) {
         $p.Kill()
         Write-Warning "${name}: aplikácia sa neukončila do 60 s"
     }
     if (Test-Path $png) { Write-Host "OK  $png" } else { Write-Warning "${name}: screenshot sa nevytvoril" }
+    # Chyby aplikácie (výnimky, test klávesov) do logu CI.
+    if ((Test-Path $err) -and (Get-Item $err).Length -gt 0) { Get-Content $err | Select-Object -First 40 | ForEach-Object { Write-Host "  [$name] $_" } }
 }
 
 $logo = 'Projekty\Finder pre Windows\logo.png'
@@ -54,6 +57,20 @@ Shot '39-tabs-stripe-bottom-dark' 'dark' $logo '--tabs 3 --tab-style both --tab-
 Shot '40-keys-ctrl-t'          'light' $logo '--send-keys "ctrl+T ctrl+N"'
 Shot '41-keys-in-address'      'light' $logo '--send-keys "ctrl+L ctrl+T ctrl+N"'
 
+# Jazyky (--lang): stĺpce v každom jazyku, hebrejčina a arabčina sprava doľava
+Shot '50-lang-en'              'light' $logo '--lang en'
+Shot '51-lang-cs'              'light' $logo '--lang cs'
+Shot '52-lang-de'              'light' $logo '--lang de --tabs 2'
+Shot '53-lang-hu'              'light' $logo '--lang hu'
+Shot '54-lang-pl'              'light' $logo '--lang pl --view list'
+Shot '55-lang-uk'              'dark'  $logo '--lang uk'
+Shot '56-lang-he'              'light' $logo '--lang he --tabs 2'
+Shot '57-lang-ar'              'light' $logo '--lang ar'
+Shot '58-lang-ar-list'         'dark'  $logo '--lang ar --view list'
+Shot '59-lang-he-settings'     'light' $logo '--lang he --settings'
+Shot '60-lang-en-search'       'light' $logo '--lang en --search "a"'
+Shot '61-lang-de-info'         'light' $logo '--lang de --info'
+
 # Zoradenie podľa dátumu: ukážkovým položkám sa nastavia rôzne dátumy (oddeľovače Dnes, Včera, …)
 $dates = @{ 'Fotky' = -1; 'Hudba' = -3; 'Školenia' = -12; 'Účtovníctvo' = -75; 'Zoznam úloh.txt' = -420 }
 foreach ($name in $dates.Keys) {
@@ -62,10 +79,64 @@ foreach ($name in $dates.Keys) {
 }
 Shot '18-sort-date-columns'   'light' 'Projekty' '--sort-date'
 Shot '19-sort-date-list'      'dark'  '' '--sort-date --view list'
+# Radenie platí len pre priečinok, kde používateľ je: posledný stĺpec podľa dátumu, nadradené podľa názvu
+Shot '83-view-options'       'light' 'Projekty\Finder pre Windows\logo.png' '--view-options'
+Shot '82-sort-per-folder'     'light' 'Projekty\Finder pre Windows\logo.png' '--sort-date-here'
 
 # Disky v paneli: Tento počítač / Sieť / Vysúvateľné médiá (ukážkové jednotky)
 Shot '21-sidebar-drives'      'light' $logo '--demo-drives --favorite Projekty --favorite "Projekty\Finder pre Windows"'
 Shot '22-sidebar-drives-blue' 'dark'  $logo '--demo-drives --sidebar blue'
+Shot '48-network-drive-tooltip' 'light' $logo '--demo-drives --tooltip "\\enas.eis.local\nav_objednavky"'
+Shot '49-network-drives-he'   'light' $logo '--demo-drives --lang he'
+# Tento počítač: skupiny Pevné disky / Sieťové jednotky / Vysúvateľné médiá, náhľad sieťovej jednotky so sieťovou cestou
+Shot '62-this-pc-groups'      'light' 'nav_objednavky (T:)' "--demo-drives --demo-root `"$folder`"" 'shell:MyComputerFolder'
+Shot '63-this-pc-groups-list' 'dark'  'nav_objednavky (T:)' "--demo-drives --demo-root `"$folder`" --view list" 'shell:MyComputerFolder'
+Shot '64-network-devices'     'light' 'MacBook-Pro-Martin' "--demo-drives --demo-root `"$folder`"" 'shell:NetworkPlacesFolder'
+Shot '65-network-devices-icons' 'dark' 'enas.eis.local' "--demo-drives --demo-root `"$folder`" --view icons" 'shell:NetworkPlacesFolder'
+Shot '73-this-pc-icons'        'light' '' "--demo-drives --demo-root `"$folder`" --view icons" 'shell:MyComputerFolder'
+Shot '74-this-pc-list-dark'    'dark'  '' "--demo-drives --demo-root `"$folder`" --view list" 'shell:MyComputerFolder'
+# Sekcia Cloud v ľavom paneli (ukážkové služby pri --demo-drives), menu Skryť a Nastavenia s prepínačmi
+Shot '75-cloud-sidebar'        'light' 'Fotky' '--demo-drives'
+Shot '76-cloud-menu'           'dark'  'Fotky' '--demo-drives --context-menu "sidebar:Synology Drive"'
+Shot '77-cloud-settings'       'light' 'Fotky' '--demo-drives --settings'
+# Sekcie ľavého panela presunuté ťahaním nadpisu (Vysúvateľné médiá a Sieť hore)
+Shot '78-sidebar-section-order' 'light' 'Fotky' '--demo-drives --section-order "removable,network,favorites,places,cloud,tags"'
+# Skutočné sieťové umiestnenie Windowsu (Network Shortcuts\<názov>\target.lnk → \\localhost\C$), bez ukážkových diskov
+$netLoc = Join-Path $env:APPDATA 'Microsoft\Windows\Network Shortcuts\Zdielane CI'
+New-Item -ItemType Directory -Force -Path $netLoc | Out-Null
+$lnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $netLoc 'target.lnk'))
+$lnk.TargetPath = '\\localhost\C$'
+$lnk.Save()
+Shot '79-network-location'       'light' 'Fotky' '--section-order "network,favorites,cloud,places,removable,tags"'
+Shot '80-this-pc-network-location' 'light' '' '' 'shell:MyComputerFolder'
+# Koniec ľavého panela: Sieť (umiestnenia bez písmena, jednotky, Počítače v sieti naspodku), Kôš a pod ním Štítky
+Shot '81-sidebar-bottom'          'light' 'Fotky' '--demo-drives --sidebar-end --section-order "favorites,cloud,places,removable,network"'
+Remove-Item -Recurse -Force $netLoc -ErrorAction SilentlyContinue
+# Vysunúť USB / odpojiť sieťovú jednotku (tlačidlo ⏏ a kontextové menu v ľavom paneli)
+Shot '66-sidebar-eject'        'light' $logo '--demo-drives'
+Shot '67-sidebar-eject-menu'   'light' $logo '--demo-drives --context-menu "sidebar:USB disk"'
+Shot '68-sidebar-network-menu' 'dark'  $logo '--demo-drives --context-menu "sidebar:nav_objednavky"'
+# Skok písaním názvu (skutočné stlačenia): „sk" → Školenia (bez diakritiky), v Zozname „zo" → Zoznam úloh.txt
+Shot '69-type-select-columns'  'light' '' '--send-keys "type:sk"'
+Shot '70-type-select-list'     'light' '' '--view list --send-keys "type:zo"'
+# Obnovenie okien a kariet po reštarte: dve karty (aktívna Projekty) a druhé okno
+Shot '71-restore-session'      'light' '' "--session `"$folder\Fotky|*$folder\Projekty;$folder\Hudba`""
+# Prepínanie dialógov Otvoriť / Uložiť ako: iný proces otvorí systémový dialóg (WinForms → IFileDialog) v C:\Windows,
+# Finder ukáže tlačidlo s ponukou (72-…-menu.png) a prepne dialóg do svojho priečinka ako Ctrl+G (72-….png, log .dialog.txt)
+$dlgScript = Join-Path $env:TEMP 'finder-open-dialog.ps1'
+Set-Content -Path $dlgScript -Encoding UTF8 -Value @'
+Add-Type -AssemblyName System.Windows.Forms
+[System.Windows.Forms.Application]::EnableVisualStyles()
+$d = New-Object System.Windows.Forms.OpenFileDialog
+$d.InitialDirectory = $env:WINDIR
+$d.Title = 'Open (test)'
+$d.FileName = 'dokument.txt'
+[void]$d.ShowDialog()
+'@
+$dlg = Start-Process powershell -ArgumentList "-NoProfile -STA -ExecutionPolicy Bypass -File `"$dlgScript`"" -PassThru
+Start-Sleep -Seconds 4
+Shot '72-dialog-switch'        'light' 'Projekty' '--dialog-test'
+if (-not $dlg.HasExited) { $dlg.Kill() }
 
 # O aplikácii (dialóg v okne) a Kôš / Tento počítač vo Finderi
 Shot '23-about'             'light' $logo '--about'
@@ -124,6 +195,13 @@ Shot '36-icons-large'         'light' 'Projekty\Finder pre Windows' '--view icon
 
 # Okno Informácie (Ctrl+I)
 Shot '37-info'                'light' 'Projekty\Finder pre Windows\logo.png' '--info'
+# Dokument Word: údaje z docProps (autor, naposledy uložil, uložené s časom, strany, čas úprav)
+Shot '42-docx-preview'        'light' 'Projekty\Finder pre Windows\Špecifikácia.docx'
+Shot '43-docx-info'           'light' 'Projekty\Finder pre Windows\Špecifikácia.docx' '--info'
+Shot '45-menu-terminal'       'light' 'Projekty' '--context-menu "Otvoriť v termináli"'
+Shot '46-menu-copy-to'        'light' 'Projekty\Finder pre Windows\Špecifikácia.docx' '--context-menu "Kopírovať do"'
+Shot '47-menu-move-to-multi'  'dark'  'Fotky|Hudba|Zoznam úloh.txt' '--context-menu "Presunúť do"'
+Shot '44-docx-info-en'        'dark'  'Projekty\Finder pre Windows\Špecifikácia.docx' '--info --lang en'
 
 # Nastavenia (Finder namiesto Prieskumníka, história)
 Shot '29-settings'            'light' $logo '--settings'

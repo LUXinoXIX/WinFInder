@@ -12,6 +12,7 @@ public partial class QuickLookWindow : Window
     public QuickLookWindow()
     {
         InitializeComponent();
+        if (Loc.IsRightToLeft) FlowDirection = FlowDirection.RightToLeft;
         _mediaTimer.Tick += (_, _) => UpdateMediaTime();
         // V Parallels (a niektorých ovládačoch) sa druhé okno s WindowChrome, zobrazené bez aktivácie,
         // vykreslilo čierne. Softvérové vykresľovanie je pre náhľad dosť rýchle a spoľahlivé.
@@ -74,7 +75,7 @@ public partial class QuickLookWindow : Window
     private void ShowCurrent()
     {
         var item = _set[_setIndex];
-        SetCounter.Text = $"{_setIndex + 1} z {_set.Count}";
+        SetCounter.Text = F("{0} z {1}", _setIndex + 1, _set.Count);
         Show(item, _details?.Invoke(item) ?? "");
     }
 
@@ -129,7 +130,7 @@ public partial class QuickLookWindow : Window
             Height = _normalBounds.Height;
         }
         FullScreenGlyph.Text = _fullScreen ? "\uE73F" : "\uE740";   // BackToWindow / FullScreen
-        FullScreenButton.ToolTip = _fullScreen ? "Zmenšiť (Esc)" : "Celá obrazovka (F)";
+        FullScreenButton.ToolTip = _fullScreen ? T("Zmenšiť (Esc)") : T("Celá obrazovka (F)");
     }
 
     private void OnRotateClick(object sender, RoutedEventArgs e) => Rotate();
@@ -142,6 +143,9 @@ public partial class QuickLookWindow : Window
 
     public async void Show(FileSystemItem item, string details)
     {
+        // „Iba online": obsah sa kvôli náhľadu nesťahuje (rozhodnutie používateľa), povedať prečo je len ikona.
+        if (!item.IsDirectory && item.Cloud == CloudState.OnlineOnly)
+            details += "\n" + T("Iba online v OneDrive. Náhľad sa zobrazí po stiahnutí (Otvoriť).");
         Item = item;
         _cts?.Cancel();
         _cts = new CancellationTokenSource();
@@ -149,7 +153,7 @@ public partial class QuickLookWindow : Window
 
         TitleText.Text = item.Name;
         Title = $"{item.Name} – Quick Look";
-        OpenButton.Content = item.IsDirectory ? "Otvoriť priečinok" : "Otvoriť";
+        OpenButton.Content = item.IsDirectory ? T("Otvoriť priečinok") : T("Otvoriť");
         PreviewImage.Source = null;
         ImageRotation.Angle = 0;
         RotateButton.Visibility = Visibility.Collapsed;
@@ -256,7 +260,7 @@ public partial class QuickLookWindow : Window
         StopMedia();
         // Kodek chýba (napr. HEVC, MKV bez rozšírení): aspoň miniatúra a údaje.
         InfoName.Text = item.Name;
-        InfoDetails.Text = "Toto video sa nedá prehrať (Windows nemá potrebný kodek). Otvorte ho v prehrávači.";
+        InfoDetails.Text = T("Toto video sa nedá prehrať (Windows nemá potrebný kodek). Otvorte ho v prehrávači.");
         FolderIcon.Visibility = Visibility.Collapsed;
         InfoPanel.Visibility = Visibility.Visible;
     }
@@ -305,6 +309,7 @@ public partial class QuickLookWindow : Window
     {
         if (keepImage) return;
         FolderIcon.Visibility = folder ? Visibility.Visible : Visibility.Collapsed;
+        FolderIcon.Item = item;
         InfoName.Text = item.Name;
         InfoDetails.Text = details;
         InfoPanel.Visibility = Visibility.Visible;

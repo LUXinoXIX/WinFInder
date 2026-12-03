@@ -24,7 +24,8 @@ public partial class MainWindow : Window
 {
     private const string AppTitle = "Finder pre Windows";
     private const string GlyphFont = "Segoe Fluent Icons, Segoe MDL2 Assets";
-    private static readonly CultureInfo Sk = CultureInfo.GetCultureInfo("sk-SK");
+    /// <summary>Kultúra jazyka aplikácie (čísla, dátumy, veľké/malé písmená).</summary>
+    private static CultureInfo Sk => Loc.Culture;
 
     /// <summary>Navigátor aktívnej karty (každá karta má vlastný, pozri MainWindow.Tabs.cs).</summary>
     private ColumnNavigator _nav = null!;
@@ -54,29 +55,37 @@ public partial class MainWindow : Window
     public static MainWindow OpenWindow(Finder.Core.Integration.LaunchRequest request, Window? from)
     {
         var window = new MainWindow(request);
+        window.ShowCascaded(from);
+        return window;
+    }
+
+    /// <summary>Zobrazí okno posunuté od <paramref name="from"/> (ako Ctrl+N v Prieskumníkovi) a dá ho do popredia.</summary>
+    private void ShowCascaded(Window? from)
+    {
         if (from is { WindowState: WindowState.Normal })
         {
-            window.WindowStartupLocation = WindowStartupLocation.Manual;
-            window.Width = from.ActualWidth;
-            window.Height = from.ActualHeight;
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            Width = from.ActualWidth;
+            Height = from.ActualHeight;
             var area = SystemParameters.WorkArea;
-            window.Left = from.Left + 32 + window.Width > area.Right ? area.Left + 32 : from.Left + 32;
-            window.Top = from.Top + 32 + window.Height > area.Bottom ? area.Top + 32 : from.Top + 32;
+            Left = from.Left + 32 + Width > area.Right ? area.Left + 32 : from.Left + 32;
+            Top = from.Top + 32 + Height > area.Bottom ? area.Top + 32 : from.Top + 32;
         }
-        window.Show();
-        window.Activate();
-        window.Topmost = true;   // Activate z pozadia (iný proces) Windows niekedy len rozbliká panel úloh
-        window.Topmost = false;
-        return window;
+        Show();
+        Activate();
+        Topmost = true;   // Activate z pozadia (iný proces) Windows niekedy len rozbliká panel úloh
+        Topmost = false;
     }
 
     public MainWindow()
     {
         InitializeComponent();
+        if (Loc.IsRightToLeft) FlowDirection = FlowDirection.RightToLeft;
         ColumnsHost.ItemsSource = _vms;
         InitTabs();
         InitSearch();
         InitRename();
+        PreviewMouseWheel += WheelScroll.OnPreviewMouseWheel;   // o chlp pomalšie rolovanie v zoznamoch
 
         SourceInitialized += (_, _) =>
         {
@@ -96,11 +105,16 @@ public partial class MainWindow : Window
         Loaded += async (_, _) => await OnLoadedAsync();
         InitActions();
         InitSidebarDrop();
+        if (App.Options.SectionOrder is { } sectionOrder)
+            App.Settings.SidebarOrder[GroupSections] = sectionOrder.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList();
         if (App.Options.Favorites.Count > 0)
             App.Settings.Favorites = DefaultFavorites().Concat(App.Options.Favorites.Select(f => Path.GetFullPath(f, Path.GetFullPath(App.Options.StartPath ?? ".")))).ToList();
         InitItemDrag();
         InitDropTargets();
         PreviewKeyDown += OnWindowPreviewKeyDown;
+        InitTypeSelect();
+        InitSession();
+        InitDialogSources();
     }
 
     private async Task OnLoadedAsync()
@@ -112,6 +126,7 @@ public partial class MainWindow : Window
             _focusActiveAfterChange = true;
             await RunAsync(() => _nav.OpenAsync(request.Folder ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), request.Root));
             if (request.Select is { } name) await RunAsync(() => RevealAsync(name));
+            if (_restoreWindow is { } restoreWindow) await RestoreTabsAsync(restoreWindow);
             return;
         }
 
@@ -137,20 +152,32 @@ public partial class MainWindow : Window
         var start = options.StartPath is { } open
             ? VirtualPlaces.IsVirtual(open) ? open : Path.GetFullPath(open)
             : App.Launch?.Folder ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        // Obnovenie okien a kariet z minula (spustenie bez priečinka, ako Finder).
+        var session = await SessionToRestoreAsync();
+        string? startRoot = null;
+        if (session.Count > 0) (start, startRoot) = (session[0].Tabs[0].Path, session[0].Tabs[0].Root);
         _focusActiveAfterChange = true;
-        await RunAsync(() => _nav.OpenAsync(start));
+        await RunAsync(() => _nav.OpenAsync(start, startRoot));
         if (options.SortByDate) ApplySort(SortField.Modified, descending: true);
 
         if (options.SelectPath is { } select)
             await RunAsync(() => RevealAsync(select));
         else if (options.StartPath is null && App.Launch?.Select is { } launchSelect)
             await RunAsync(() => RevealAsync(launchSelect));
+        if (options.SortByDateHere) ApplySort(SortField.Modified, descending: true);
 
         switch (options.View)
         {
             case "list": ViewListButton.IsChecked = true; break;
             case "icons": ViewIconsButton.IsChecked = true; break;
             case "gallery": ViewGalleryButton.IsChecked = true; break;
+        }
+
+        if (session.Count > 0)
+        {
+            await RestoreTabsAsync(session[0]);
+            RestoreOtherWindows(session);
+            Activate();
         }
 
         for (var i = 1; i < options.Tabs; i++)
@@ -170,14 +197,52 @@ public partial class MainWindow : Window
         if (options.Settings) ShowSettings();
         if (options.QuickLook) ToggleQuickLook();
         if (options.Info) ShowInfoWindows(SelectedItems);
+        if (options.SidebarEnd && SidebarPanel.Parent is ScrollViewer sidebarScroll)
+        {
+            sidebarScroll.UpdateLayout();
+            sidebarScroll.ScrollToEnd();
+            sidebarScroll.UpdateLayout();
+        }
         if (options.SendKeys is { } keys && options.ScreenshotPath is { } keysShot) await KeyTest.RunAsync(this, keys, keysShot);
+        if (options.DialogTest && options.ScreenshotPath is { } dialogShot)
+        {
+            await Task.Delay(1500);
+            await DialogSwitcher.RunTestAsync(dialogShot);
+            return;
+        }
+        if (options.ViewOptionsShot && options.ScreenshotPath is { } optionsShot)
+        {
+            try
+            {
+                await Task.Delay(2000);
+                var popup = ShowViewOptions(SortButton);
+                await Task.Delay(800);
+                await ComposeScreenshotAsync(optionsShot, popup.Child as FrameworkElement);
+            }
+            finally
+            {
+                Application.Current.Shutdown();
+            }
+            return;
+        }
+        if (options.ToolTipText is { } tip && options.ScreenshotPath is { } tipShot)
+        {
+            await SaveToolTipScreenshotAsync(tip, tipShot);
+            return;
+        }
+        if (options.ContextMenu is { } submenu && options.ScreenshotPath is { } menuShot)
+        {
+            await SaveContextMenuScreenshotAsync(submenu, menuShot);
+            return;
+        }
         if (options.ScreenshotPath is { } screenshot) await SaveScreenshotAsync(screenshot);
     }
 
     /// <summary>Stav pre test skratiek: počet kariet a čo má fokus.</summary>
     internal string DescribeForKeyTest() =>
         $"tabs={_tabs.Count} focus={Keyboard.FocusedElement?.GetType().Name ?? "none"}"
-        + (Keyboard.FocusedElement is FrameworkElement { Name: { Length: > 0 } name } ? $"({name})" : "");
+        + (Keyboard.FocusedElement is FrameworkElement { Name: { Length: > 0 } name } ? $"({name})" : "")
+        + $" selected={ActiveItem?.Name ?? "none"}";
 
     /// <summary>Ďalšie spustenie Findra (dvojklik na priečinok, Win+E…): nová karta a okno do popredia.</summary>
     /// <summary>Ďalšie spustenie Findra (Win+E, priečinok z plochy, „Otvoriť priečinok"): nové okno, ako v Prieskumníkovi.</summary>
@@ -254,7 +319,6 @@ public partial class MainWindow : Window
 
     private void OnNavigatorChanged()
     {
-        SyncFolderSort();
         SyncViewOptions();
         SyncColumns();
         SetActiveColumn(Math.Clamp(_activeIndex, 0, Math.Max(0, _vms.Count - 1)));
@@ -299,7 +363,7 @@ public partial class MainWindow : Window
         for (var i = same; i < columns.Count; i++) _vms.Add(new ColumnVM(columns[i], i, WidthFor(i)));
         foreach (var vm in _vms)
         {
-            if (vm.List is { } list) DateGrouping.SetItems(list, vm.Items, CurrentGroup, _sortDescending);
+            if (vm.List is { } list) DateGrouping.SetItems(list, vm.Items, GroupFor(vm.Column.Path), SortFor(vm.Column.Path).Descending);
             ApplySelection(vm);
         }
     }
@@ -326,6 +390,7 @@ public partial class MainWindow : Window
     {
         _activeIndex = index;
         foreach (var vm in _vms) vm.IsActive = vm.Index == index;
+        SyncFolderSort();
     }
 
     private void OnBackClick(object sender, RoutedEventArgs e) => Navigate(() => _nav.GoBackAsync());
@@ -397,7 +462,7 @@ public partial class MainWindow : Window
         // Maximalizované okno s WindowChrome presahuje obrazovku o okraj; vnútro sa posunie dovnútra.
         RootBorder.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
         MaximizeButton.Content = WindowState == WindowState.Maximized ? "" : "";
-        MaximizeButton.ToolTip = WindowState == WindowState.Maximized ? "Obnoviť" : "Maximalizovať";
+        MaximizeButton.ToolTip = WindowState == WindowState.Maximized ? T("Obnoviť") : T("Maximalizovať");
     }
 
     // ---------------------------------------------------------------- adresný riadok
@@ -492,7 +557,7 @@ public partial class MainWindow : Window
     {
         if (sender is not ListBox { Tag: ColumnVM vm } list) return;
         vm.List = list;
-        DateGrouping.SetItems(list, vm.Items, CurrentGroup, _sortDescending);
+        DateGrouping.SetItems(list, vm.Items, GroupFor(vm.Column.Path), SortFor(vm.Column.Path).Descending);
         ApplySelection(vm);
         if (vm.Index == _activeIndex && _vms.Count > 0 && list.IsKeyboardFocusWithin == false && IsActive)
             FocusColumn(vm.Index);
@@ -629,16 +694,41 @@ public partial class MainWindow : Window
         }), DispatcherPriority.Loaded);
     }
 
-    private static bool OpenFile(FileSystemItem file)
+    /// <summary>Otvorí súbor ako Prieskumník (SmartScreen, UAC pri inštalátoroch, pracovný priečinok = priečinok súboru).</summary>
+    private async Task<bool> OpenFile(FileSystemItem file)
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        // Mimo UI vlákna: SmartScreen / UAC / kontrola antivírusom trvajú aj desiatky sekúnd, okno nesmie zamrznúť.
+        var error = await ShellLaunch.OpenAsync(Hwnd, file.FullPath);
+        if (error == 0) return true;
+        // „Zrušené" po viac ako sekunde: používateľ zavrel SmartScreen alebo UAC. Hneď: Windows výzvu vôbec neukázal.
+        if (error == ShellLaunch.ErrorCancelled && watch.ElapsedMilliseconds > 1500) return false;
+        var ex = new System.ComponentModel.Win32Exception(error);
+        App.LogError(new InvalidOperationException($"ShellExecuteEx „{file.FullPath}“ zlyhalo ({error}, {watch.ElapsedMilliseconds} ms), skúša sa Prieskumník", ex));
+        // Náhrada: nechať súbor otvoriť Prieskumník (rovnako ako dvojklik v ňom – stiahnuté .exe, SmartScreen, UAC).
+        if (OpenThroughExplorer(file.FullPath)) return true;
+        // 5 / 32 / 225: nový stiahnutý súbor ešte kontroluje antivírus (Defender ho na chvíľu zamkne), alebo ho drží iný program.
+        var hint = error is 5 or 32 or 225 ? "\n\n" + T("Súbor práve kontroluje antivírus alebo ho používa iný program. Skúste to o chvíľu znova.") : "";
+        MessageBox.Show(this, F("Súbor sa nedá otvoriť:\n{0}\n\n{1}", file.FullPath, ex.Message) + hint, AppTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
+        return false;
+    }
+
+    private static bool OpenThroughExplorer(string path)
     {
         try
         {
-            Process.Start(new ProcessStartInfo(file.FullPath) { UseShellExecute = true });
-            return true;
+            var explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(explorer)
+            {
+                UseShellExecute = false,
+                ArgumentList = { path },
+                WorkingDirectory = Path.GetDirectoryName(path) ?? "",
+            });
+            return process is not null;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            MessageBox.Show(ex.Message, AppTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
+            App.LogError(ex);
             return false;
         }
     }
@@ -730,7 +820,7 @@ public partial class MainWindow : Window
     {
         var chevron = new TextBlock
         {
-            Text = "",
+            Text = Glyphs.Forward,
             FontFamily = new FontFamily(GlyphFont),
             FontSize = size,
             Margin = new Thickness(3, 0, 3, 0),
@@ -747,7 +837,7 @@ public partial class MainWindow : Window
         {
             var total = _searchResults.Count;
             var found = SearchList.SelectedItems.Count;
-            StatusText.Text = found > 0 ? $"{found} z {ResultCount(total)}" : ResultCount(total);
+            StatusText.Text = found > 0 ? F("{0} z {1}", found, ResultCount(total)) : ResultCount(total);
             return;
         }
         if (_nav.Columns.Count == 0)
@@ -762,14 +852,12 @@ public partial class MainWindow : Window
         var text = picked switch
         {
             0 => ItemCount(count),
-            1 => $"1 z {count} vybratá",
-            < 5 => $"{picked} z {count} vybraté",
-            _ => $"{picked} z {count} vybratých",
+            _ => Plural(picked, "{0} z {1} vybratá", "{0} z {1} vybraté", "{0} z {1} vybratých", count),
         };
         try
         {
             var drive = new DriveInfo(Path.GetPathRoot(last.Path)!);
-            if (drive.IsReady) text += $" · {FormatSize(drive.AvailableFreeSpace, decimals: false)} voľných";
+            if (drive.IsReady) text += F(" · {0} voľných", FormatSize(drive.AvailableFreeSpace, decimals: false));
         }
         catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException)
         {
@@ -777,12 +865,7 @@ public partial class MainWindow : Window
         StatusText.Text = text;
     }
 
-    private static string ItemCount(int count) => count switch
-    {
-        1 => "1 položka",
-        >= 2 and <= 4 => $"{count} položky",
-        _ => $"{count} položiek",
-    };
+    private static string ItemCount(int count) => Plural(count, "{0} položka", "{0} položky", "{0} položiek");
 
     // ---------------------------------------------------------------- ľavý panel
 
@@ -790,7 +873,8 @@ public partial class MainWindow : Window
     {
         try
         {
-            return string.Join("|", DriveInfo.GetDrives().Where(d => d.IsReady).Select(d => d.Name + d.VolumeLabel + d.DriveType));
+            return string.Join("|", DriveInfo.GetDrives().Where(d => d.IsReady).Select(d => d.Name + d.VolumeLabel + d.DriveType))
+                + "#" + NetworkLocations.Signature();   // pridané / odstránené sieťové umiestnenie
         }
         catch (IOException)
         {
@@ -806,7 +890,32 @@ public partial class MainWindow : Window
         _section = null;
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
-        AddHeader("Obľúbené");
+        _sectionHeaders.Clear();
+        // Sekcie sa dajú presúvať ťahaním nadpisu (ako vo Finderi); poradie sa pamätá.
+        var drives = SidebarDrives();
+        var builders = new Dictionary<string, Action>
+        {
+            [SectionFavorites] = AddFavoritesSection,
+            [SectionCloud] = AddCloudSection,
+            [SectionPlaces] = () => AddPlacesSection(home, drives),
+            [SectionRemovable] = () => AddRemovableSection(drives),
+            [SectionNetwork] = () => AddNetworkSection(drives),
+        };
+        foreach (var id in Finder.Core.Sidebar.SidebarLists.WithDefaults(DefaultSectionOrder, App.Settings.SidebarOrder.GetValueOrDefault(GroupSections)))
+            builders[id]();
+        // Kôš a pod ním Štítky vždy naspodku ľavého panela; nepresúvajú sa s ostatnými sekciami.
+        var bin = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };   // vlastný panel: výber v ľavom paneli hľadá tlačidlá v paneloch sekcií
+        SidebarPanel.Children.Add(bin);
+        _section = bin;
+        AddEntry(RecycleBinGlyph, T("Kôš"), VirtualPlaces.RecycleBin);
+        AddTagsSection();
+
+        UpdateSidebarSelection();
+    }
+
+    private void AddFavoritesSection()
+    {
+        AddHeader(T("Obľúbené"), SectionFavorites);
         foreach (var path in App.Settings.Favorites ?? DefaultFavorites())
         {
             var (glyph, title) = FavoriteLook(path);
@@ -816,11 +925,11 @@ public partial class MainWindow : Window
         foreach (var saved in App.Settings.SavedSearches.ToList())
         {
             var button = AddEntry("\uE721", saved.Name, null, onClick: () => RunSavedSearch(saved),
-                toolTip: $"Uložené hľadanie: {(saved.Text.Length > 0 ? saved.Text : saved.Name)}");
+                toolTip: F("Uložené hľadanie: {0}", (saved.Text.Length > 0 ? saved.Text : saved.Name)));
             if (button is null) continue;
             button.DataContext = "search:" + saved.Name;
             var menu = new ContextMenu();
-            menu.Items.Add(Item("Odstrániť z ľavého panela", null, () =>
+            menu.Items.Add(Item(T("Odstrániť z ľavého panela"), null, () =>
             {
                 App.Settings.SavedSearches.Remove(saved);
                 App.Settings.Save();
@@ -828,26 +937,21 @@ public partial class MainWindow : Window
             }, "\uE74D"));
             button.ContextMenu = menu;
         }
+    }
 
-        var oneDrive = Environment.GetEnvironmentVariable("OneDrive");
-        if (!string.IsNullOrEmpty(oneDrive) && Directory.Exists(oneDrive))
-        {
-            AddHeader("Cloud");
-            AddEntry("", "OneDrive", oneDrive);
-        }
-
-        AddHeader("Miesta");
+    private void AddPlacesSection(string home, List<SidebarDrive> drives)
+    {
+        AddHeader(T("Miesta"), SectionPlaces);
         AddEntry("", Environment.UserName.ToUpper(Sk), home);
-        AddDriveGroups();
-        // Kôš naspodku Miest (nad Štítkami), otvára sa vo Finderi.
-        AddEntry(RecycleBinGlyph, "Kôš", VirtualPlaces.RecycleBin);
+        AddPcDrives(drives);
+    }
 
-        AddHeader("Štítky");
+    private void AddTagsSection()
+    {
+        AddHeader(T("Štítky"));
         var tags = App.Tags.Tags.ToDictionary(t => "tag:" + t.Name, StringComparer.OrdinalIgnoreCase);
         foreach (var key in Finder.Core.Sidebar.SidebarLists.Apply(tags.Keys, App.Settings.SidebarOrder.GetValueOrDefault(GroupTags)))
             AddTag(tags[key]);
-
-        UpdateSidebarSelection();
     }
 
     private const string ChevronDown = "";
@@ -855,7 +959,7 @@ public partial class MainWindow : Window
     private StackPanel? _section;
 
     /// <summary>Nadpis sekcie; klik ju zbalí / rozbalí (ako vo Finderi). Stav sa pamätá.</summary>
-    private void AddHeader(string text)
+    private void AddHeader(string text, string? id = null)
     {
         var collapsed = App.Settings.CollapsedSections.Contains(text);
         var section = new StackPanel { Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible };
@@ -864,14 +968,14 @@ public partial class MainWindow : Window
             Style = (Style)FindResource("SidebarHeader"),
             Content = new TextBlock { Text = text, FontSize = 11, FontWeight = FontWeights.SemiBold },
             Tag = collapsed ? ChevronRight : ChevronDown,
-            ToolTip = collapsed ? "Zobraziť" : "Skryť",
+            ToolTip = collapsed ? T("Zobraziť") : T("Skryť"),
         };
         header.Click += (_, _) =>
         {
             var hide = section.Visibility == Visibility.Visible;
             section.Visibility = hide ? Visibility.Collapsed : Visibility.Visible;
             header.Tag = hide ? ChevronRight : ChevronDown;
-            header.ToolTip = hide ? "Zobraziť" : "Skryť";
+            header.ToolTip = hide ? T("Zobraziť") : T("Skryť");
             App.Settings.CollapsedSections.Remove(text);
             if (hide) App.Settings.CollapsedSections.Add(text);
             App.Settings.Save();
@@ -879,6 +983,7 @@ public partial class MainWindow : Window
         SidebarPanel.Children.Add(header);
         SidebarPanel.Children.Add(section);
         _section = section;
+        if (id is not null) RegisterSectionHeader(header, section, id);
     }
 
     private void AddSidebarItem(UIElement element) => (_section?.Children ?? SidebarPanel.Children).Add(element);
@@ -887,9 +992,9 @@ public partial class MainWindow : Window
         SidebarPanel.Children.OfType<StackPanel>().SelectMany(p => p.Children.OfType<Button>());
 
     private Button? AddEntry(string glyph, string title, string? path, bool indent = false, Action? onClick = null, string? toolTip = null,
-        string? group = null)
+        string? group = null, FrameworkElement? trailing = null, bool mustExist = true)
     {
-        if (path is not null && !VirtualPlaces.IsVirtual(path) && !Directory.Exists(path)) return null;
+        if (mustExist && path is not null && !VirtualPlaces.IsVirtual(path) && !Directory.Exists(path)) return null;
 
         var icon = new TextBlock
         {
@@ -902,9 +1007,16 @@ public partial class MainWindow : Window
         };
         icon.SetResourceReference(TextBlock.ForegroundProperty, "FinderSidebarIconBrush");
 
-        var content = new StackPanel { Orientation = Orientation.Horizontal };
-        content.Children.Add(icon);
-        content.Children.Add(new TextBlock { Text = title, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+        var content = new DockPanel { LastChildFill = true };
+        if (trailing is not null)
+        {
+            DockPanel.SetDock(trailing, Dock.Right);
+            content.Children.Add(trailing);   // napr. tlačidlo Vysunúť pri USB disku (ako ⏏ vo Finderi)
+        }
+        var label = new StackPanel { Orientation = Orientation.Horizontal };
+        label.Children.Add(icon);
+        label.Children.Add(new TextBlock { Text = title, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+        content.Children.Add(label);
 
         var button = new Button
         {
@@ -943,12 +1055,12 @@ public partial class MainWindow : Window
         dot.Margin = new Thickness(4, 0, 14, 0);
         dot.StrokeThickness = 0;
         content.Children.Add(dot);
-        content.Children.Add(new TextBlock { Text = tag.Name, VerticalAlignment = VerticalAlignment.Center });
+        content.Children.Add(new TextBlock { Text = T(tag.Name), VerticalAlignment = VerticalAlignment.Center });
         var button = new Button
         {
             Content = content,
             Style = (Style)FindResource("SidebarButton"),
-            ToolTip = $"Všetky položky so štítkom {tag.Name}",
+            ToolTip = F("Všetky položky so štítkom {0}", T(tag.Name)),
             DataContext = "tag:" + tag.Name,
         };
         button.Click += (_, _) => ShowTagged(tag.Name);
@@ -1001,19 +1113,19 @@ public partial class MainWindow : Window
     private void OnSidebarContextMenuOpening(object sender, ContextMenuEventArgs e)
     {
         var menu = new ContextMenu();
-        var header = Item("Vzhľad panela", null, null);
+        var header = Item(T("Vzhľad panela"), null, null);
         header.IsEnabled = false;
         menu.Items.Add(header);
         var current = App.Settings.EffectiveSidebarStyle;
         void Add(string title, string style) =>
             menu.Items.Add(Item(title, null, () => SetAppearance(sidebar: style), current == style ? "\uE73E" : null));
-        Add("Sivý panel, sivý výber", "gray");
-        Add("Sivý panel, modrý výber", "gray-blue");
-        Add("Modrý panel", "blue");
+        Add(T("Sivý panel, sivý výber"), "gray");
+        Add(T("Sivý panel, modrý výber"), "gray-blue");
+        Add(T("Modrý panel"), "blue");
         if (App.Settings.CollapsedSections.Count > 0)
         {
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item("Rozbaliť všetky sekcie", null, () =>
+            menu.Items.Add(Item(T("Rozbaliť všetky sekcie"), null, () =>
             {
                 App.Settings.CollapsedSections.Clear();
                 App.Settings.Save();
@@ -1027,25 +1139,25 @@ public partial class MainWindow : Window
     private void OnTabBarContextMenuOpening(object sender, ContextMenuEventArgs e)
     {
         var menu = new ContextMenu();
-        var header = Item("Vzhľad kariet", null, null);
+        var header = Item(T("Vzhľad kariet"), null, null);
         header.IsEnabled = false;
         menu.Items.Add(header);
         var current = App.Settings.EffectiveTabStyle;
         void Add(string title, string style) =>
             menu.Items.Add(Item(title, null, () => SetAppearance(tabs: style), current == style ? "\uE73E" : null));
-        Add("Bez zvýraznenia", "plain");
-        Add("Tmavší pruh kariet", "dark");
-        Add("Modrý pásik na aktívnej karte", "accent");
-        Add("Oboje", "both");
+        Add(T("Bez zvýraznenia"), "plain");
+        Add(T("Tmavší pruh kariet"), "dark");
+        Add(T("Modrý pásik na aktívnej karte"), "accent");
+        Add(T("Oboje"), "both");
         menu.Items.Add(new Separator());
         var bottom = App.Settings.EffectiveTabStripeBottom;
-        var stripeTop = Item("Pásik hore", null, () => SetAppearance(stripeBottom: false), bottom ? null : "\uE73E");
-        var stripeBottom = Item("Pásik dole", null, () => SetAppearance(stripeBottom: true), bottom ? "\uE73E" : null);
+        var stripeTop = Item(T("Pásik hore"), null, () => SetAppearance(stripeBottom: false), bottom ? null : "\uE73E");
+        var stripeBottom = Item(T("Pásik dole"), null, () => SetAppearance(stripeBottom: true), bottom ? "\uE73E" : null);
         stripeTop.IsEnabled = stripeBottom.IsEnabled = current is "accent" or "both";
         menu.Items.Add(stripeTop);
         menu.Items.Add(stripeBottom);
         menu.Items.Add(new Separator());
-        menu.Items.Add(Item("Nová karta", "Ctrl+T", () => NewTab(_nav.CurrentPath, _nav.RootPath), "\uE710"));
+        menu.Items.Add(Item(T("Nová karta"), "Ctrl+T", () => NewTab(_nav.CurrentPath, _nav.RootPath), "\uE710"));
         ((FrameworkElement)sender).ContextMenu = menu;
     }
 
@@ -1101,14 +1213,14 @@ public partial class MainWindow : Window
             if (!string.IsNullOrEmpty(path) && Directory.Exists(path)) menu.Items.Add(Folder(title, path, glyph));
         }
         AddKnown(Environment.UserName.ToUpper(Sk), home, "");
-        AddKnown("Plocha", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "");
-        AddKnown("Dokumenty", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "");
-        AddKnown("Stiahnuté", KnownFolders.GetPath(KnownFolders.Downloads), "");
-        AddKnown("Obrázky", Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "");
-        AddKnown("Hudba", Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), "");
-        AddKnown("Videá", Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "");
+        AddKnown(T("Plocha"), Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "");
+        AddKnown(T("Dokumenty"), Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "");
+        AddKnown(T("Stiahnuté"), KnownFolders.GetPath(KnownFolders.Downloads), "");
+        AddKnown(T("Obrázky"), Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "");
+        AddKnown(T("Hudba"), Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), "");
+        AddKnown(T("Videá"), Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "");
 
-        var pc = Item("Tento počítač", null, null, "");
+        var pc = Item(T("Tento počítač"), null, null, "");
         foreach (var drive in DriveInfo.GetDrives())
         {
             try
@@ -1119,14 +1231,14 @@ public partial class MainWindow : Window
             {
             }
         }
-        pc.Items.Insert(0, Item("Zobraziť všetky disky", null, () => Open(VirtualPlaces.ThisPc), "\uE977"));
+        pc.Items.Insert(0, Item(T("Zobraziť všetky disky"), null, () => Open(VirtualPlaces.ThisPc), "\uE977"));
         pc.Items.Insert(1, new Separator());
         menu.Items.Add(new Separator());
         menu.Items.Add(pc);
-        menu.Items.Add(Item("Sieť", null, () => Open(VirtualPlaces.Network), "\uE968"));
-        menu.Items.Add(Item("Kôš", null, () => Open(VirtualPlaces.RecycleBin), RecycleBinGlyph));
-        menu.Items.Add(Item("Ovládací panel", null, () => OpenPlace(ShellPlaces.ControlPanel), ""));
-        menu.Items.Add(Item("Nastavenia", null, () => OpenPlace(ShellPlaces.Settings), ""));
+        menu.Items.Add(Item(T("Sieť"), null, () => Open(VirtualPlaces.Network), "\uE968"));
+        menu.Items.Add(Item(T("Kôš"), null, () => Open(VirtualPlaces.RecycleBin), RecycleBinGlyph));
+        menu.Items.Add(Item(T("Ovládací panel"), null, () => OpenPlace(ShellPlaces.ControlPanel), ""));
+        menu.Items.Add(Item(T("Nastavenia"), null, () => OpenPlace(ShellPlaces.Settings), ""));
         menu.IsOpen = true;
     }
 
@@ -1175,8 +1287,8 @@ public partial class MainWindow : Window
     private static string DriveLabel(DriveInfo drive)
     {
         var letter = drive.Name.TrimEnd('\\');
-        var label = drive.IsReady && !string.IsNullOrWhiteSpace(drive.VolumeLabel) ? drive.VolumeLabel : "Miestny disk";
-        return $"{label} ({letter})";
+        var label = drive.IsReady && !string.IsNullOrWhiteSpace(drive.VolumeLabel) ? drive.VolumeLabel : T("Miestny disk");
+        return Ltr($"{label} ({letter})");
     }
 
     internal static string FormatSize(long bytes, bool decimals = true)
@@ -1234,8 +1346,10 @@ public partial class MainWindow : Window
             var bitmap = new RenderTargetBitmap(width, height, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
             bitmap.Render(root);
 
+            // Sprava doľava: RenderTargetBitmap vykreslí zrkadlený obsah aj so zrkadlením okna, výsledok je prevrátený.
+            BitmapSource image = Loc.IsRightToLeft ? new TransformedBitmap(bitmap, new ScaleTransform(-1, 1)) : bitmap;
             var encoder = new PngBitmapEncoder();
-            encoder.Frames.Add(BitmapFrame.Create(bitmap));
+            encoder.Frames.Add(BitmapFrame.Create(image));
 
             var full = Path.GetFullPath(path);
             Directory.CreateDirectory(Path.GetDirectoryName(full)!);

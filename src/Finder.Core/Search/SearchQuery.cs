@@ -76,10 +76,10 @@ public sealed record SearchQuery(string[] Terms, FileKind? Kind = null, DateRang
 
     public static string Title(DateRange range) => range switch
     {
-        DateRange.Today => "Dnes",
-        DateRange.Week => "Posledných 7 dní",
-        DateRange.Month => "Posledný mesiac",
-        DateRange.Year => "Posledný rok",
-        _ => "Kedykoľvek",
+        DateRange.Today => T("Dnes"),
+        DateRange.Week => T("Posledných 7 dní"),
+        DateRange.Month => T("Posledný mesiac"),
+        DateRange.Year => T("Posledný rok"),
+        _ => T("Kedykoľvek"),
     };
 }

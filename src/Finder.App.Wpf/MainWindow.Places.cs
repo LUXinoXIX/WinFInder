@@ -29,11 +29,11 @@ public partial class MainWindow
     private static string? ReadOnlyPlace(string path, bool isFolder)
     {
         if (VirtualPlaces.Is(path, VirtualPlaces.RecycleBin) || VirtualFolderProvider.IsInRecycleBin(path))
-            return "V Koši sa dá položka len obnoviť alebo natrvalo zmazať.";
+            return T("V Koši sa dá položka len obnoviť alebo natrvalo zmazať.");
         if (VirtualPlaces.IsVirtual(path) || VirtualPlaces.IsUncServer(path))
-            return "Toto miesto obsahuje disky alebo počítače; nové položky sa vytvárajú v priečinkoch.";
+            return T("Toto miesto obsahuje disky alebo počítače; nové položky sa vytvárajú v priečinkoch.");
         if (!isFolder && string.Equals(Path.GetPathRoot(path)?.TrimEnd('\\'), path.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
-            return "Disk alebo zdieľaný priečinok sa nedá premenovať ani zmazať.";
+            return T("Disk alebo zdieľaný priečinok sa nedá premenovať ani zmazať.");
         return null;
     }
 
@@ -67,12 +67,12 @@ public partial class MainWindow
     private ContextMenu BuildRecycleBinMenu(FileSystemItem item)
     {
         var menu = new ContextMenu();
-        menu.Items.Add(Item("Obnoviť", null, () => _ = RecycleBinVerbAsync(item, "undelete"), ""));
-        menu.Items.Add(Item("Zmazať natrvalo", "Delete", () => _ = RecycleBinVerbAsync(item, "delete"), RecycleBinGlyph));
+        menu.Items.Add(Item(T("Obnoviť"), null, () => _ = RecycleBinVerbAsync(item, "undelete"), ""));
+        menu.Items.Add(Item(T("Zmazať natrvalo"), "Delete", () => _ = RecycleBinVerbAsync(item, "delete"), RecycleBinGlyph));
         menu.Items.Add(new Separator());
-        menu.Items.Add(Item("Quick Look", "Medzerník", ToggleQuickLook, ""));
+        menu.Items.Add(Item("Quick Look", T("Medzerník"), ToggleQuickLook, ""));
         menu.Items.Add(new Separator());
-        menu.Items.Add(Item("Vyprázdniť kôš", null, () => OnEmptyBinClick(this, new RoutedEventArgs()), RecycleBinGlyph));
+        menu.Items.Add(Item(T("Vyprázdniť kôš"), null, () => OnEmptyBinClick(this, new RoutedEventArgs()), RecycleBinGlyph));
         return menu;
     }
 }

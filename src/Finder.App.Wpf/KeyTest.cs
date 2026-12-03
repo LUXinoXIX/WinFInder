@@ -21,6 +21,18 @@ internal static class KeyTest
         log.Add($"start: windows={Windows()} {window.DescribeForKeyTest()}");
         foreach (var chord in keys.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
+            // „type:dov" = písanie názvu (písmená rýchlo za sebou, ako používateľ pri skoku písaním)
+            if (chord.StartsWith("type:", StringComparison.OrdinalIgnoreCase))
+            {
+                foreach (var letter in chord[5..].Replace('_', ' '))
+                {
+                    Send(letter == ' ' ? "space" : letter.ToString());
+                    await Task.Delay(150);
+                }
+                await Task.Delay(1200);
+                log.Add($"{chord}: {window.DescribeForKeyTest()}");
+                continue;
+            }
             if (!Send(chord)) { log.Add($"{chord}: neznámy kláves"); continue; }
             await Task.Delay(1200);
             log.Add($"{chord}: windows={Windows()} {window.DescribeForKeyTest()}");
@@ -55,6 +67,7 @@ internal static class KeyTest
                 "tab" => 0x09,
                 "esc" => 0x1B,
                 "enter" => 0x0D,
+                "space" => 0x20,
                 var s when s.Length == 1 && char.IsLetterOrDigit(s[0]) => char.ToUpperInvariant(s[0]),
                 _ => null,
             };

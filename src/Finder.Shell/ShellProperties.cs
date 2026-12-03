@@ -12,26 +12,35 @@ public static class ShellProperties
     /// <summary>Kanonický názov vlastnosti → slovenský popis. Poradie = poradie v paneli.</summary>
     private static readonly (string Name, string Label)[] Wanted =
     {
-        ("System.Image.Dimensions", "Rozmery"),
-        ("System.Photo.DateTaken", "Odfotené"),
-        ("System.Photo.CameraManufacturer", "Výrobca"),
-        ("System.Photo.CameraModel", "Fotoaparát"),
-        ("System.Photo.FocalLength", "Ohnisková vzdialenosť"),
-        ("System.Photo.FNumber", "Clona"),
-        ("System.Photo.ExposureTime", "Expozícia"),
+        ("System.Image.Dimensions", T("Rozmery")),
+        ("System.Photo.DateTaken", T("Odfotené")),
+        ("System.Photo.CameraManufacturer", T("Výrobca")),
+        ("System.Photo.CameraModel", T("Fotoaparát")),
+        ("System.Photo.FocalLength", T("Ohnisková vzdialenosť")),
+        ("System.Photo.FNumber", T("Clona")),
+        ("System.Photo.ExposureTime", T("Expozícia")),
         ("System.Photo.ISOSpeed", "ISO"),
-        ("System.Media.Duration", "Dĺžka"),
-        ("System.Video.FrameWidth", "Šírka videa"),
-        ("System.Video.FrameHeight", "Výška videa"),
-        ("System.Video.FrameRate", "Snímky za sekundu"),
-        ("System.Music.Artist", "Interpret"),
-        ("System.Music.AlbumTitle", "Album"),
-        ("System.Audio.EncodingBitrate", "Dátový tok"),
-        ("System.Title", "Názov"),
-        ("System.Author", "Autor"),
-        ("System.Document.PageCount", "Strany"),
-        ("System.Document.WordCount", "Slová"),
-        ("System.Media.Year", "Rok"),
+        ("System.Media.Duration", T("Dĺžka")),
+        ("System.Video.FrameWidth", T("Šírka videa")),
+        ("System.Video.FrameHeight", T("Výška videa")),
+        ("System.Video.FrameRate", T("Snímky za sekundu")),
+        ("System.Music.Artist", T("Interpret")),
+        ("System.Music.AlbumTitle", T("Album")),
+        ("System.Audio.EncodingBitrate", T("Dátový tok")),
+        ("System.Title", T("Názov")),
+        ("System.Author", T("Autor")),
+        ("System.Document.PageCount", T("Strany")),
+        ("System.Presentation.SlideCount", T("Snímky")),
+        ("System.Document.WordCount", T("Slová")),
+        // Staré dokumenty Office (.doc, .xls, .ppt) a iné formáty s vlastnosťami dokumentu; docx/xlsx/pptx číta DocumentDetails.
+        ("System.Subject", T("Predmet")),
+        ("System.Document.LastAuthor", T("Naposledy uložil")),
+        ("System.Document.TotalEditingTime", T("Čas úprav")),
+        ("System.Document.RevisionNumber", T("Revízia")),
+        ("System.Company", T("Firma")),
+        ("System.Keywords", T("Kľúčové slová")),
+        ("System.Comment", T("Komentáre")),
+        ("System.Media.Year", T("Rok")),
     };
 
     private const int GpsFastPropertiesOnly = 0x8;
@@ -66,7 +75,7 @@ public static class ShellProperties
                 }
             }
         }
-        catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException)
+        catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException or NotImplementedException)
         {
         }
         finally

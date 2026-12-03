@@ -29,7 +29,7 @@ public static class ExplorerReplacement
         foreach (var key in ShellKeys)
         {
             list.Add(new RegistryValue(key, "", Verb));   // predvolené sloveso
-            list.Add(new RegistryValue($@"{key}\{Verb}", "", "Otvoriť vo Finderi"));
+            list.Add(new RegistryValue($@"{key}\{Verb}", "", T("Otvoriť vo Finderi")));
             list.Add(new RegistryValue($@"{key}\{Verb}\command", "", command));
         }
         list.Add(new RegistryValue($@"{WinEKey}\command", "", $"\"{exe}\""));
