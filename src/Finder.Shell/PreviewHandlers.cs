@@ -65,6 +65,8 @@ public sealed class PreviewHandlerSession : IDisposable
             var rect = new Rect { Right = width, Bottom = height };
             handler.SetWindow(parent, ref rect);
             handler.DoPreview();
+            // Office niekedy po DoPreview ostane prázdny list, kým nedostane rozmer znova (ako robí Prieskumník).
+            try { handler.SetRect(ref rect); } catch (Exception ex) when (ex is COMException or NotImplementedException) { }
             return new PreviewHandlerSession(handler, stream);
         }
         catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException or UnauthorizedAccessException or NotImplementedException)
