@@ -680,6 +680,11 @@ public partial class MainWindow
     /// <summary>Spustí operáciu Shellu, chybu ukáže, potom obnoví stĺpce (watcher by to urobil tiež, ale s oneskorením).</summary>
     private async Task RunShellAsync(Func<Task<bool>> operation)
     {
+        // Sledovanie zmien (FileSystemWatcher) drží priečinky zobrazených stĺpcov otvorené: Windows potom nedovolí
+        // presunúť ani zmazať priečinok, v ktorom je sledovaný podpriečinok („budete potrebovať povolenie správcu").
+        // Pred operáciou ho uvoľniť vo všetkých oknách (aj náhľad Office), potom obnoviť.
+        var windows = Application.Current.Windows.OfType<MainWindow>().ToList();
+        foreach (var window in windows) window.ReleaseFileHandles();
         try
         {
             await operation();
@@ -688,7 +693,19 @@ public partial class MainWindow
         {
             ShowError(ex.Message);
         }
+        finally
+        {
+            foreach (var window in windows) window.WatchColumns();
+        }
         await RunAsync(() => _nav.RefreshAsync());
+    }
+
+    /// <summary>Zavrie všetko, čím Finder drží priečinky a súbory otvorené (sledovanie zmien, náhľad Office).</summary>
+    private void ReleaseFileHandles()
+    {
+        DisposeWatchers();
+        ClearPreviewHandler();
+        _previewItem = null;
     }
 
     /// <summary>OneDrive: Vždy ponechať / Uvoľniť miesto (Cloud Files API), potom obnoviť stav ikoniek.</summary>
