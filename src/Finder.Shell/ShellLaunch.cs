@@ -32,6 +32,33 @@ public static class ShellLaunch
         return ShellExecuteEx(ref info) ? 0 : Marshal.GetLastWin32Error();
     }
 
+    /// <summary>
+    /// <see cref="Open"/> na samostatnom vlákne STA: výzva SmartScreen alebo UAC (aj kontrola antivírusom) môže trvať
+    /// desiatky sekúnd a okno Findra pritom nesmie zamrznúť. Výzvy ostanú pred oknom <paramref name="owner"/>.
+    /// </summary>
+    public static Task<int> OpenAsync(IntPtr owner, string path, string? verb = null, string? arguments = null, string? directory = null)
+    {
+        var result = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                result.SetResult(Open(owner, path, verb, arguments, directory));
+            }
+            catch (Exception ex)
+            {
+                result.SetException(ex);
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "ShellLaunch",
+        };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        return result.Task;
+    }
+
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct ShellExecuteInfo
     {

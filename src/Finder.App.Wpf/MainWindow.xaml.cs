@@ -695,10 +695,11 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Otvorí súbor ako Prieskumník (SmartScreen, UAC pri inštalátoroch, pracovný priečinok = priečinok súboru).</summary>
-    private bool OpenFile(FileSystemItem file)
+    private async Task<bool> OpenFile(FileSystemItem file)
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
-        var error = ShellLaunch.Open(Hwnd, file.FullPath);
+        // Mimo UI vlákna: SmartScreen / UAC / kontrola antivírusom trvajú aj desiatky sekúnd, okno nesmie zamrznúť.
+        var error = await ShellLaunch.OpenAsync(Hwnd, file.FullPath);
         if (error == 0) return true;
         // „Zrušené" po viac ako sekunde: používateľ zavrel SmartScreen alebo UAC. Hneď: Windows výzvu vôbec neukázal.
         if (error == ShellLaunch.ErrorCancelled && watch.ElapsedMilliseconds > 1500) return false;
