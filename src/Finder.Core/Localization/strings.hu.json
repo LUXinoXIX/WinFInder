@@ -435,5 +435,6 @@
  "„{0}“ je v Koši. Ak ho chcete otvoriť, najprv ho obnovte (pravý klik → Obnoviť).": "„{0}” a Lomtárban van. A megnyitáshoz először állítsa vissza (jobb kattintás → Visszaállítás).",
  "„{0}“ sa nepodarilo otvoriť.": "„{0}” nem nyitható meg.",
  "„{0}“ sa nepodarilo rozbaliť: {1}": "„{0}” nem bontható ki: {1}",
- "Zoradiť podľa": "Rendezés"
+ "Zoradiť podľa": "Rendezés",
+ "Iba online v OneDrive. Náhľad sa zobrazí po stiahnutí (Otvoriť).": "Csak online a OneDrive-on. Az előnézet a letöltés után jelenik meg (Megnyitás)."
 }
