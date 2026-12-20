@@ -595,3 +595,9 @@ Body 1, 3, 4, 5 z porovnania s Finderom a Prieskumníkom (bod 2 „skryté súbo
 ### 8.43 Záchranná verzia a nový rad 1.0.x (20. 12. 2026)
 - Rozhodnutie používateľa: doterajšia verzia = **záchranná verzia** (rad `0.9.x`, posledný stav pred štýlmi vzhľadu: commit `4209deb` na `feature/localization`). Nová verzia so štýlmi vzhľadu sa čísluje **`1.0.<číslo behu CI>`** (`build.yml`, `installer.ps1`, `FinderForWindows.iss`).
 - Značku `v0.9-zachranna` sa z prostredia Claude nepodarilo vytvoriť (GitHub tu povoľuje len push do pracovnej vetvy); vytvoriť ju treba na GitHube (Releases › Draft a new release, cieľ `4209deb` / `feature/localization`).
+
+### 8.44 Štýly vzhľadu, krok 2: rozloženie (20. 12. 2026)
+- **Kompaktný:** nad každým stĺpcom hlavička s názvom priečinka (`ColumnVM.Title`), v riadku veľkosť súboru (`Formats.RowSize`, priečinky nič). Zapína sa zdrojmi `FinderColumnHeaderVisibility` a `FinderRowDetailsVisibility`.
+- **Finder hybrid:** horná lišta je prvý riadok okna, karty pod ňou, tlačidlá okna sa presunú do lišty (`MainWindow.StyleLayout.cs`, `ApplyStyleLayout`). Lišta je v pásme titulku, preto má `WindowChrome.IsHitTestVisibleInChrome` (dedí sa); prázdne miesto lišty posúva okno.
+- **Fluent:** skutočné pozadie Mica (`DWMWA_SYSTEMBACKDROP_TYPE` = Mica, `GlassFrameThickness` -1, priehľadný `CompositionTarget`) pod lištami, ľavým panelom, kartami a cestnou lištou. Len Windows 11 22H2+ a nie pri screenshote; inak ostáva tónovaná farba. **Neoverené v CI** (runner je Windows Server, build pod 22621) – overiť u používateľa (aj v Parallels).
+- Nespravené z návrhu C: pole „Hľadať, prejsť, príkaz… (Ctrl K)" (paleta príkazov je samostatná väčšia úloha).

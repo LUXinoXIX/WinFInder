@@ -268,6 +268,8 @@ public partial class App : Application
         // Priliehajúci panel má čiaru hore; plávajúci a panel na spoločnom pozadí (Fluent) nie.
         r["FinderSidebarBorderThickness"] = floating || style.ContentRadius > 0 ? new Thickness(0) : new Thickness(0, 1, 0, 0);
         r["FinderContentCornerRadius"] = new CornerRadius(style.ContentRadius, 0, 0, 0);
+        r["FinderColumnHeaderVisibility"] = style.ColumnHeaders ? Visibility.Visible : Visibility.Collapsed;
+        r["FinderRowDetailsVisibility"] = style.RowDetails ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private static bool IsSystemDark()
