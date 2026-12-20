@@ -62,6 +62,16 @@ public partial class MainWindow
         if (mica == _mica) return;
         _mica = mica;
 
+        // Pri skle cez celé okno (GlassFrameThickness -1) kreslí Windows aj vlastné tlačidlá okna pod našimi
+        // (hlásené: zdvojené −, □, ✕). Bez WS_SYSMENU ich nekreslí; minimalizovať / maximalizovať ostáva (WS_MINIMIZEBOX…).
+        var style = GetWindowLong(handle, GwlStyle);
+        var newStyle = mica ? style & ~WsSysMenu : style | WsSysMenu;
+        if (newStyle != style)
+        {
+            SetWindowLong(handle, GwlStyle, newStyle);
+            SetWindowPos(handle, IntPtr.Zero, 0, 0, 0, 0, SwpFrameChanged | SwpNoMove | SwpNoSize | SwpNoZOrder | SwpNoActivate);
+        }
+
         if (WindowChrome.GetWindowChrome(this) is { } chrome)
             chrome.GlassFrameThickness = mica ? new Thickness(-1) : new Thickness(0, 0, 0, 1);
         if (HwndSource.FromHwnd(handle) is { CompositionTarget: { } target })
@@ -88,4 +98,17 @@ public partial class MainWindow
             else Resources.Remove(key);
         }
     }
+
+    private const int GwlStyle = -16;
+    private const int WsSysMenu = 0x00080000;
+    private const uint SwpNoSize = 0x0001, SwpNoMove = 0x0002, SwpNoZOrder = 0x0004, SwpNoActivate = 0x0010, SwpFrameChanged = 0x0020;
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
+    private static extern int GetWindowLong(IntPtr hwnd, int index);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SetWindowLongW")]
+    private static extern int SetWindowLong(IntPtr hwnd, int index, int value);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, uint flags);
 }
