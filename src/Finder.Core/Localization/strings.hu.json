@@ -436,5 +436,11 @@
  "„{0}“ sa nepodarilo otvoriť.": "„{0}” nem nyitható meg.",
  "„{0}“ sa nepodarilo rozbaliť: {1}": "„{0}” nem bontható ki: {1}",
  "Zoradiť podľa": "Rendezés",
- "Iba online v OneDrive. Náhľad sa zobrazí po stiahnutí (Otvoriť).": "Csak online a OneDrive-on. Az előnézet a letöltés után jelenik meg (Megnyitás)."
+ "Iba online v OneDrive. Náhľad sa zobrazí po stiahnutí (Otvoriť).": "Csak online a OneDrive-on. Az előnézet a letöltés után jelenik meg (Megnyitás).",
+ "Vzhľad": "Megjelenés",
+ "Klasický": "Klasszikus",
+ "Fluent Mica": "Fluent Mica",
+ "Finder hybrid": "Finder hibrid",
+ "Kompaktný": "Kompakt",
+ "Farby, výška riadkov a zaoblenia. Svetlá a tmavá téma sa prepína zvlášť.": "Színek, sormagasság és lekerekítés. A világos és sötét téma külön kapcsolható."
 }

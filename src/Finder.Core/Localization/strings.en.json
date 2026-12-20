@@ -436,5 +436,11 @@
  "„{0}“ sa nepodarilo otvoriť.": "Couldn't open “{0}”.",
  "„{0}“ sa nepodarilo rozbaliť: {1}": "Couldn't extract “{0}”: {1}",
  "Zoradiť podľa": "Sort by",
- "Iba online v OneDrive. Náhľad sa zobrazí po stiahnutí (Otvoriť).": "Online-only in OneDrive. The preview appears once the file is downloaded (Open)."
+ "Iba online v OneDrive. Náhľad sa zobrazí po stiahnutí (Otvoriť).": "Online-only in OneDrive. The preview appears once the file is downloaded (Open).",
+ "Vzhľad": "Appearance",
+ "Klasický": "Classic",
+ "Fluent Mica": "Fluent Mica",
+ "Finder hybrid": "Finder hybrid",
+ "Kompaktný": "Compact",
+ "Farby, výška riadkov a zaoblenia. Svetlá a tmavá téma sa prepína zvlášť.": "Colors, row height and corner rounding. Light and dark theme are switched separately."
 }
