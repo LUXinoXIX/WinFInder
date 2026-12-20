@@ -1,7 +1,7 @@
 ﻿# Zostaví inštalátor Finder pre Windows (Inno Setup 6): publikuje FinderForWindows.exe, pridá „Vrátiť Prieskumníka.cmd"
 # a spustí ISCC. Výsledok: artifacts\installer\FinderForWindows-Setup-<verzia>.exe
 # Inno Setup: https://jrsoftware.org/isdl.php (alebo: winget install JRSoftware.InnoSetup)
-param([string]$Version = "0.9.0")
+param([string]$Version = "1.0.0")
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 

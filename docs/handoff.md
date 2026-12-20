@@ -591,3 +591,7 @@ Body 1, 3, 4, 5 z porovnania s Finderom a Prieskumníkom (bod 2 „skryté súbo
 - Nové kľúče v témach: `FinderRowSelectionBrush` (vybraný riadok/dlaždica; predtým `FinderSelectionActiveBrush`, ten ostáva pre prepínače) a `FinderSelectionActiveTextBrush` (biely text na plnom akcente vo Finder hybride).
 - Screenshoty `84`–`91` v `tools/screenshots.ps1`.
 - Krok 2 (zatiaľ nie): skutočný Mica (DWM backdrop, Windows 11), karty pod lištou a názov priečinka namiesto adresy (hybrid), hlavičky stĺpcov, počty/veľkosti v riadkoch a pole „Ctrl K" (kompaktný).
+
+### 8.43 Záchranná verzia a nový rad 1.0.x (20. 12. 2026)
+- Rozhodnutie používateľa: doterajšia verzia = **záchranná verzia** (rad `0.9.x`, posledný stav pred štýlmi vzhľadu: commit `4209deb` na `feature/localization`). Nová verzia so štýlmi vzhľadu sa čísluje **`1.0.<číslo behu CI>`** (`build.yml`, `installer.ps1`, `FinderForWindows.iss`).
+- Značku `v0.9-zachranna` sa z prostredia Claude nepodarilo vytvoriť (GitHub tu povoľuje len push do pracovnej vetvy); vytvoriť ju treba na GitHube (Releases › Draft a new release, cieľ `4209deb` / `feature/localization`).
