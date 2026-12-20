@@ -8,6 +8,7 @@ namespace FinderApp;
 ///   --theme light|dark   --no-address (vypne adresný riadok)   --view list|icons|gallery
 ///   --search &lt;text&gt; (spustí hľadanie)   --tabs &lt;počet&gt; (otvorí ďalšie karty)   --sidebar-accent (modrý výber v paneli)
 ///   --tag &lt;cesta&gt;=&lt;štítok&gt; (pridá štítok len v pamäti; dá sa opakovať)
+///   --style classic|fluent|hybrid|compact (štýl vzhľadu)
 ///   --sidebar gray|gray-blue|blue   --tab-style plain|dark|accent|both   --sort-date (zoradiť podľa dátumu)
 ///   --favorite &lt;priečinok&gt; (pridá do Obľúbených, dá sa opakovať; relatívne k --open)
 ///   --about (otvorí dialóg O aplikácii, pre screenshot)
@@ -53,6 +54,9 @@ public sealed class AppOptions
     public bool SidebarAccent { get; init; }
     public string? SidebarStyle { get; init; }
     public string? TabStyle { get; init; }
+
+    /// <summary>--style classic|fluent|hybrid|compact: štýl vzhľadu len pre toto spustenie (screenshoty).</summary>
+    public string? Style { get; init; }
 
     /// <summary>--tab-stripe top|bottom: poloha modrého pásika na aktívnej karte.</summary>
     public string? TabStripe { get; init; }
@@ -111,6 +115,7 @@ public sealed class AppOptions
             SearchContents = args.Any(a => a.Equals("--search-contents", StringComparison.OrdinalIgnoreCase)),
             SidebarStyle = Get("--sidebar")?.ToLowerInvariant(),
             TabStyle = Get("--tab-style")?.ToLowerInvariant(),
+            Style = Get("--style")?.ToLowerInvariant(),
             TabStripe = Get("--tab-stripe")?.ToLowerInvariant(),
             SortByDate = args.Any(a => a.Equals("--sort-date", StringComparison.OrdinalIgnoreCase)),
             ViewOptionsShot = args.Any(a => a.Equals("--view-options", StringComparison.OrdinalIgnoreCase)),

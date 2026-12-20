@@ -203,6 +203,16 @@ Shot '46-menu-copy-to'        'light' 'Projekty\Finder pre Windows\Špecifikáci
 Shot '47-menu-move-to-multi'  'dark'  'Fotky|Hudba|Zoznam úloh.txt' '--context-menu "Presunúť do"'
 Shot '44-docx-info-en'        'dark'  'Projekty\Finder pre Windows\Špecifikácia.docx' '--info --lang en'
 
+# Štýly vzhľadu (Nastavenia › Vzhľad): Fluent Mica, Finder hybrid, Kompaktný, každý svetlý aj tmavý
+Shot '84-style-fluent'        'light' $logo '--style fluent --tabs 2'
+Shot '85-style-fluent-dark'   'dark'  $logo '--style fluent --tabs 2'
+Shot '86-style-hybrid'        'light' $logo '--style hybrid --tabs 2'
+Shot '87-style-hybrid-dark'   'dark'  $logo '--style hybrid --tabs 2'
+Shot '88-style-compact'       'light' 'Projekty\Finder pre Windows\Poznámky.md' '--style compact --tabs 2'
+Shot '89-style-compact-dark'  'dark'  'Projekty\Finder pre Windows\Poznámky.md' '--style compact --tabs 2'
+Shot '90-style-hybrid-list'   'light' $logo '--style hybrid --view list'
+Shot '91-style-settings'      'light' $logo '--style hybrid --settings'
+
 # Nastavenia (Finder namiesto Prieskumníka, história)
 Shot '29-settings'            'light' $logo '--settings'
 

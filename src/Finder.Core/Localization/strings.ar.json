@@ -436,5 +436,11 @@
  "„{0}“ sa nepodarilo otvoriť.": "تعذر فتح \"{0}\".",
  "„{0}“ sa nepodarilo rozbaliť: {1}": "تعذر استخراج \"{0}\": {1}",
  "Zoradiť podľa": "فرز حسب",
- "Iba online v OneDrive. Náhľad sa zobrazí po stiahnutí (Otvoriť).": "متصل فقط في OneDrive. ستظهر المعاينة بعد تنزيل الملف (فتح)."
+ "Iba online v OneDrive. Náhľad sa zobrazí po stiahnutí (Otvoriť).": "متصل فقط في OneDrive. ستظهر المعاينة بعد تنزيل الملف (فتح).",
+ "Vzhľad": "المظهر",
+ "Klasický": "كلاسيكي",
+ "Fluent Mica": "Fluent Mica",
+ "Finder hybrid": "Finder هجين",
+ "Kompaktný": "مضغوط",
+ "Farby, výška riadkov a zaoblenia. Svetlá a tmavá téma sa prepína zvlášť.": "الألوان وارتفاع الصفوف وتدوير الزوايا. يتم تبديل السمة الفاتحة والداكنة بشكل منفصل."
 }

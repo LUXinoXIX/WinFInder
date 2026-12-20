@@ -436,5 +436,11 @@
  "„{0}“ sa nepodarilo otvoriť.": "Не вдалося відкрити «{0}».",
  "„{0}“ sa nepodarilo rozbaliť: {1}": "Не вдалося розпакувати «{0}»: {1}",
  "Zoradiť podľa": "Сортувати за",
- "Iba online v OneDrive. Náhľad sa zobrazí po stiahnutí (Otvoriť).": "Лише онлайн у OneDrive. Попередній перегляд з’явиться після завантаження (Відкрити)."
+ "Iba online v OneDrive. Náhľad sa zobrazí po stiahnutí (Otvoriť).": "Лише онлайн у OneDrive. Попередній перегляд з’явиться після завантаження (Відкрити).",
+ "Vzhľad": "Вигляд",
+ "Klasický": "Класичний",
+ "Fluent Mica": "Fluent Mica",
+ "Finder hybrid": "Гібрид Finder",
+ "Kompaktný": "Компактний",
+ "Farby, výška riadkov a zaoblenia. Svetlá a tmavá téma sa prepína zvlášť.": "Кольори, висота рядків і заокруглення. Світла й темна тема перемикаються окремо."
 }
