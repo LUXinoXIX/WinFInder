@@ -48,4 +48,20 @@ public sealed class AppearanceStylesTests
         Assert.True(h.SidebarInset > 0 && h.SidebarRadius > 0);
         Assert.False(h.SelectionPill);
     }
+
+    [Fact]
+    public void Classic_ChangesNoLayout()
+    {
+        var c = AppearanceStyles.Classic;
+        Assert.False(c.ColumnHeaders || c.RowDetails || c.TabsBelowToolbar || c.Mica);
+    }
+
+    [Fact]
+    public void LayoutFeatures_BelongToTheirStyles()
+    {
+        Assert.True(AppearanceStyles.Compact.ColumnHeaders && AppearanceStyles.Compact.RowDetails);
+        Assert.True(AppearanceStyles.Hybrid.TabsBelowToolbar);
+        Assert.True(AppearanceStyles.Fluent.Mica);
+        Assert.Single(AppearanceStyles.All, s => s.TabsBelowToolbar);
+    }
 }

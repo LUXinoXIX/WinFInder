@@ -24,6 +24,10 @@
                    Foreground="{DynamicResource FinderTextSecondaryBrush}" Visibility="Collapsed" VerticalAlignment="Center"/>
         <TextBlock x:Name="CloudBadge" DockPanel.Dock="Right" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
                    FontSize="14" Margin="6,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+        <!-- Veľkosť súboru v riadku (štýl Kompaktný; inak skrytá) -->
+        <TextBlock DockPanel.Dock="Right" Text="{Binding Converter={x:Static local:Formats.RowSize}}" FontSize="11" Margin="6,0,0,0"
+                   VerticalAlignment="Center" Foreground="{DynamicResource FinderTextSecondaryBrush}"
+                   Visibility="{DynamicResource FinderRowDetailsVisibility}"/>
         <Grid DockPanel.Dock="Left" Width="18" Height="18" Margin="0,0,9,0" VerticalAlignment="Center">
           <!-- Súbor: systémová ikona; priečinok: žltý priečinok z dizajnu -->
           <local:FileIcon x:Name="Icon" Width="16" Height="16"/>
@@ -137,10 +141,11 @@
     </Grid.RowDefinitions>
 
     <!-- ============ Titulný riadok s kartami ============ -->
-    <Border Grid.Row="0" Background="{DynamicResource FinderTabBarBrush}" ContextMenuOpening="OnTabBarContextMenuOpening">
+    <!-- Štýl Finder hybrid presunie pruh kariet pod hornú lištu a tlačidlá okna do lišty (MainWindow.StyleLayout.cs) -->
+    <Border x:Name="TabBar" Grid.Row="0" Background="{DynamicResource FinderTabBarBrush}" ContextMenuOpening="OnTabBarContextMenuOpening">
       <Border.ContextMenu><ContextMenu/></Border.ContextMenu>
-      <DockPanel LastChildFill="True">
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+      <DockPanel x:Name="TabBarDock" LastChildFill="True">
+        <StackPanel x:Name="CaptionButtons" DockPanel.Dock="Right" Orientation="Horizontal">
           <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" ToolTip="{local:T 'Minimalizovať'}"
                   WindowChrome.IsHitTestVisibleInChrome="True" Click="OnMinimizeClick"/>
           <Button x:Name="MaximizeButton" Style="{StaticResource CaptionButton}" Content="&#xE922;" ToolTip="{local:T 'Maximalizovať'}"
@@ -149,7 +154,7 @@
                   WindowChrome.IsHitTestVisibleInChrome="True" Click="OnCloseClick"/>
         </StackPanel>
         <!-- Voľné miesto pred tlačidlami okna: za neho sa dá okno chytiť a posunúť aj pri veľa kartách -->
-        <Border DockPanel.Dock="Right" Width="72" Background="Transparent" ToolTip="{x:Null}"/>
+        <Border x:Name="CaptionSpacer" DockPanel.Dock="Right" Width="72" Background="Transparent" ToolTip="{x:Null}"/>
 
         <Image DockPanel.Dock="Left" Source="/Assets/AppIcon.png" Width="18" Height="18" Margin="12,0,4,0"
                VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" ToolTip="{local:T 'Finder pre Windows'}"/>
@@ -166,7 +171,7 @@
     </Border>
 
     <!-- ============ Horná lišta ============ -->
-    <DockPanel Grid.Row="1" Margin="8,0" LastChildFill="True">
+    <DockPanel x:Name="ToolbarPanel" Grid.Row="1" Margin="8,0" LastChildFill="True">
       <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
         <Button x:Name="BackButton" Style="{StaticResource FlatButton}" ToolTip="{local:T 'Späť'}" Click="OnBackClick">
           <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="{x:Static local:Glyphs.BackArrow}" FontSize="14"/>
@@ -318,8 +323,18 @@
               <DataTemplate>
                 <Border Width="{Binding Width}" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource FinderBorderBrush}">
                   <Grid>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                  </Grid.RowDefinitions>
+                  <!-- Hlavička stĺpca s názvom priečinka (štýl Kompaktný; inak skrytá) -->
+                  <Border Height="28" Padding="12,0" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource FinderBorderBrush}"
+                          Visibility="{DynamicResource FinderColumnHeaderVisibility}">
+                    <TextBlock Text="{Binding Title}" FontSize="11.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+                  </Border>
                   <!-- Výber NIE je viazaný (žiadne TwoWay): riadi ho MainWindow podľa ColumnNavigatora -->
-                  <ListBox Tag="{Binding}" ItemsSource="{Binding Items}" SelectionMode="Extended" VirtualizingPanel.ScrollUnit="Pixel"
+                  <ListBox Grid.Row="1" Tag="{Binding}" ItemsSource="{Binding Items}" SelectionMode="Extended" VirtualizingPanel.ScrollUnit="Pixel"
                            BorderThickness="0" Background="Transparent" Padding="0,6"
                            Foreground="{DynamicResource FinderTextBrush}"
                            ItemContainerStyle="{StaticResource ColumnItemStyle}"
@@ -340,11 +355,11 @@
                     </ListBox.ContextMenu>
                   </ListBox>
                   <!-- Prázdny priečinok alebo chyba (prístup zamietnutý…) -->
-                  <TextBlock x:Name="EmptyText" Text="{local:T 'Prázdny priečinok'}" Margin="16,18" TextWrapping="Wrap"
+                  <TextBlock x:Name="EmptyText" Grid.Row="1" Text="{local:T 'Prázdny priečinok'}" Margin="16,18" TextWrapping="Wrap"
                              HorizontalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False"
                              Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
                   <!-- Zmena šírky ako vo Finderi: ťahať okraj stĺpca (úchyt dole), Alt = všetky stĺpce, dvojklik = podľa obsahu -->
-                  <Thumb Style="{StaticResource ColumnResizeThumb}" DragDelta="OnColumnResizeDelta"
+                  <Thumb Grid.RowSpan="2" Style="{StaticResource ColumnResizeThumb}" DragDelta="OnColumnResizeDelta"
                          MouseDoubleClick="OnColumnResizeDoubleClick"/>
                   </Grid>
                 </Border>
@@ -619,7 +634,7 @@
     </Grid>
 
     <!-- ============ Dolná cestná lišta ============ -->
-    <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource FinderBorderBrush}"
+    <Border x:Name="PathBarBorder" Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource FinderBorderBrush}"
             Background="{DynamicResource FinderToolbarBrush}">
       <DockPanel Margin="8,0,14,0" LastChildFill="True">
         <!-- O aplikácii (autorstvo) -->

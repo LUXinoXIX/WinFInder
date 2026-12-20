@@ -33,6 +33,9 @@ public sealed class ColumnVM : INotifyPropertyChanged
         }
     }
 
+    /// <summary>Názov priečinka stĺpca (hlavička v štýle Kompaktný).</summary>
+    public string Title { get; init; } = "";
+
     public Column Column { get; }
     public int Index { get; }
     public IReadOnlyList<FileSystemItem> Items => Column.Items;
