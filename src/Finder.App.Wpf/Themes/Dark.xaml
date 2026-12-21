@@ -5,13 +5,15 @@
   <SolidColorBrush x:Key="FinderContentBrush" Color="#1C1C1C"/>
   <SolidColorBrush x:Key="FinderAccentBrush" Color="#60CDFF"/>
   <SolidColorBrush x:Key="FinderSelectionActiveBrush" Color="#0C3B5E"/>
+  <SolidColorBrush x:Key="FinderRowSelectionBrush" Color="#0C3B5E"/>  <!-- vybraný riadok / dlaždica v aktívnom zozname -->
   <SolidColorBrush x:Key="FinderSelectionInactiveBrush" Color="#17FFFFFF"/>
   <SolidColorBrush x:Key="FinderTextBrush" Color="#F2F2F2"/>
   <SolidColorBrush x:Key="FinderTextSecondaryBrush" Color="#A0A0A0"/>
+  <SolidColorBrush x:Key="FinderSelectionActiveTextBrush" Color="#F2F2F2"/>
   <SolidColorBrush x:Key="FinderBorderBrush" Color="#1AFFFFFF"/>
   <SolidColorBrush x:Key="FinderHoverBrush" Color="#0FFFFFFF"/>
   <SolidColorBrush x:Key="FinderCloudBlueBrush" Color="#60CDFF"/>
-  <SolidColorBrush x:Key="FinderCloudGreenBrush" Color="#6CCB5F"/>
+  <SolidColorBrush x:Key="FinderCloudGreenBrush" Color="#60CDFF"/>  <!-- fajka „dostupné v zariadení": modrá (želanie používateľa), názov kľúča ostal -->
   <SolidColorBrush x:Key="FinderFieldBrush" Color="#2D2D2D"/>
   <SolidColorBrush x:Key="FinderFolderBrush" Color="#F7C948"/>
   <SolidColorBrush x:Key="FinderTitleBarBrush" Color="#181818"/>

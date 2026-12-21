@@ -132,7 +132,7 @@ public partial class MainWindow
                 SearchList.SelectedIndex = 0;
             var finished = Volatile.Read(ref done) && queue.IsEmpty;
             UpdateStatus();
-            SearchStatus.Text = finished ? ResultCount(_searchResults.Count) : $"Hľadá sa… {ResultCount(_searchResults.Count)}";
+            SearchStatus.Text = finished ? ResultCount(_searchResults.Count) : F("Hľadá sa… {0}", ResultCount(_searchResults.Count));
             SearchEmpty.Visibility = finished && _searchResults.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             if (finished) flush.Stop();
         };
@@ -189,7 +189,7 @@ public partial class MainWindow
         BeginResults(out _);
         foreach (var path in App.Tags.PathsWith(tag))
             if (ItemFromPath(path) is { } item) _searchResults.Add(item);
-        SearchStatus.Text = $"Štítok „{tag}“ · {ResultCount(_searchResults.Count)}";
+        SearchStatus.Text = F("Štítok „{0}“ · {1}", T(tag), ResultCount(_searchResults.Count));
         SearchEmpty.Visibility = _searchResults.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateSidebarSelection();
     }
@@ -201,7 +201,7 @@ public partial class MainWindow
         token = _searchCts.Token;
         _searchResults.Clear();
         SearchEmpty.Visibility = Visibility.Collapsed;
-        SearchStatus.Text = "Hľadá sa…";
+        SearchStatus.Text = T("Hľadá sa…");
     }
 
     private void ShowSearchHost()
@@ -215,7 +215,7 @@ public partial class MainWindow
         ScopeFolder.Visibility = ScopeHome.Visibility = Visibility.Visible;
         SetFilterVisibility(Visibility.Visible);
         var folder = _searchFolder ?? _nav.CurrentPath;
-        ScopeFolder.Content = folder is null ? "Tento priečinok" : $"„{DisplayName(PathSegments.Split(folder)[^1])}“";
+        ScopeFolder.Content = folder is null ? T("Tento priečinok") : $"„{DisplayName(PathSegments.Split(folder)[^1])}“";
         UpdatePreview();
         BuildPathBar();
     }
@@ -248,12 +248,7 @@ public partial class MainWindow
         if (restoreFocus) FocusColumn(_activeIndex);
     }
 
-    private static string ResultCount(int count) => count switch
-    {
-        1 => "1 výsledok",
-        >= 2 and <= 4 => $"{count} výsledky",
-        _ => $"{count} výsledkov",
-    };
+    private static string ResultCount(int count) => Plural(count, "{0} výsledok", "{0} výsledky", "{0} výsledkov");
 
     private void FocusSearchList() => Dispatcher.BeginInvoke(() =>
     {
@@ -352,10 +347,13 @@ public partial class MainWindow
         UpdateFilterButtons();
     }
 
+    /// <summary>Malé písmeno uprostred vety (nemčina má podstatné mená s veľkým).</summary>
+    private static string Lower(string text) => Loc.Language == "de" ? text : text.ToLower(Sk);
+
     private void UpdateFilterButtons()
     {
-        KindFilterButton.Content = $"Druh: {(_searchKind is { } k ? FileKinds.Title(k).ToLower(Sk) : "všetko")} ▾";
-        DateFilterButton.Content = $"Zmenené: {SearchQuery.Title(_searchDate).ToLower(Sk)} ▾";
+        KindFilterButton.Content = F("Druh: {0} ▾", _searchKind is { } k ? Lower(FileKinds.Title(k)) : T("všetko"));
+        DateFilterButton.Content = F("Zmenené: {0} ▾", Lower(SearchQuery.Title(_searchDate)));
     }
 
     private void OnKindFilterClick(object sender, RoutedEventArgs e)
@@ -372,7 +370,7 @@ public partial class MainWindow
             item.IsChecked = _searchKind == kind;
             menu.Items.Add(item);
         }
-        Add("Všetko", null);
+        Add(T("Všetko"), null);
         menu.Items.Add(new Separator());
         foreach (var kind in Enum.GetValues<FileKind>().Where(k => k != FileKind.Other)) Add(FileKinds.Title(kind), kind);
         menu.IsOpen = true;
@@ -400,8 +398,8 @@ public partial class MainWindow
     {
         var text = SearchBox.Text.Trim();
         if (SearchQuery.Parse(text, _searchKind, _searchDate).IsEmpty) return;
-        var suggested = text.Length > 0 ? text : _searchKind is { } k ? FileKinds.Title(k) : "Hľadanie";
-        var name = RenameDialog.Ask(this, suggested, isDirectory: true, title: "Uložiť hľadanie", label: "Názov v ľavom paneli:", okText: "Uložiť");
+        var suggested = text.Length > 0 ? text : _searchKind is { } k ? FileKinds.Title(k) : T("Hľadanie");
+        var name = RenameDialog.Ask(this, suggested, isDirectory: true, title: T("Uložiť hľadanie"), label: T("Názov v ľavom paneli:"), okText: T("Uložiť"));
         if (name is null) return;
         App.Settings.SavedSearches.RemoveAll(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
         App.Settings.SavedSearches.Add(new SavedSearch

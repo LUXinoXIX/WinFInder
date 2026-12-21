@@ -52,7 +52,7 @@ public partial class MainWindow
     }
 
     private Task CopyIntoAsync(IReadOnlyList<string> paths, string folder) =>
-        RecordCreatedAsync(folder, "Kopírovať", () => ShellOperations.CopyAsync(Hwnd, paths, folder));
+        RecordCreatedAsync(folder, T("Kopírovať"), () => ShellOperations.CopyAsync(Hwnd, paths, folder));
 
     private async Task MoveIntoAsync(IReadOnlyList<string> paths, string folder)
     {
@@ -73,7 +73,7 @@ public partial class MainWindow
             foreach (var path in paths) created.Add(await ShellOperations.CreateShortcutAsync(path, folder));
             return true;
         });
-        _undo.Push(new Created(created, "Vytvoriť odkaz"));
+        _undo.Push(new Created(created, T("Vytvoriť odkaz")));
     }
 
     private void RecordRenamed(string from, string to) => _undo.Push(new Renamed(from, to));
@@ -109,7 +109,7 @@ public partial class MainWindow
                     var physical = await Task.Run(() => restore.Paths.Select(VirtualFolderProvider.FindRecycled).OfType<string>().ToList());
                     if (physical.Count == 0)
                     {
-                        ShowError("Položku sa v Koši nepodarilo nájsť, takže sa nedá vrátiť.");
+                        ShowError(T("Položku sa v Koši nepodarilo nájsť, takže sa nedá vrátiť."));
                         break;
                     }
                     await VirtualFolderProvider.RecycleBinVerbAsync(Hwnd, physical, "undelete");
@@ -127,7 +127,7 @@ public partial class MainWindow
     private void AddUndoItem(ContextMenu menu)
     {
         if (_undo.Peek is not { } last) return;
-        menu.Items.Add(Item($"Späť: {last.Title}", "Ctrl+Z", () => _ = UndoAsync(), ""));
+        menu.Items.Add(Item(F("Späť: {0}", last.Title), "Ctrl+Z", () => _ = UndoAsync(), ""));
     }
 
     // ---------------------------------------------------------------- pustenie súborov (drop)

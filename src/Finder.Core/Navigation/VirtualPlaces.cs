@@ -13,7 +13,7 @@ public static class VirtualPlaces
     public static bool IsVirtual(string? path) => path is not null && Title(path) is not null;
 
     public static string? Title(string path) =>
-        Is(path, ThisPc) ? "Tento počítač" : Is(path, Network) ? "Sieť" : Is(path, RecycleBin) ? "Kôš" : null;
+        Is(path, ThisPc) ? T("Tento počítač") : Is(path, Network) ? T("Sieť") : Is(path, RecycleBin) ? T("Kôš") : null;
 
     public static bool Is(string? path, string place) => string.Equals(path?.TrimEnd('\\'), place, StringComparison.OrdinalIgnoreCase);
 

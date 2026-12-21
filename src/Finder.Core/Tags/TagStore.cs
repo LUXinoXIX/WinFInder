@@ -17,13 +17,13 @@ public sealed class TagStore
 
     public static IReadOnlyList<Tag> DefaultTags { get; } = new[]
     {
-        new Tag("Červená", "Red"),
-        new Tag("Oranžová", "Orange"),
-        new Tag("Žltá", "Yellow"),
-        new Tag("Zelená", "Green"),
-        new Tag("Modrá", "Blue"),
-        new Tag("Fialová", "Purple"),
-        new Tag("Sivá", "Gray"),
+        new Tag(N("Červená"), "Red"),
+        new Tag(N("Oranžová"), "Orange"),
+        new Tag(N("Žltá"), "Yellow"),
+        new Tag(N("Zelená"), "Green"),
+        new Tag(N("Modrá"), "Blue"),
+        new Tag(N("Fialová"), "Purple"),
+        new Tag(N("Sivá"), "Gray"),
     };
 
     public TagStore(IEnumerable<Tag>? tags = null) => _tags = (tags ?? DefaultTags).ToList();

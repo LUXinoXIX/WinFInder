@@ -157,8 +157,8 @@ public sealed class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
     public void LineDown() => SetVerticalOffset(VerticalOffset + 40);
     public void PageUp() => SetVerticalOffset(VerticalOffset - ViewportHeight);
     public void PageDown() => SetVerticalOffset(VerticalOffset + ViewportHeight);
-    public void MouseWheelUp() => SetVerticalOffset(VerticalOffset - 3 * 40);
-    public void MouseWheelDown() => SetVerticalOffset(VerticalOffset + 3 * 40);
+    public void MouseWheelUp() => SetVerticalOffset(VerticalOffset - 3 * 32);
+    public void MouseWheelDown() => SetVerticalOffset(VerticalOffset + 3 * 32);
     public void LineLeft() { }
     public void LineRight() { }
     public void PageLeft() { }

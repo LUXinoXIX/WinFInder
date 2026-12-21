@@ -42,7 +42,7 @@ public static class CloudFiles
     public static void SetPinned(string path, bool keep, bool isDirectory)
     {
         using var handle = Open(path, FileReadAttributes | FileWriteAttributes);
-        if (handle.IsInvalid) throw new IOException($"„{Path.GetFileName(path)}“ sa nepodarilo otvoriť.");
+        if (handle.IsInvalid) throw new IOException(F("„{0}“ sa nepodarilo otvoriť.", Path.GetFileName(path)));
         // CF_PIN_STATE_PINNED = 1, CF_PIN_STATE_UNPINNED = 2; CF_SET_PIN_FLAG_RECURSE = 1
         var hr = CfSetPinState(handle, keep ? 1 : 2, isDirectory ? 1u : 0u, IntPtr.Zero);
         if (hr != 0) Marshal.ThrowExceptionForHR(hr);
