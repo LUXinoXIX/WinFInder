@@ -83,6 +83,7 @@ public partial class MainWindow : Window
         if (Loc.IsRightToLeft) FlowDirection = FlowDirection.RightToLeft;
         ColumnsHost.ItemsSource = _vms;
         InitTabs();
+        ApplyStyleLayout();
         InitSearch();
         InitRename();
         PreviewMouseWheel += WheelScroll.OnPreviewMouseWheel;   // o chlp pomalšie rolovanie v zoznamoch
@@ -115,6 +116,7 @@ public partial class MainWindow : Window
         InitTypeSelect();
         InitSession();
         InitDialogSources();
+        InitUpdates();
     }
 
     private async Task OnLoadedAsync()
@@ -360,7 +362,7 @@ public partial class MainWindow : Window
         var same = 0;
         while (same < _vms.Count && same < columns.Count && ReferenceEquals(_vms[same].Column, columns[same])) same++;
         while (_vms.Count > same) _vms.RemoveAt(_vms.Count - 1);
-        for (var i = same; i < columns.Count; i++) _vms.Add(new ColumnVM(columns[i], i, WidthFor(i)));
+        for (var i = same; i < columns.Count; i++) _vms.Add(new ColumnVM(columns[i], i, WidthFor(i)) { Title = DisplayName(PathSegments.Split(columns[i].Path)[^1]) });
         foreach (var vm in _vms)
         {
             if (vm.List is { } list) DateGrouping.SetItems(list, vm.Items, GroupFor(vm.Column.Path), SortFor(vm.Column.Path).Descending);
@@ -1174,7 +1176,12 @@ public partial class MainWindow : Window
     internal static void RefreshAppearanceEverywhere()
     {
         App.ApplyAppearance();
-        foreach (var window in Application.Current.Windows.OfType<MainWindow>()) window.UpdateTabStrip();
+        foreach (var window in Application.Current.Windows.OfType<MainWindow>())
+        {
+            window.ApplyStyleLayout();
+            window.ApplyWindowTheme();
+            window.UpdateTabStrip();
+        }
     }
 
     // ---------------------------------------------------------------- miesta (ikona v adresnom riadku)
@@ -1427,5 +1434,6 @@ public partial class MainWindow : Window
         DwmSetWindowAttribute(handle, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, ref dark, sizeof(int));
         var round = 2;   // DWMWCP_ROUND: zaoblené rohy okna ako vo Windows 11
         DwmSetWindowAttribute(handle, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, ref round, sizeof(int));
+        ApplyBackdrop(handle);
     }
 }

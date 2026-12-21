@@ -11,6 +11,9 @@ public static class Formats
 {
     public static IValueConverter Date { get; } = new Converter(v => v is DateTimeOffset d ? MainWindow.FormatDate(d) : "");
     public static IValueConverter Size { get; } = new Converter(v => v is FileSystemItem { IsDirectory: false } i ? MainWindow.FormatSize(i.Size) : "–");
+
+    /// <summary>Veľkosť v riadku stĺpca (štýl Kompaktný): len súbory, bez desatinných miest; priečinky a zariadenia nič.</summary>
+    public static IValueConverter RowSize { get; } = new Converter(v => v is FileSystemItem { IsDirectory: false, IsDevice: false } i ? MainWindow.FormatSize(i.Size, decimals: false) : "");
     public static IValueConverter Kind { get; } = new Converter(v => v is FileSystemItem i
         ? i.Drive is { } drive ? drive switch
             {

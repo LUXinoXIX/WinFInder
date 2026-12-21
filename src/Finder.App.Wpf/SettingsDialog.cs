@@ -134,6 +134,35 @@ internal static class SettingsDialog
         divider3.SetResourceReference(Border.BackgroundProperty, "FinderBorderBrush");
         panel.Children.Add(divider3);
 
+        // ---- Štýl vzhľadu (Finder.Core.Appearance): prepne sa hneď vo všetkých oknách
+        panel.Children.Add(Text(T("Vzhľad"), 14, FontWeights.SemiBold));
+        var appearance = new ComboBox { Margin = new Thickness(0, 8, 0, 0), FontSize = 13, MinWidth = 260, HorizontalAlignment = HorizontalAlignment.Left };
+        (string Title, string Id)[] looks =
+        [
+            (T("Klasický"), "classic"),
+            (T("Fluent Mica"), "fluent"),
+            (T("Finder hybrid"), "hybrid"),
+            (T("Kompaktný"), "compact"),
+        ];
+        foreach (var l in looks) appearance.Items.Add(new ComboBoxItem { Content = l.Title, Tag = l.Id });
+        var currentLook = Finder.Core.Appearance.AppearanceStyles.Get(App.Settings.AppearanceStyle).Id;
+        appearance.SelectedIndex = Math.Max(0, Array.FindIndex(looks, l => l.Id == currentLook));
+        panel.Children.Add(appearance);
+        panel.Children.Add(Wrap(Text(
+            T("Farby, výška riadkov a zaoblenia. Svetlá a tmavá téma sa prepína zvlášť."),
+            12, FontWeights.Normal, secondary: true, top: 4)));
+        appearance.SelectionChanged += (_, _) =>
+        {
+            if (appearance.SelectedItem is not ComboBoxItem { Tag: string id }) return;
+            App.SetAppearanceStyle(id);
+            App.Settings.Save();
+            MainWindow.RefreshAppearanceEverywhere();
+        };
+
+        var dividerLook = new Border { Height = 1, Margin = new Thickness(0, 16, 0, 14) };
+        dividerLook.SetResourceReference(Border.BackgroundProperty, "FinderBorderBrush");
+        panel.Children.Add(dividerLook);
+
         // ---- Karty
         panel.Children.Add(Text(T("Karty"), 14, FontWeights.SemiBold));
         var tabStyle = new ComboBox { Margin = new Thickness(0, 8, 0, 0), FontSize = 13, MinWidth = 260, HorizontalAlignment = HorizontalAlignment.Left };
@@ -235,6 +264,22 @@ internal static class SettingsDialog
         panel.Children.Add(dialogs);
         panel.Children.Add(Wrap(Text(T("V dialógu Ctrl+G prejde do priečinka otvoreného vo Finderi; tlačidlo Findra pri dialógu ponúkne otvorené karty, pripnuté a často používané priečinky."),
             12, FontWeights.Normal, secondary: true, top: 4, left: 22)));
+
+        // ---- Aktualizácie (Updater.cs): kontrola a stiahnutie na pozadí, inštalácia až po kliknutí
+        if (Updater.IsAvailable)
+        {
+            var updates = new CheckBox { Content = T("Automaticky kontrolovať a sťahovať aktualizácie"), IsChecked = App.Settings.AutoUpdate, FontSize = 14, Margin = new Thickness(0, 12, 0, 0) };
+            updates.SetResourceReference(Control.ForegroundProperty, "FinderTextBrush");
+            updates.Click += (_, _) =>
+            {
+                App.Settings.AutoUpdate = updates.IsChecked == true;
+                App.Settings.Save();
+                Updater.Schedule();
+            };
+            panel.Children.Add(updates);
+            panel.Children.Add(Wrap(Text(T("Nová verzia sa stiahne z GitHubu na pozadí; nainštaluje sa až po kliknutí na Aktualizovať. O vás sa nikam nič neposiela."),
+                12, FontWeights.Normal, secondary: true, top: 4, left: 22)));
+        }
 
         var close = new Button
         {

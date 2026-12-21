@@ -45,7 +45,7 @@ Moje hypotézy (nepotvrdené):
 - Ku každej dodávke patrí skript na zostavenie; ak je v PowerShelli, aj `.cmd` verzia (funguje bez ExecutionPolicy). Pri novom projekte aktualizovať `setup.*`, `build.*`, `run.*`, CI.
 
 ## Overovanie
-**.exe na vyskúšanie zostavovať len na výslovný súhlas používateľa** (CI ho bežne nezostavuje; ručne: workflow `build` → Run workflow, `publish_exe`). Pri pushi beží len zostavenie, testy a screenshoty.
+**.exe na vyskúšanie zostavovať len na výslovný súhlas používateľa** (ručne: workflow `build` → Run workflow, `publish_exe`). Pri pushi do iných vetiev beží len zostavenie, testy a screenshoty. **Výnimka – automatické aktualizácie** (`docs/handoff.md` 8.44): push do `main` (zlúčenie PR) zostaví inštalátor a zverejní ho ako Release `latest-build`, z ktorého sa nainštalované Findre aktualizujú. Preto do `main` zlučovať len to, čo má dostať používateľ.
 
 Nikdy netvrď, že niečo funguje, kým to neprebehlo: zostavenie + testy + screenshot (CI alebo lokálne) porovnaný s `design/png/`. Aplikácia vie spustenie z príkazového riadka na deterministické screenshoty:
 `FinderForWindows.exe --open <priečinok> --select <názov> --theme light|dark --screenshot <súbor.png>`

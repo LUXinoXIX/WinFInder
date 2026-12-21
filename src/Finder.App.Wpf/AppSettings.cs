@@ -20,6 +20,9 @@ public sealed class AppSettings
     /// <summary>Modrý pásik na aktívnej karte dole (true) alebo hore (false, null = predvolené hore).</summary>
     public bool? TabStripeBottom { get; set; }
 
+    /// <summary>Štýl vzhľadu: "classic", "fluent", "hybrid", "compact" (Finder.Core.Appearance.AppearanceStyles). Null = Klasický.</summary>
+    public string? AppearanceStyle { get; set; }
+
     /// <summary>Jazyk aplikácie: null = podľa Windowsu, inak kód z <see cref="Loc.Languages"/>.</summary>
     public string? Language { get; set; }
 
@@ -54,6 +57,9 @@ public sealed class AppSettings
 
     /// <summary>Možnosti zobrazenia (Ctrl+J) pre priečinok (cesta malými písmenami, „*" = predvolené).</summary>
     public Dictionary<string, ViewOptions> ViewOptions { get; set; } = new();
+
+    /// <summary>Automaticky kontrolovať a sťahovať aktualizácie (Updater.cs). Inštaluje sa až po kliknutí.</summary>
+    public bool AutoUpdate { get; set; } = true;
 
     /// <summary>Po spustení obnoviť okná a karty z minula (ako Finder).</summary>
     public bool RestoreWindows { get; set; } = true;

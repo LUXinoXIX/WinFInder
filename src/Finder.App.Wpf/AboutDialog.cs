@@ -58,6 +58,7 @@ internal static class AboutDialog
         if (version.Length > 0) titles.Children.Add(Text(F("Verzia {0}", version), 12, FontWeights.Normal, secondary: true, center: false));
         header.Children.Add(titles);
         panel.Children.Add(header);
+        if (Updater.IsAvailable) AddUpdates(panel, host);
 
         panel.Children.Add(Text(T("Autori"), 11, FontWeights.SemiBold, secondary: true, top: 18, center: false));
         panel.Children.Add(Text("viaimagia.com & Claude & Gemini", 14, FontWeights.Normal, center: false));
@@ -119,6 +120,50 @@ internal static class AboutDialog
         overlay.MouseDown += (_, _) => Close();
         host.Children.Add(overlay);
         overlay.Dispatcher.BeginInvoke(() => close.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    /// <summary>Stav aktualizácie a tlačidlo „Skontrolovať aktualizácie" / „Nainštalovať" (Updater.cs).</summary>
+    private static void AddUpdates(StackPanel panel, Grid host)
+    {
+        var status = Text("", 12, FontWeights.Normal, secondary: true, top: 12, center: false);
+        status.TextWrapping = TextWrapping.Wrap;
+        var button = new Button
+        {
+            MinWidth = 96,
+            Margin = new Thickness(0, 8, 0, 0),
+            Padding = new Thickness(12, 4, 12, 4),
+            HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        var auto = Text(T("Automatické aktualizácie sú vypnuté v Nastaveniach."), 11, FontWeights.Normal, secondary: true, top: 6, center: false);
+        auto.TextWrapping = TextWrapping.Wrap;
+        void Refresh()
+        {
+            var state = Updater.State;
+            status.Text = Updater.StatusText;
+            status.Visibility = status.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            var ready = state is Updater.Status.Ready or Updater.Status.Available;
+            button.Content = state switch
+            {
+                Updater.Status.Ready => T("Nainštalovať a reštartovať"),
+                Updater.Status.Available => T("Stiahnuť"),
+                _ => T("Skontrolovať aktualizácie"),
+            };
+            button.Style = (Style)host.FindResource(ready ? "AccentButton" : "OutlineButton");
+            button.IsEnabled = state is not (Updater.Status.Checking or Updater.Status.Downloading);
+            auto.Visibility = !App.Settings.AutoUpdate && !ready ? Visibility.Visible : Visibility.Collapsed;
+        }
+        button.Click += async (_, _) =>
+        {
+            if (Updater.State is Updater.Status.Ready or Updater.Status.Available) Updater.Install();
+            else await Updater.CheckAsync(manual: true);
+        };
+        void OnChanged() => panel.Dispatcher.BeginInvoke(Refresh);
+        Updater.Changed += OnChanged;
+        panel.Unloaded += (_, _) => Updater.Changed -= OnChanged;
+        Refresh();
+        panel.Children.Add(status);
+        panel.Children.Add(button);
+        panel.Children.Add(auto);
     }
 
     private const string SupportLink = "https://buymeacoffee.com/viaimagia.com";

@@ -13,6 +13,10 @@
     <Resource Include="Assets\AppIcon.ico" />
     <Resource Include="Assets\BuyMeACoffee.png" />
   </ItemGroup>
+  <!-- Adresa automatických aktualizácií (GitHub Release latest-build) – nastaví ju len CI: -p:UpdateFeed=… (Updater.cs) -->
+  <ItemGroup Condition="'$(UpdateFeed)' != ''">
+    <AssemblyMetadata Include="UpdateFeed" Value="$(UpdateFeed)" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Finder.Core\Finder.Core.csproj" />
     <ProjectReference Include="..\Finder.Shell\Finder.Shell.csproj" />
