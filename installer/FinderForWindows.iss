@@ -3,7 +3,7 @@
 ; Vstup: priečinok s publikovaným FinderForWindows.exe a „Vrátiť Prieskumníka.cmd" (/DSourceDir=…), verzia (/DAppVersion=…).
 
 #ifndef AppVersion
-  #define AppVersion "0.9.0"
+  #define AppVersion "1.0.0"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\artifacts\app"
@@ -39,7 +39,7 @@ UninstallDisplayName={#AppName}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
-CloseApplications=yes
+CloseApplications=force
 RestartApplications=no
 UsePreviousTasks=yes
 
@@ -75,9 +75,12 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 
 [Run]
 ; Voľba v inštalátore je rozhodujúca: zaškrtnuté = Finder otvára priečinky, nezaškrtnuté = Prieskumník (vráti pôvodný stav).
-Filename: "{app}\{#AppExe}"; Parameters: "--explorer-on"; Tasks: replaceexplorer; Flags: runhidden waituntilterminated
-Filename: "{app}\{#AppExe}"; Parameters: "--explorer-off"; Tasks: not replaceexplorer; Flags: runhidden waituntilterminated
+; Pri automatickej aktualizácii (/UPDATE=1, Updater.cs) sa nemení – platí to, čo si používateľ nastavil v Nastaveniach.
+Filename: "{app}\{#AppExe}"; Parameters: "--explorer-on"; Tasks: replaceexplorer; Check: not IsUpdate; Flags: runhidden waituntilterminated
+Filename: "{app}\{#AppExe}"; Parameters: "--explorer-off"; Tasks: not replaceexplorer; Check: not IsUpdate; Flags: runhidden waituntilterminated
 Filename: "{app}\{#AppExe}"; Description: "{cm:RunApp}"; Flags: nowait postinstall skipifsilent
+; Automatická aktualizácia beží ticho: Finder sa po nej spustí sám (obnoví okná a karty).
+Filename: "{app}\{#AppExe}"; Check: IsUpdate; Flags: nowait runasoriginaluser
 
 [UninstallRun]
 ; Pri odinštalovaní sa Prieskumník vráti vždy: inak by dvojklik na priečinok ukazoval na zmazaný program.
@@ -90,6 +93,12 @@ Type: files; Name: "{localappdata}\FinderForWindows\Vrátiť Prieskumníka.cmd"
 [Code]
 var
   KeepData: Boolean;
+
+{ Spustené z Findra ako automatická aktualizácia: FinderForWindows-Setup-….exe /SILENT … /UPDATE=1 }
+function IsUpdate(): Boolean;
+begin
+  Result := ExpandConstant('{param:UPDATE|0}') = '1';
+end;
 
 function InitializeUninstall(): Boolean;
 begin

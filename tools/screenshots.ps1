@@ -60,11 +60,11 @@ Shot '41-keys-in-address'      'light' $logo '--send-keys "ctrl+L ctrl+T ctrl+N"
 # Jazyky (--lang): stĺpce v každom jazyku, hebrejčina a arabčina sprava doľava
 Shot '50-lang-en'              'light' $logo '--lang en'
 Shot '51-lang-cs'              'light' $logo '--lang cs'
-Shot '52-lang-de'              'light' $logo '--lang de --tabs 2'
+Shot '52-lang-de'              'light' $logo '--lang de'
 Shot '53-lang-hu'              'light' $logo '--lang hu'
 Shot '54-lang-pl'              'light' $logo '--lang pl --view list'
 Shot '55-lang-uk'              'dark'  $logo '--lang uk'
-Shot '56-lang-he'              'light' $logo '--lang he --tabs 2'
+Shot '56-lang-he'              'light' $logo '--lang he'
 Shot '57-lang-ar'              'light' $logo '--lang ar'
 Shot '58-lang-ar-list'         'dark'  $logo '--lang ar --view list'
 Shot '59-lang-he-settings'     'light' $logo '--lang he --settings'
@@ -203,8 +203,23 @@ Shot '46-menu-copy-to'        'light' 'Projekty\Finder pre Windows\Špecifikáci
 Shot '47-menu-move-to-multi'  'dark'  'Fotky|Hudba|Zoznam úloh.txt' '--context-menu "Presunúť do"'
 Shot '44-docx-info-en'        'dark'  'Projekty\Finder pre Windows\Špecifikácia.docx' '--info --lang en'
 
+# Štýly vzhľadu (Nastavenia › Vzhľad): Fluent Mica, Finder hybrid, Kompaktný, každý svetlý aj tmavý
+Shot '84-style-fluent'        'light' $logo '--style fluent'
+Shot '85-style-fluent-dark'   'dark'  $logo '--style fluent'
+Shot '86-style-hybrid'        'light' $logo '--style hybrid'
+Shot '87-style-hybrid-dark'   'dark'  $logo '--style hybrid'
+Shot '88-style-compact'       'light' 'Projekty\Finder pre Windows\Poznámky.md' '--style compact'
+Shot '89-style-compact-dark'  'dark'  'Projekty\Finder pre Windows\Poznámky.md' '--style compact'
+Shot '90-style-hybrid-list'   'light' $logo '--style hybrid --view list'
+Shot '91-style-settings'      'light' $logo '--style hybrid --settings'
+
 # Nastavenia (Finder namiesto Prieskumníka, história)
 Shot '29-settings'            'light' $logo '--settings'
+
+# Automatické aktualizácie (ukážka pripravenej verzie, nič sa nesťahuje): tlačidlo v lište a O aplikácii
+Shot '92-update-button'       'light' $logo '--update-demo 1.0.999'
+Shot '93-update-about'        'light' $logo '--update-demo 1.0.999 --about'
+Shot '94-update-about-dark'   'dark'  $logo '--update-demo 1.0.999 --about --lang en'
 
 # ZIP ako priečinok (archív sa vytvorí mimo ukážkových súborov)
 $zip = Join-Path $out 'Ukážka.zip'
