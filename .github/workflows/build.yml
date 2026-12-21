@@ -9,9 +9,21 @@ on:
         description: 'Zostaviť FinderForWindows.exe na vyskúšanie'
         type: boolean
         default: true
+      release:
+        description: 'Zverejniť ako aktualizáciu (Release latest-build) – nainštalované Findre si ju stiahnu'
+        type: boolean
+        default: false
 
 permissions:
-  contents: write   # zverejnenie screenshotov do vetvy screenshots/<vetva>
+  contents: write   # zverejnenie screenshotov do vetvy screenshots/<vetva> a Release latest-build
+
+env:
+  # Odkiaľ si nainštalovaný Finder berie aktualizácie (Updater.cs, latest.json). Verejný repozitár = bez prihlásenia.
+  UPDATE_FEED: https://github.com/${{ github.repository }}/releases/download/latest-build
+  # Vydanie: každý push do main (zlúčenie PR), alebo ručne (Run workflow → release).
+  RELEASE: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.release) }}
+  # Zostaviť .exe a inštalátor: ručne (publish_exe) alebo pri vydaní.
+  PUBLISH: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_exe) || (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.release) }}
 
 jobs:
   build:
@@ -29,31 +41,60 @@ jobs:
       - name: Test
         run: dotnet test tests/Finder.Core.Tests/Finder.Core.Tests.csproj -c Release
 
-      # Hotová aplikácia na vyskúšanie: jeden FinderForWindows.exe, netreba inštalovať .NET.
-      # Len na výslovný súhlas používateľa: ručné spustenie (Actions → build → Run workflow, publish_exe).
-      - name: Publish app
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_exe
-        run: dotnet publish src/Finder.App.Wpf/Finder.App.Wpf.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:Version=1.0.${{ github.run_number }} -o artifacts/app
+      # Hotová aplikácia: jeden FinderForWindows.exe, netreba inštalovať .NET.
+      # Len ručne (Actions → build → Run workflow, publish_exe) alebo pri vydaní (push do main, release).
+      # Inštalátor (Inno Setup): rovnaký exe + „Vrátiť Prieskumníka.cmd", voľba Finder namiesto Prieskumníka.
+      # installer.ps1 publikuje exe do artifacts/app (s adresou aktualizácií) a zostaví artifacts/installer.
+      - name: Publish app and installer
+        if: env.PUBLISH == 'true'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          ./installer.ps1 -Version "1.0.${{ github.run_number }}" -UpdateFeed "$env:UPDATE_FEED"
 
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_exe
+        if: env.PUBLISH == 'true'
         with:
           name: FinderForWindows-win-x64
           path: artifacts/app/FinderForWindows.exe
 
-      # Inštalátor (Inno Setup): rovnaký exe + „Vrátiť Prieskumníka.cmd", voľba Finder namiesto Prieskumníka.
-      - name: Installer
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_exe
-        shell: pwsh
-        run: |
-          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
-          ./installer.ps1 -Version "1.0.${{ github.run_number }}"
-
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_exe
+        if: env.PUBLISH == 'true'
         with:
           name: FinderForWindows-Setup
           path: artifacts/installer/*.exe
+
+      # Aktualizácia pre nainštalované Findre: Release s pevnou značkou latest-build (starý sa zmaže),
+      # v ňom inštalátor, prenosný exe a latest.json (verzia, názov inštalátora, SHA-256). Updater.cs číta
+      # $UPDATE_FEED/latest.json a priame adresy …/releases/download/latest-build/… (bez limitu GitHub API).
+      # Zverejní sa len ak prešlo zostavenie aj testy (predchádzajúce kroky).
+      - name: Release latest-build
+        if: env.RELEASE == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $version = "1.0.${{ github.run_number }}"
+          $setup = Get-Item "artifacts/installer/FinderForWindows-Setup-$version.exe"
+          New-Item -ItemType Directory -Force -Path artifacts/release | Out-Null
+          Copy-Item $setup.FullName artifacts/release/
+          Copy-Item artifacts/app/FinderForWindows.exe artifacts/release/
+          $manifest = [ordered]@{
+            version = $version
+            file    = $setup.Name
+            sha256  = (Get-FileHash $setup.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            size    = $setup.Length
+          }
+          $manifest | ConvertTo-Json | Set-Content -Encoding utf8NoBOM artifacts/release/latest.json
+          Get-Content artifacts/release/latest.json
+          $sha = "${{ github.sha }}".Substring(0, 7)
+          gh release delete latest-build --cleanup-tag -y 2>$null
+          $global:LASTEXITCODE = 0
+          gh release create latest-build (Get-ChildItem artifacts/release/*).FullName --prerelease --target "${{ github.sha }}" `
+            --title "Finder pre Windows $version" `
+            --notes "Najnovšie zostavenie ($version, commit $sha). Nainštalovaný Finder si ho stiahne sám (Aktualizovať v hornej lište). Prvá inštalácia: $($setup.Name)."
+          if ($LASTEXITCODE -ne 0) { exit 1 }
 
       # Screenshoty aplikácie na ukážkových súboroch. Porovnať s design/png/*.png.
       # Nie je to kritický krok: ak zlyhá, build ostáva zelený.

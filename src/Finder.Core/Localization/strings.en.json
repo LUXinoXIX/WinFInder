@@ -442,5 +442,21 @@
  "Fluent Mica": "Fluent Mica",
  "Finder hybrid": "Finder hybrid",
  "Kompaktný": "Compact",
- "Farby, výška riadkov a zaoblenia. Svetlá a tmavá téma sa prepína zvlášť.": "Colors, row height and corner rounding. Light and dark theme are switched separately."
+ "Farby, výška riadkov a zaoblenia. Svetlá a tmavá téma sa prepína zvlášť.": "Colors, row height and corner rounding. Light and dark theme are switched separately.",
+ "Aktualizovať": "Update",
+ "Stiahnuť aktualizáciu": "Download update",
+ "Je k dispozícii verzia {0}. Otvorí stránku na stiahnutie.": "Version {0} is available. Opens the download page.",
+ "Nová verzia {0} je pripravená. Finder sa zavrie, nainštaluje ju a znova sa otvorí aj s oknami a kartami.": "Version {0} is ready. Finder will close, install it and reopen with your windows and tabs.",
+ "Hľadám aktualizácie…": "Checking for updates…",
+ "Máte najnovšiu verziu.": "You have the latest version.",
+ "Sťahujem verziu {0}… {1:0} %": "Downloading version {0}… {1:0} %",
+ "Verzia {0} je pripravená na inštaláciu.": "Version {0} is ready to install.",
+ "Je k dispozícii verzia {0}.": "Version {0} is available.",
+ "Aktualizácie sa nepodarilo skontrolovať. Skúste to neskôr.": "Could not check for updates. Please try again later.",
+ "Automatické aktualizácie sú vypnuté v Nastaveniach.": "Automatic updates are turned off in Settings.",
+ "Nainštalovať a reštartovať": "Install and restart",
+ "Stiahnuť": "Download",
+ "Skontrolovať aktualizácie": "Check for updates",
+ "Automaticky kontrolovať a sťahovať aktualizácie": "Automatically check for and download updates",
+ "Nová verzia sa stiahne z GitHubu na pozadí; nainštaluje sa až po kliknutí na Aktualizovať. O vás sa nikam nič neposiela.": "New versions are downloaded from GitHub in the background and installed only after you click Update. Nothing about you is sent anywhere."
 }

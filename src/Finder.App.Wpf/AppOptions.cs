@@ -80,6 +80,9 @@ public sealed class AppOptions
     /// <summary>--lang sk|en|cs|de|hu|pl|uk|he|ar: jazyk len pre toto spustenie (screenshoty).</summary>
     public string? Language { get; init; }
     public bool Settings { get; init; }
+
+    /// <summary>--update-demo 1.0.99: ukážka pripravenej aktualizácie (screenshot tlačidla a O aplikácii), nič sa nesťahuje.</summary>
+    public string? UpdateDemo { get; init; }
     public IReadOnlyList<string> Favorites { get; init; } = Array.Empty<string>();
     public IReadOnlyList<(string Path, string Tag)> Tags { get; init; } = Array.Empty<(string, string)>();
 
@@ -128,6 +131,7 @@ public sealed class AppOptions
             Language = Get("--lang")?.ToLowerInvariant(),
             QuickLook = args.Any(a => a.Equals("--quicklook", StringComparison.OrdinalIgnoreCase)),
             Settings = args.Any(a => a.Equals("--settings", StringComparison.OrdinalIgnoreCase)),
+            UpdateDemo = Get("--update-demo"),
             DemoDrives = args.Any(a => a.Equals("--demo-drives", StringComparison.OrdinalIgnoreCase)),
             SidebarEnd = args.Any(a => a.Equals("--sidebar-end", StringComparison.OrdinalIgnoreCase)),
             Tabs = int.TryParse(Get("--tabs"), out var tabs) ? Math.Clamp(tabs, 1, 9) : 1,
