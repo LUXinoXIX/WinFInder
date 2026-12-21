@@ -116,6 +116,7 @@ public partial class MainWindow : Window
         InitTypeSelect();
         InitSession();
         InitDialogSources();
+        InitUpdates();
     }
 
     private async Task OnLoadedAsync()

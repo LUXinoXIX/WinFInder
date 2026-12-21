@@ -442,5 +442,21 @@
  "Fluent Mica": "Fluent Mica",
  "Finder hybrid": "Finder hibrid",
  "Kompaktný": "Kompakt",
- "Farby, výška riadkov a zaoblenia. Svetlá a tmavá téma sa prepína zvlášť.": "Színek, sormagasság és lekerekítés. A világos és sötét téma külön kapcsolható."
+ "Farby, výška riadkov a zaoblenia. Svetlá a tmavá téma sa prepína zvlášť.": "Színek, sormagasság és lekerekítés. A világos és sötét téma külön kapcsolható.",
+ "Aktualizovať": "Frissítés",
+ "Stiahnuť aktualizáciu": "Frissítés letöltése",
+ "Je k dispozícii verzia {0}. Otvorí stránku na stiahnutie.": "Elérhető a(z) {0} verzió. Megnyitja a letöltési oldalt.",
+ "Nová verzia {0} je pripravená. Finder sa zavrie, nainštaluje ju a znova sa otvorí aj s oknami a kartami.": "A(z) {0} verzió készen áll. A Finder bezárul, telepíti, majd az ablakokkal és lapokkal együtt újra megnyílik.",
+ "Hľadám aktualizácie…": "Frissítések keresése…",
+ "Máte najnovšiu verziu.": "A legújabb verziót használja.",
+ "Sťahujem verziu {0}… {1:0} %": "A(z) {0} verzió letöltése… {1:0} %",
+ "Verzia {0} je pripravená na inštaláciu.": "A(z) {0} verzió telepítésre kész.",
+ "Je k dispozícii verzia {0}.": "Elérhető a(z) {0} verzió.",
+ "Aktualizácie sa nepodarilo skontrolovať. Skúste to neskôr.": "Nem sikerült ellenőrizni a frissítéseket. Próbálja újra később.",
+ "Automatické aktualizácie sú vypnuté v Nastaveniach.": "Az automatikus frissítés ki van kapcsolva a Beállításokban.",
+ "Nainštalovať a reštartovať": "Telepítés és újraindítás",
+ "Stiahnuť": "Letöltés",
+ "Skontrolovať aktualizácie": "Frissítések keresése most",
+ "Automaticky kontrolovať a sťahovať aktualizácie": "Frissítések automatikus keresése és letöltése",
+ "Nová verzia sa stiahne z GitHubu na pozadí; nainštaluje sa až po kliknutí na Aktualizovať. O vás sa nikam nič neposiela.": "Az új verzió a háttérben töltődik le a GitHubról, és csak a Frissítés gombra kattintva települ. Önről semmilyen adat nem kerül elküldésre."
 }

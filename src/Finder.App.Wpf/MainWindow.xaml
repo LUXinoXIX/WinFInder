@@ -186,6 +186,14 @@
 
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
         <!-- Nový priečinok (Ctrl+Shift+N) v priečinku aktívneho stĺpca, hneď sa ponúkne na premenovanie -->
+        <!-- Pripravená aktualizácia (Updater.cs): klik nainštaluje novú verziu a Finder sa znova spustí -->
+        <Button x:Name="UpdateButton" Style="{StaticResource AccentButton}" Visibility="Collapsed" Margin="0,0,8,0" Padding="10,4"
+                Click="OnUpdateClick">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE896;" FontSize="14" VerticalAlignment="Center" Margin="0,0,6,0"/>
+            <TextBlock x:Name="UpdateButtonText" Text="{local:T 'Aktualizovať'}" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
         <!-- Len v Koši: Vyprázdniť kôš (Windows sa opýta na potvrdenie) -->
         <Button x:Name="EmptyBinButton" Style="{StaticResource AccentButton}" Visibility="Collapsed" Margin="0,0,8,0" Padding="10,4"
                 ToolTip="{local:T 'Natrvalo zmazať všetky položky v Koši'}" Click="OnEmptyBinClick">

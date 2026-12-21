@@ -216,6 +216,11 @@ Shot '91-style-settings'      'light' $logo '--style hybrid --settings'
 # Nastavenia (Finder namiesto Prieskumníka, história)
 Shot '29-settings'            'light' $logo '--settings'
 
+# Automatické aktualizácie (ukážka pripravenej verzie, nič sa nesťahuje): tlačidlo v lište a O aplikácii
+Shot '92-update-button'       'light' $logo '--update-demo 1.0.999'
+Shot '93-update-about'        'light' $logo '--update-demo 1.0.999 --about'
+Shot '94-update-about-dark'   'dark'  $logo '--update-demo 1.0.999 --about --lang en'
+
 # ZIP ako priečinok (archív sa vytvorí mimo ukážkových súborov)
 $zip = Join-Path $out 'Ukážka.zip'
 Compress-Archive -Path (Join-Path $folder 'Projekty') -DestinationPath $zip -Force

@@ -58,6 +58,9 @@ public sealed class AppSettings
     /// <summary>Možnosti zobrazenia (Ctrl+J) pre priečinok (cesta malými písmenami, „*" = predvolené).</summary>
     public Dictionary<string, ViewOptions> ViewOptions { get; set; } = new();
 
+    /// <summary>Automaticky kontrolovať a sťahovať aktualizácie (Updater.cs). Inštaluje sa až po kliknutí.</summary>
+    public bool AutoUpdate { get; set; } = true;
+
     /// <summary>Po spustení obnoviť okná a karty z minula (ako Finder).</summary>
     public bool RestoreWindows { get; set; } = true;
 
