@@ -1,0 +1,118 @@
+using System.IO;
+using System.Windows;
+using Finder.Core.Navigation;
+using Finder.Core.Tabs;
+
+namespace FinderApp;
+
+/// <summary>
+/// Obnovenie okien a kariet po reštarte (ako Finder). Uloží sa pri zatvorení posledného okna a pri odhlásení
+/// alebo vypnutí Windowsu; obnoví sa pri spustení bez priečinka (Start, panel úloh). Win+E a otvorenie
+/// priečinka z iného programu otvárajú len to, čo sa žiada.
+/// </summary>
+public partial class MainWindow
+{
+    /// <summary>Uložené pri odhlásení: okná, ktoré sa potom zatvárajú jedno po druhom, už reláciu neprepíšu.</summary>
+    private static bool _sessionFinal;
+
+    /// <summary>Karty, ktoré má ďalšie okno otvoriť po načítaní (obnovenie relácie).</summary>
+    private WindowSession? _restoreWindow;
+
+    private void InitSession()
+    {
+        Closing += (_, _) =>
+        {
+            if (_sessionFinal || App.Options.ScreenshotPath is not null) return;
+            if (Application.Current.Windows.OfType<MainWindow>().Count(w => w.IsLoaded) <= 1) SaveSession();
+        };
+    }
+
+    /// <summary>Uloží všetky okná (volá sa aj pri odhlásení z App.SessionEnding).</summary>
+    internal static void SaveSession(bool final = false)
+    {
+        if (_sessionFinal || App.Options.ScreenshotPath is not null) return;
+        _sessionFinal = final;
+        App.Settings.Session = Application.Current.Windows.OfType<MainWindow>()
+            .Where(w => w.IsLoaded)
+            .Select(w => w.CaptureSession())
+            .Where(s => s.Tabs.Count > 0)
+            .ToList();
+        App.Settings.Save();
+    }
+
+    private WindowSession CaptureSession()
+    {
+        SaveTabState();
+        var tabs = new List<TabSession>();
+        foreach (var tab in _tabs.Tabs)
+            if (tab.Nav.CurrentPath is { } path)
+                tabs.Add(new TabSession(path, tab.Nav.RootPath, tab.View.ToString()));
+        return new WindowSession(tabs, Math.Max(0, _tabs.ActiveIndex));
+    }
+
+    /// <summary>Okná na obnovenie, alebo prázdny zoznam (spustenie s priečinkom, vypnuté v nastaveniach).</summary>
+    private static async Task<List<WindowSession>> SessionToRestoreAsync()
+    {
+        var options = App.Options;
+        List<WindowSession> saved;
+        if (options.Session is { } test)
+        {
+            saved = SessionState.Parse(test);
+            foreach (var window in saved)
+                for (var i = 0; i < window.Tabs.Count; i++)
+                    if (!VirtualPlaces.IsVirtual(window.Tabs[i].Path))
+                        window.Tabs[i] = window.Tabs[i] with { Path = Path.GetFullPath(window.Tabs[i].Path) };
+        }
+        else if (options.ScreenshotPath is null && options.StartPath is null && App.Launch is null && App.Settings.RestoreWindows)
+        {
+            saved = App.Settings.Session;
+        }
+        else
+        {
+            return new();
+        }
+        // Odpojená sieťová jednotka môže odpovedať desiatky sekúnd: kontrola mimo UI vlákna a s limitom.
+        var check = Task.Run(() => SessionState.Prepare(saved, p => VirtualPlaces.IsVirtual(p) || Directory.Exists(p)));
+        return await Task.WhenAny(check, Task.Delay(3000)) == check ? await check : SessionState.Prepare(saved, _ => true);
+    }
+
+    /// <summary>Zvyšné karty okna podľa relácie (prvá karta je už otvorená) a aktívna karta.</summary>
+    private async Task RestoreTabsAsync(WindowSession window)
+    {
+        ApplyViewName(window.Tabs[0].View);
+        for (var i = 1; i < window.Tabs.Count; i++)
+        {
+            var tab = window.Tabs[i];
+            NewTab(tab.Path, tab.Root);
+            ApplyViewName(tab.View);
+            await Task.Delay(50);
+        }
+        SelectTab(window.Active);
+    }
+
+    /// <summary>Ďalšie okná relácie, posunuté ako pri Ctrl+N.</summary>
+    private void RestoreOtherWindows(List<WindowSession> windows)
+    {
+        Window from = this;
+        foreach (var window in windows.Skip(1))
+        {
+            var first = window.Tabs[0];
+            var next = new MainWindow(new Finder.Core.Integration.LaunchRequest(first.Path, null, first.Root)) { _restoreWindow = window };
+            next.ShowCascaded(from);
+            from = next;
+        }
+    }
+
+    private void ApplyViewName(string? view)
+    {
+        if (!Enum.TryParse<ViewMode>(view, out var mode)) return;
+        var button = mode switch
+        {
+            ViewMode.List => ViewListButton,
+            ViewMode.Icons => ViewIconsButton,
+            ViewMode.Gallery => ViewGalleryButton,
+            _ => ViewColumnsButton,
+        };
+        button.IsChecked = true;
+    }
+}

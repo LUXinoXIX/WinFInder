@@ -20,15 +20,27 @@ public sealed class FileSearch
 
     public int MaxDepth { get; init; } = 32;
 
-    public async IAsyncEnumerable<FileSystemItem> SearchAsync(
+    public IAsyncEnumerable<FileSystemItem> SearchAsync(
         string root,
         string query,
         bool includeHidden,
         int maxResults = 5000,
+        CancellationToken cancellationToken = default) =>
+        SearchAsync(root, SearchQuery.Parse(query), includeHidden, maxResults, cancellationToken);
+
+    /// <summary>
+    /// Hľadanie s filtrami (druh, dátum). <see cref="SearchQuery.Contents"/>: zhoda aj v obsahu textových súborov
+    /// (len lokálne, nie súbory „len online"; Office a PDF hľadá index Windows v UI).
+    /// </summary>
+    public async IAsyncEnumerable<FileSystemItem> SearchAsync(
+        string root,
+        SearchQuery query,
+        bool includeHidden,
+        int maxResults = 5000,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        var terms = SearchText.Terms(query);
-        if (terms.Length == 0) yield break;
+        if (query.IsEmpty) yield break;
+        var now = DateTimeOffset.Now;
 
         var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var queue = new Queue<(string Path, int Depth)>();
@@ -55,10 +67,42 @@ public sealed class FileSearch
             foreach (var item in items)
             {
                 if (item.IsDirectory && depth < MaxDepth) queue.Enqueue((item.FullPath, depth + 1));
-                if (!SearchText.Matches(item.Name, terms)) continue;
+                if (!query.MatchesFilters(item, now)) continue;
+                if (!query.MatchesName(item.Name)
+                    && !(query.Contents && query.Terms.Length > 0 && !item.IsDirectory
+                         && await TextContent.ContainsAllAsync(item, query.Terms, cancellationToken))) continue;
                 yield return item;
                 if (++found >= maxResults) yield break;
             }
+        }
+    }
+}
+
+/// <summary>Hľadanie v obsahu textových súborov (bez indexu). Nečíta súbory len v cloude, veľké ani binárne.</summary>
+public static class TextContent
+{
+    public const long MaxBytes = 4L * 1024 * 1024;
+    private const int Offline = 0x1000, RecallOnOpen = 0x40000, RecallOnDataAccess = 0x400000;
+
+    public static bool CanRead(FileSystemItem item) =>
+        !item.IsDirectory && item.Size <= MaxBytes && item.Cloud != CloudState.OnlineOnly
+        && (item.Attributes & (Offline | RecallOnOpen | RecallOnDataAccess)) == 0
+        && (FileKinds.Of(item) == FileKind.Text || item.Name.EndsWith(".csv", StringComparison.OrdinalIgnoreCase));
+
+    public static async Task<bool> ContainsAllAsync(FileSystemItem item, string[] normalizedTerms, CancellationToken cancellationToken)
+    {
+        if (!CanRead(item)) return false;
+        try
+        {
+            using var reader = new StreamReader(item.FullPath, System.Text.Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+            var text = await reader.ReadToEndAsync(cancellationToken);
+            if (text.Contains('\0')) return false;   // binárny súbor s textovou príponou
+            var normalized = SearchText.Normalize(text);
+            return normalizedTerms.All(t => normalized.Contains(t, StringComparison.Ordinal));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
         }
     }
 }

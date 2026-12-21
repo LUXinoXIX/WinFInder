@@ -80,8 +80,8 @@ public partial class MainWindow
         try
         {
             // Zoznam má pri zoradení podľa dátumu oddeľovače (Dnes, Včera, …); Ikony a Galéria nie.
-            DateGrouping.SetItems(list, column.Items, GroupByDate && list == DetailsList, _sortDescending);
-            list.SelectedItem = column.Selected;
+            DateGrouping.SetItems(list, column.Items, list == DetailsList ? GroupFor(column.Path) : Finder.Core.Navigation.GroupMode.None, SortFor(column.Path).Descending, driveGroups: list == DetailsList);
+            SetSelection(list, column.SelectedItems);
         }
         finally
         {
@@ -103,8 +103,11 @@ public partial class MainWindow
 
     private void OnAltViewSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_syncingAltView || sender is not Selector { SelectedItem: FileSystemItem item }) return;
-        if (_viewColumn >= _nav.Columns.Count || Equals(_nav.Columns[_viewColumn].Selected, item)) return;
+        if (_syncingAltView || sender is not Selector selector || _viewColumn >= _nav.Columns.Count) return;
+        if (TrySelectMany(selector, _viewColumn, e)) return;
+        if (selector.SelectedItem is not FileSystemItem item) return;
+        var current = _nav.Columns[_viewColumn];
+        if (Equals(current.Selected, item) && current.MultiSelection is null) return;
         var index = _viewColumn;
         SetActiveColumn(index);
         _ = RunAsync(() => _nav.SelectAsync(index, item));
@@ -166,7 +169,9 @@ public partial class MainWindow
         var overItem = e.OriginalSource is DependencyObject source && element is ItemsControl items
                        && ItemsControl.ContainerFromElement(items, source) is not null;
         var item = overItem || e.CursorLeft < 0 ? (element as Selector)?.SelectedItem as FileSystemItem : null;
-        element.ContextMenu = item is null ? BuildBackgroundMenu(folder) : BuildItemMenu(item, folder);
+        element.ContextMenu = item is null ? BuildBackgroundMenu(folder)
+            : _nav.Columns[_viewColumn].MultiSelection is { Count: > 1 } many ? BuildMultiMenu(many)
+            : BuildItemMenu(item, folder);
     }
 
     private async Task UpdateGalleryAsync(FileSystemItem? item)
@@ -178,6 +183,7 @@ public partial class MainWindow
         GalleryImage.Source = null;
         GalleryText.Visibility = Visibility.Collapsed;
         GalleryFolder.Visibility = item is { IsDirectory: true } ? Visibility.Visible : Visibility.Collapsed;
+        GalleryFolder.Item = item;
         if (item is null || item.IsDirectory) return;
 
         var result = await PreviewLoader.LoadAsync(item, maxPixels: 1600, maxTextChars: 8000, token);
@@ -190,20 +196,15 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Oddeľovače podľa dátumu pri zoradení podľa dátumu zmeny (ako Finder).</summary>
-    private bool GroupByDate => _sortField == Finder.Core.Navigation.SortField.Modified;
-
     /// <summary>Klik na hlavičku stĺpca v zobrazení Zoznam zoradí (znova = opačné poradie), ako vo Finderi.</summary>
     private void OnListHeaderClick(object sender, RoutedEventArgs e)
     {
         if (e.OriginalSource is not GridViewColumnHeader { Column.Header: string header }) return;
-        var field = header switch
-        {
-            "Dátum zmeny" => Finder.Core.Navigation.SortField.Modified,
-            "Veľkosť" => Finder.Core.Navigation.SortField.Size,
-            "Druh" => Finder.Core.Navigation.SortField.Kind,
-            _ => Finder.Core.Navigation.SortField.Name,
-        };
+        // Hlavičky sú preložené (XAML): porovnať s prekladom.
+        var field = header == T("Dátum zmeny") ? Finder.Core.Navigation.SortField.Modified
+            : header == T("Veľkosť") ? Finder.Core.Navigation.SortField.Size
+            : header == T("Druh") ? Finder.Core.Navigation.SortField.Kind
+            : Finder.Core.Navigation.SortField.Name;
         ApplySort(field, field == _sortField && !_sortDescending);
     }
 }
