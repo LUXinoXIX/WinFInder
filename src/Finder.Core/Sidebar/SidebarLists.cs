@@ -25,6 +25,23 @@ public static class SidebarLists
             .ToList();
     }
 
+    /// <summary>
+    /// Poradie sekcií: uložené poradie, do ktorého sa nové sekcie (pribudli v novšej verzii) vložia hneď za sekciu,
+    /// za ktorou sú v predvolenom poradí – nie na koniec. Neznáme uložené id sa vynechajú.
+    /// </summary>
+    public static List<string> WithDefaults(IReadOnlyList<string> defaults, IReadOnlyList<string>? saved)
+    {
+        if (saved is null || saved.Count == 0) return defaults.ToList();
+        var result = saved.Where(id => defaults.Contains(id, Keys)).Distinct(Keys).ToList();
+        for (var i = 0; i < defaults.Count; i++)
+        {
+            if (result.Contains(defaults[i], Keys)) continue;
+            var previous = i == 0 ? -1 : result.FindIndex(id => Keys.Equals(id, defaults[i - 1]));
+            result.Insert(i == 0 ? 0 : previous + 1, defaults[i]);
+        }
+        return result;
+    }
+
     /// <summary>Presunie položku na pozíciu <paramref name="index"/> (index v zozname pred presunom, 0…Count).</summary>
     public static List<string> Move(IReadOnlyList<string> items, string key, int index)
     {

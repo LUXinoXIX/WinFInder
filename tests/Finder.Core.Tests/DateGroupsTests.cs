@@ -61,3 +61,33 @@ public class ItemComparerDateTests
         Assert.Equal(new[] { "mid folder", "old folder", "new file" }, byName);
     }
 }
+
+public class ItemGroupsTests
+{
+    private static Finder.Core.Models.FileSystemItem File(string name, long size) =>
+        new(name, @"C:\" + name, false, size, DateTimeOffset.Now);
+
+    [Fact]
+    public void Auto_groups_by_date_only_when_sorted_by_date()
+    {
+        Assert.Equal(Finder.Core.Navigation.GroupMode.Date,
+            Finder.Core.Navigation.ItemGroups.Effective(Finder.Core.Navigation.GroupMode.Auto, Finder.Core.Navigation.SortField.Modified));
+        Assert.Equal(Finder.Core.Navigation.GroupMode.None,
+            Finder.Core.Navigation.ItemGroups.Effective(Finder.Core.Navigation.GroupMode.Auto, Finder.Core.Navigation.SortField.Name));
+        Assert.Equal(Finder.Core.Navigation.GroupMode.Kind,
+            Finder.Core.Navigation.ItemGroups.Effective(Finder.Core.Navigation.GroupMode.Kind, Finder.Core.Navigation.SortField.Name));
+    }
+
+    [Fact]
+    public void Kind_and_size_groups()
+    {
+        var now = DateTime.Now;
+        Assert.Equal("Obrázky", Finder.Core.Navigation.ItemGroups.Of(File("a.png", 1), Finder.Core.Navigation.GroupMode.Kind, now).Title);
+        Assert.Equal("Dokumenty PDF", Finder.Core.Navigation.ItemGroups.Of(File("a.pdf", 1), Finder.Core.Navigation.GroupMode.Kind, now).Title);
+        Assert.Equal("1 MB – 10 MB", Finder.Core.Navigation.ItemGroups.Of(File("a", 5L << 20), Finder.Core.Navigation.GroupMode.Size, now).Title);
+        Assert.Equal("Prázdne", Finder.Core.Navigation.ItemGroups.Of(File("a", 0), Finder.Core.Navigation.GroupMode.Size, now).Title);
+        var big = Finder.Core.Navigation.ItemGroups.SizeGroup(File("a", 2L << 30));
+        var small = Finder.Core.Navigation.ItemGroups.SizeGroup(File("b", 10));
+        Assert.True(big.Rank < small.Rank);
+    }
+}

@@ -15,7 +15,7 @@ public static class PathSegments
         if (VirtualPlaces.IsUncServer(p))
         {
             var server = p.Trim('\\');
-            return new[] { new PathSegment("Sieť", VirtualPlaces.Network), new PathSegment(server, $@"\\{server}") };
+            return new[] { new PathSegment(T("Sieť"), VirtualPlaces.Network), new PathSegment(server, $@"\\{server}") };
         }
         string rootName;
         string[] rest;
@@ -23,7 +23,7 @@ public static class PathSegments
         if (p.StartsWith(@"\\", StringComparison.Ordinal))
         {
             var parts = p.Split('\\', StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length < 2) throw new ArgumentException("Neplatná UNC cesta.", nameof(path));
+            if (parts.Length < 2) throw new ArgumentException(T("Neplatná UNC cesta."), nameof(path));
             rootName = $@"\\{parts[0]}\{parts[1]}";
             rest = parts[2..];
         }
@@ -34,7 +34,7 @@ public static class PathSegments
         }
         else
         {
-            throw new ArgumentException("Cesta musí začínať diskom (C:\\) alebo UNC cestou.", nameof(path));
+            throw new ArgumentException(T("Cesta musí začínať diskom (C:\\) alebo UNC cestou."), nameof(path));
         }
 
         var current = rootName + "\\";

@@ -1,0 +1,18 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Štýl Fluent Mica, svetlá téma: panel, lišty a karty na jednom tónovanom pozadí, obsah ako biela karta. Kľúče FinderSidebarPanelBrush, FinderSidebarSelectionBrush, FinderSidebarIconBrush a FinderTabBarBrush majú prednosť pred voľbami panela a kariet (App.ApplyAppearance). -->
+  <SolidColorBrush x:Key="FinderToolbarBrush" Color="#E5ECF5"/>
+  <SolidColorBrush x:Key="FinderTitleBarBrush" Color="#E5ECF5"/>
+  <SolidColorBrush x:Key="FinderSidebarBrush" Color="#E5ECF5"/>
+  <SolidColorBrush x:Key="FinderContentBrush" Color="#FFFFFF"/>
+  <SolidColorBrush x:Key="FinderSidebarPanelBrush" Color="#E5ECF5"/>
+  <SolidColorBrush x:Key="FinderSidebarSelectionBrush" Color="#260067C0"/>
+  <SolidColorBrush x:Key="FinderSidebarIconBrush" Color="#0067C0"/>
+  <SolidColorBrush x:Key="FinderTabBarBrush" Color="#DCE5F0"/>
+  <SolidColorBrush x:Key="FinderSelectionActiveBrush" Color="#CCE4F7"/>
+  <SolidColorBrush x:Key="FinderSelectionInactiveBrush" Color="#EDEDED"/>
+  <SolidColorBrush x:Key="FinderFieldBrush" Color="#FFFFFF"/>
+  <SolidColorBrush x:Key="FinderPreviewBackgroundBrush" Color="#F4F7FA"/>
+  <SolidColorBrush x:Key="FinderMenuBrush" Color="#F9FAFC"/>
+  <SolidColorBrush x:Key="FinderBorderBrush" Color="#14000000"/>
+</ResourceDictionary>

@@ -30,6 +30,17 @@ public static class ShellInfo
 
     private const int AssocStrProgId = 20;
 
+    private const int AssocStrFriendlyAppName = 4;
+
+    /// <summary>Názov aplikácie, ktorá súbor s príponou otvára (napr. „Microsoft Word"). Null, ak nie je.</summary>
+    public static string? GetDefaultAppName(string extension)
+    {
+        if (string.IsNullOrEmpty(extension)) return null;
+        uint length = 260;
+        var buffer = new System.Text.StringBuilder((int)length);
+        return AssocQueryString(0, AssocStrFriendlyAppName, extension, null, buffer, ref length) == 0 && buffer.Length > 0 ? buffer.ToString() : null;
+    }
+
     /// <summary>ProgID programu priradeného k prípone (napr. „CompressedFolder" pre ZIP vo Windows). Null, ak nie je.</summary>
     public static string? GetProgId(string extension)
     {

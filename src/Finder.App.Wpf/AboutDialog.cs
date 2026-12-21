@@ -55,11 +55,12 @@ internal static class AboutDialog
         header.Children.Add(icon);
         var titles = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         titles.Children.Add(Text("Finder pre Windows", 17, FontWeights.SemiBold, center: false));
-        if (version.Length > 0) titles.Children.Add(Text($"Verzia {version}", 12, FontWeights.Normal, secondary: true, center: false));
+        if (version.Length > 0) titles.Children.Add(Text(F("Verzia {0}", version), 12, FontWeights.Normal, secondary: true, center: false));
         header.Children.Add(titles);
         panel.Children.Add(header);
+        if (Updater.IsAvailable) AddUpdates(panel, host);
 
-        panel.Children.Add(Text("Autori", 11, FontWeights.SemiBold, secondary: true, top: 18, center: false));
+        panel.Children.Add(Text(T("Autori"), 11, FontWeights.SemiBold, secondary: true, top: 18, center: false));
         panel.Children.Add(Text("viaimagia.com & Claude & Gemini", 14, FontWeights.Normal, center: false));
 
         var divider = new Border { Height = 1, Margin = new Thickness(0, 16, 0, 14) };
@@ -81,14 +82,14 @@ internal static class AboutDialog
         DockPanel.SetDock(qrFrame, Dock.Left);
         support.Children.Add(qrFrame);
         var supportText = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
-        supportText.Children.Add(Text("Páči sa vám aplikácia?", 14, FontWeights.SemiBold, center: false));
-        var hint = Text("Podporte vývoj kávou – naskenujte QR kód alebo kliknite:", 12, FontWeights.Normal, secondary: true, top: 4, center: false);
+        supportText.Children.Add(Text(T("Páči sa vám aplikácia?"), 14, FontWeights.SemiBold, center: false));
+        var hint = Text(T("Podporte vývoj kávou – naskenujte QR kód alebo kliknite:"), 12, FontWeights.Normal, secondary: true, top: 4, center: false);
         hint.TextWrapping = TextWrapping.Wrap;
         supportText.Children.Add(hint);
         var link = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run(SupportLink.Replace("https://", "")))
         {
             NavigateUri = new Uri(SupportLink),
-            ToolTip = "Otvoriť v prehliadači",
+            ToolTip = T("Otvoriť v prehliadači"),
         };
         link.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "FinderAccentBrush");
         link.RequestNavigate += (_, e) =>
@@ -102,7 +103,7 @@ internal static class AboutDialog
 
         var close = new Button
         {
-            Content = "Zavrieť",
+            Content = T("Zavrieť"),
             MinWidth = 96,
             Margin = new Thickness(0, 20, 0, 0),
             HorizontalAlignment = HorizontalAlignment.Right,
@@ -119,6 +120,50 @@ internal static class AboutDialog
         overlay.MouseDown += (_, _) => Close();
         host.Children.Add(overlay);
         overlay.Dispatcher.BeginInvoke(() => close.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    /// <summary>Stav aktualizácie a tlačidlo „Skontrolovať aktualizácie" / „Nainštalovať" (Updater.cs).</summary>
+    private static void AddUpdates(StackPanel panel, Grid host)
+    {
+        var status = Text("", 12, FontWeights.Normal, secondary: true, top: 12, center: false);
+        status.TextWrapping = TextWrapping.Wrap;
+        var button = new Button
+        {
+            MinWidth = 96,
+            Margin = new Thickness(0, 8, 0, 0),
+            Padding = new Thickness(12, 4, 12, 4),
+            HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        var auto = Text(T("Automatické aktualizácie sú vypnuté v Nastaveniach."), 11, FontWeights.Normal, secondary: true, top: 6, center: false);
+        auto.TextWrapping = TextWrapping.Wrap;
+        void Refresh()
+        {
+            var state = Updater.State;
+            status.Text = Updater.StatusText;
+            status.Visibility = status.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            var ready = state is Updater.Status.Ready or Updater.Status.Available;
+            button.Content = state switch
+            {
+                Updater.Status.Ready => T("Nainštalovať a reštartovať"),
+                Updater.Status.Available => T("Stiahnuť"),
+                _ => T("Skontrolovať aktualizácie"),
+            };
+            button.Style = (Style)host.FindResource(ready ? "AccentButton" : "OutlineButton");
+            button.IsEnabled = state is not (Updater.Status.Checking or Updater.Status.Downloading);
+            auto.Visibility = !App.Settings.AutoUpdate && !ready ? Visibility.Visible : Visibility.Collapsed;
+        }
+        button.Click += async (_, _) =>
+        {
+            if (Updater.State is Updater.Status.Ready or Updater.Status.Available) Updater.Install();
+            else await Updater.CheckAsync(manual: true);
+        };
+        void OnChanged() => panel.Dispatcher.BeginInvoke(Refresh);
+        Updater.Changed += OnChanged;
+        panel.Unloaded += (_, _) => Updater.Changed -= OnChanged;
+        Refresh();
+        panel.Children.Add(status);
+        panel.Children.Add(button);
+        panel.Children.Add(auto);
     }
 
     private const string SupportLink = "https://buymeacoffee.com/viaimagia.com";
