@@ -442,5 +442,21 @@
  "Fluent Mica": "Fluent Mica",
  "Finder hybrid": "Гібрид Finder",
  "Kompaktný": "Компактний",
- "Farby, výška riadkov a zaoblenia. Svetlá a tmavá téma sa prepína zvlášť.": "Кольори, висота рядків і заокруглення. Світла й темна тема перемикаються окремо."
+ "Farby, výška riadkov a zaoblenia. Svetlá a tmavá téma sa prepína zvlášť.": "Кольори, висота рядків і заокруглення. Світла й темна тема перемикаються окремо.",
+ "Aktualizovať": "Оновити",
+ "Stiahnuť aktualizáciu": "Завантажити оновлення",
+ "Je k dispozícii verzia {0}. Otvorí stránku na stiahnutie.": "Доступна версія {0}. Відкриє сторінку завантаження.",
+ "Nová verzia {0} je pripravená. Finder sa zavrie, nainštaluje ju a znova sa otvorí aj s oknami a kartami.": "Версія {0} готова. Finder закриється, встановить її та знову відкриється з вікнами й вкладками.",
+ "Hľadám aktualizácie…": "Пошук оновлень…",
+ "Máte najnovšiu verziu.": "У вас найновіша версія.",
+ "Sťahujem verziu {0}… {1:0} %": "Завантаження версії {0}… {1:0} %",
+ "Verzia {0} je pripravená na inštaláciu.": "Версія {0} готова до встановлення.",
+ "Je k dispozícii verzia {0}.": "Доступна версія {0}.",
+ "Aktualizácie sa nepodarilo skontrolovať. Skúste to neskôr.": "Не вдалося перевірити оновлення. Спробуйте пізніше.",
+ "Automatické aktualizácie sú vypnuté v Nastaveniach.": "Автоматичні оновлення вимкнено в Налаштуваннях.",
+ "Nainštalovať a reštartovať": "Встановити й перезапустити",
+ "Stiahnuť": "Завантажити",
+ "Skontrolovať aktualizácie": "Перевірити оновлення",
+ "Automaticky kontrolovať a sťahovať aktualizácie": "Автоматично перевіряти й завантажувати оновлення",
+ "Nová verzia sa stiahne z GitHubu na pozadí; nainštaluje sa až po kliknutí na Aktualizovať. O vás sa nikam nič neposiela.": "Нова версія завантажується з GitHub у фоновому режимі й встановлюється лише після натискання «Оновити». Жодні дані про вас нікуди не надсилаються."
 }
