@@ -442,5 +442,21 @@
  "Fluent Mica": "Fluent Mica",
  "Finder hybrid": "Finder היברידי",
  "Kompaktný": "דחוס",
- "Farby, výška riadkov a zaoblenia. Svetlá a tmavá téma sa prepína zvlášť.": "צבעים, גובה שורות ועיגול פינות. ערכת נושא בהירה וכהה מוחלפת בנפרד."
+ "Farby, výška riadkov a zaoblenia. Svetlá a tmavá téma sa prepína zvlášť.": "צבעים, גובה שורות ועיגול פינות. ערכת נושא בהירה וכהה מוחלפת בנפרד.",
+ "Aktualizovať": "עדכון",
+ "Stiahnuť aktualizáciu": "הורדת עדכון",
+ "Je k dispozícii verzia {0}. Otvorí stránku na stiahnutie.": "גרסה {0} זמינה. פותח את דף ההורדה.",
+ "Nová verzia {0} je pripravená. Finder sa zavrie, nainštaluje ju a znova sa otvorí aj s oknami a kartami.": "גרסה {0} מוכנה. Finder ייסגר, יתקין אותה וייפתח מחדש עם החלונות והכרטיסיות.",
+ "Hľadám aktualizácie…": "מחפש עדכונים…",
+ "Máte najnovšiu verziu.": "יש לך את הגרסה העדכנית ביותר.",
+ "Sťahujem verziu {0}… {1:0} %": "מוריד את גרסה {0}… {1:0} %",
+ "Verzia {0} je pripravená na inštaláciu.": "גרסה {0} מוכנה להתקנה.",
+ "Je k dispozícii verzia {0}.": "גרסה {0} זמינה.",
+ "Aktualizácie sa nepodarilo skontrolovať. Skúste to neskôr.": "לא ניתן היה לבדוק עדכונים. נסו שוב מאוחר יותר.",
+ "Automatické aktualizácie sú vypnuté v Nastaveniach.": "עדכונים אוטומטיים כבויים בהגדרות.",
+ "Nainštalovať a reštartovať": "התקנה והפעלה מחדש",
+ "Stiahnuť": "הורדה",
+ "Skontrolovať aktualizácie": "בדיקת עדכונים",
+ "Automaticky kontrolovať a sťahovať aktualizácie": "בדיקה והורדה אוטומטית של עדכונים",
+ "Nová verzia sa stiahne z GitHubu na pozadí; nainštaluje sa až po kliknutí na Aktualizovať. O vás sa nikam nič neposiela.": "גרסה חדשה מורדת מ-GitHub ברקע ומותקנת רק לאחר לחיצה על עדכון. שום מידע עליך לא נשלח."
 }

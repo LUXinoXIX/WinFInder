@@ -129,6 +129,7 @@ public partial class App : Application
             TaskbarJumpList.Schedule();   // ponuka ikony na paneli úloh: Pripnuté, Často používané
             DialogSwitcher.Apply();       // Ctrl+G a tlačidlo pri dialógoch Otvoriť / Uložiť ako iných aplikácií
         }
+        Updater.Start();                  // aktualizácie z GitHub Release: prvá kontrola o 60 s, potom každé 4 h
         // Sieť doplní počítače aj zo zdieľaných priečinkov v Obľúbených (\\Mac\Home → \\Mac).
         Finder.Shell.VirtualFolderProvider.KnownUncPaths = () => Settings.Favorites?.ToArray() ?? Array.Empty<string>();
         foreach (var (path, tag) in Options.Tags) Tags.Toggle(System.IO.Path.GetFullPath(path, System.IO.Path.GetFullPath(Options.StartPath ?? ".")), tag);

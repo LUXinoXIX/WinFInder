@@ -265,6 +265,22 @@ internal static class SettingsDialog
         panel.Children.Add(Wrap(Text(T("V dialógu Ctrl+G prejde do priečinka otvoreného vo Finderi; tlačidlo Findra pri dialógu ponúkne otvorené karty, pripnuté a často používané priečinky."),
             12, FontWeights.Normal, secondary: true, top: 4, left: 22)));
 
+        // ---- Aktualizácie (Updater.cs): kontrola a stiahnutie na pozadí, inštalácia až po kliknutí
+        if (Updater.IsAvailable)
+        {
+            var updates = new CheckBox { Content = T("Automaticky kontrolovať a sťahovať aktualizácie"), IsChecked = App.Settings.AutoUpdate, FontSize = 14, Margin = new Thickness(0, 12, 0, 0) };
+            updates.SetResourceReference(Control.ForegroundProperty, "FinderTextBrush");
+            updates.Click += (_, _) =>
+            {
+                App.Settings.AutoUpdate = updates.IsChecked == true;
+                App.Settings.Save();
+                Updater.Schedule();
+            };
+            panel.Children.Add(updates);
+            panel.Children.Add(Wrap(Text(T("Nová verzia sa stiahne z GitHubu na pozadí; nainštaluje sa až po kliknutí na Aktualizovať. O vás sa nikam nič neposiela."),
+                12, FontWeights.Normal, secondary: true, top: 4, left: 22)));
+        }
+
         var close = new Button
         {
             Content = T("Hotovo"),
