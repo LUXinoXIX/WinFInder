@@ -28,9 +28,11 @@ internal static class DateGrouping
     }
 
     /// <summary>Nastaví položky zoznamu; so skupinami podľa <paramref name="mode"/> (dátum, druh, veľkosť). Nič nemení, ak je stav rovnaký.</summary>
-    public static void SetItems(ItemsControl list, IReadOnlyList<FileSystemItem> items, GroupMode mode, bool descending)
+    public static void SetItems(ItemsControl list, IReadOnlyList<FileSystemItem> items, GroupMode mode, bool descending, bool driveGroups = true)
     {
-        var grouped = mode is GroupMode.Date or GroupMode.Kind or GroupMode.Size;
+        // Tento počítač: vždy Pevné disky / Sieťové jednotky / Vysúvateľné médiá (ako dni v Stiahnutých).
+        if (driveGroups && ItemGroups.AreDrives(items)) mode = GroupMode.Drive;
+        var grouped = mode is GroupMode.Date or GroupMode.Kind or GroupMode.Size or GroupMode.Drive;
         if (Applied.TryGetValue(list, out var state) && ReferenceEquals(state.Items, items)
             && state.Mode == mode && state.Descending == descending) return;
         Applied.AddOrUpdate(list, new State(items, mode, descending));
@@ -100,7 +102,9 @@ internal static class DateGrouping
         {
             if (x is not FileSystemItem a || y is not FileSystemItem b) return 0;
             var rank = ItemGroups.Of(a, _mode, _now).Rank.CompareTo(ItemGroups.Of(b, _mode, _now).Rank);
-            return rank != 0 ? rank : _order.GetValueOrDefault(a).CompareTo(_order.GetValueOrDefault(b));
+            if (rank != 0) return rank;
+            if (_mode == GroupMode.Drive) return string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase);
+            return _order.GetValueOrDefault(a).CompareTo(_order.GetValueOrDefault(b));
         }
     }
 }

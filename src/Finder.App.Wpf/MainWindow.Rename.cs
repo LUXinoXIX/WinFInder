@@ -132,7 +132,7 @@ public partial class MainWindow
         if (!commit || item is null || name.Length == 0 || name == item.Name) return;
         if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
         {
-            ShowError("Názov nesmie obsahovať znaky \\ / : * ? \" < > |");
+            ShowError(T("Názov nesmie obsahovať znaky \\ / : * ? \" < > |"));
             return;
         }
         _ = CommitRenameAsync(item, name);
@@ -150,6 +150,9 @@ public partial class MainWindow
     {
         var folder = Path.GetDirectoryName(item.FullPath)!;
         bool done;
+        // Premenovanie priečinka so sledovaným podpriečinkom by Windows odmietol: sledovanie uvoľniť (pozri RunShellAsync).
+        var windows = Application.Current.Windows.OfType<MainWindow>().ToList();
+        foreach (var window in windows) window.ReleaseFileHandles();
         try
         {
             done = await ShellOperations.RenameAsync(Hwnd, item.FullPath, name);
@@ -158,6 +161,10 @@ public partial class MainWindow
         {
             ShowError(ex.Message);
             return;
+        }
+        finally
+        {
+            foreach (var window in windows) window.WatchColumns();
         }
         if (!done) return;
         RecordRenamed(item.FullPath, Path.Combine(folder, name));

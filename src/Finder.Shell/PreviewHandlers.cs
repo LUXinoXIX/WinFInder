@@ -54,21 +54,9 @@ public sealed class PreviewHandlerSession : IDisposable
             if (CoCreateInstance(clsid, IntPtr.Zero, ClsctxLocalServer, typeof(IPreviewHandler).GUID, out instance) != 0
                 || instance is not IPreviewHandler handler) return null;
 
-            if (instance is IInitializeWithStream withStream
-                && SHCreateStreamOnFileEx(path, StgmRead | StgmShareDenyNone, 0, false, IntPtr.Zero, out stream) == 0)
-            {
-                withStream.Initialize(stream, StgmRead);
-            }
-            else if (instance is IInitializeWithItem withItem
-                     && NativeMethods.SHCreateItemFromParsingName(path, IntPtr.Zero, typeof(IShellItem).GUID, out var item) == 0 && item is not null)
-            {
-                withItem.Initialize(item, StgmRead);
-            }
-            else if (instance is IInitializeWithFile withFile)
-            {
-                withFile.Initialize(path, StgmRead);
-            }
-            else
+            // Niektoré handlery (napr. Word) majú IInitializeWithStream, ale vrátia E_NOTIMPL
+            // (.NET z toho spraví NotImplementedException): skúsiť ďalší spôsob – položka, potom súbor.
+            if (!Initialize(instance, path, ref stream))
             {
                 Release(instance, stream);
                 return null;
@@ -77,13 +65,57 @@ public sealed class PreviewHandlerSession : IDisposable
             var rect = new Rect { Right = width, Bottom = height };
             handler.SetWindow(parent, ref rect);
             handler.DoPreview();
+            // Office niekedy po DoPreview ostane prázdny list, kým nedostane rozmer znova (ako robí Prieskumník).
+            try { handler.SetRect(ref rect); } catch (Exception ex) when (ex is COMException or NotImplementedException) { }
             return new PreviewHandlerSession(handler, stream);
         }
-        catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException or UnauthorizedAccessException or NotImplementedException)
         {
             Release(instance, stream);
             return null;
         }
+    }
+
+    private static bool Initialize(object instance, string path, ref IStream? stream)
+    {
+        if (instance is IInitializeWithStream withStream
+            && SHCreateStreamOnFileEx(path, StgmRead | StgmShareDenyNone, 0, false, IntPtr.Zero, out var created) == 0)
+        {
+            try
+            {
+                withStream.Initialize(created, StgmRead);
+                stream = created;
+                return true;
+            }
+            catch (Exception ex) when (ex is NotImplementedException or COMException)
+            {
+                if (Marshal.IsComObject(created)) Marshal.FinalReleaseComObject(created);
+            }
+        }
+        if (instance is IInitializeWithItem withItem
+            && NativeMethods.SHCreateItemFromParsingName(path, IntPtr.Zero, typeof(IShellItem).GUID, out var item) == 0 && item is not null)
+        {
+            try
+            {
+                withItem.Initialize(item, StgmRead);
+                return true;
+            }
+            catch (Exception ex) when (ex is NotImplementedException or COMException)
+            {
+            }
+        }
+        if (instance is IInitializeWithFile withFile)
+        {
+            try
+            {
+                withFile.Initialize(path, StgmRead);
+                return true;
+            }
+            catch (Exception ex) when (ex is NotImplementedException or COMException)
+            {
+            }
+        }
+        return false;
     }
 
     /// <summary>Zmena veľkosti okna (pixely).</summary>
@@ -97,7 +129,7 @@ public sealed class PreviewHandlerSession : IDisposable
                 var rect = new Rect { Right = width, Bottom = height };
                 handler.SetRect(ref rect);
             }
-            catch (COMException)
+            catch (Exception ex) when (ex is COMException or NotImplementedException)
             {
             }
         });
@@ -113,7 +145,7 @@ public sealed class PreviewHandlerSession : IDisposable
         _ = ShellThread.Preview.RunAsync(() =>
         {
             try { handler.Unload(); }
-            catch (COMException) { }
+            catch (Exception ex) when (ex is COMException or NotImplementedException) { }
             Release(handler, stream);
         });
     }

@@ -80,7 +80,7 @@ public partial class MainWindow
         try
         {
             // Zoznam má pri zoradení podľa dátumu oddeľovače (Dnes, Včera, …); Ikony a Galéria nie.
-            DateGrouping.SetItems(list, column.Items, list == DetailsList ? CurrentGroup : Finder.Core.Navigation.GroupMode.None, _sortDescending);
+            DateGrouping.SetItems(list, column.Items, list == DetailsList ? GroupFor(column.Path) : Finder.Core.Navigation.GroupMode.None, SortFor(column.Path).Descending, driveGroups: list == DetailsList);
             SetSelection(list, column.SelectedItems);
         }
         finally
@@ -183,6 +183,7 @@ public partial class MainWindow
         GalleryImage.Source = null;
         GalleryText.Visibility = Visibility.Collapsed;
         GalleryFolder.Visibility = item is { IsDirectory: true } ? Visibility.Visible : Visibility.Collapsed;
+        GalleryFolder.Item = item;
         if (item is null || item.IsDirectory) return;
 
         var result = await PreviewLoader.LoadAsync(item, maxPixels: 1600, maxTextChars: 8000, token);
@@ -195,24 +196,15 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Oddeľovače podľa dátumu pri zoradení podľa dátumu zmeny (ako Finder).</summary>
-    /// <summary>Zoskupenie (Zoradiť ▾ → Zoskupiť podľa). Auto = podľa dátumu, keď sa radí podľa dátumu.</summary>
-    private Finder.Core.Navigation.GroupMode CurrentGroup =>
-        Finder.Core.Navigation.ItemGroups.Effective(
-            Enum.TryParse<Finder.Core.Navigation.GroupMode>(App.Settings.GroupBy, out var mode) ? mode : Finder.Core.Navigation.GroupMode.Auto,
-            _sortField);
-
     /// <summary>Klik na hlavičku stĺpca v zobrazení Zoznam zoradí (znova = opačné poradie), ako vo Finderi.</summary>
     private void OnListHeaderClick(object sender, RoutedEventArgs e)
     {
         if (e.OriginalSource is not GridViewColumnHeader { Column.Header: string header }) return;
-        var field = header switch
-        {
-            "Dátum zmeny" => Finder.Core.Navigation.SortField.Modified,
-            "Veľkosť" => Finder.Core.Navigation.SortField.Size,
-            "Druh" => Finder.Core.Navigation.SortField.Kind,
-            _ => Finder.Core.Navigation.SortField.Name,
-        };
+        // Hlavičky sú preložené (XAML): porovnať s prekladom.
+        var field = header == T("Dátum zmeny") ? Finder.Core.Navigation.SortField.Modified
+            : header == T("Veľkosť") ? Finder.Core.Navigation.SortField.Size
+            : header == T("Druh") ? Finder.Core.Navigation.SortField.Kind
+            : Finder.Core.Navigation.SortField.Name;
         ApplySort(field, field == _sortField && !_sortDescending);
     }
 }

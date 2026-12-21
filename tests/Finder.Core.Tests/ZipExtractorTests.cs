@@ -38,6 +38,51 @@ public class ZipExtractorTests : IDisposable
     }
 
     [Fact]
+    public void Extracted_files_and_archive_are_not_held_open()
+    {
+        // Rozbalený inštalátor sa musí dať hneď spustiť, prepísať aj zmazať (žiadny otvorený súbor po rozbalení).
+        var zip = MakeZip("Setup.zip", "Setup.exe");
+        var folder = ZipExtractor.Extract(zip);
+        var exe = Path.Combine(folder, "Setup.exe");
+        using (new FileStream(exe, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+        using (new FileStream(zip, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+        File.Delete(exe);
+        Directory.Delete(folder);
+        File.Delete(zip);
+    }
+
+    [Fact]
+    public void Extracted_folder_can_be_moved_away_while_watched_and_after_watchers_are_released()
+    {
+        // Zmazanie do Koša = presun priečinka. Finder sleduje priečinky zobrazených stĺpcov (FileSystemWatcher),
+        // aj rozbalený priečinok a jeho podpriečinok. Pred operáciou so súbormi sa sledovanie uvoľní.
+        var zip = MakeZip("Projekt.zip", "Projekt/", "Projekt/sub/", "Projekt/sub/a.txt", "Projekt/b.txt");
+        var folder = ZipExtractor.Extract(zip);
+        var sub = Path.Combine(folder, "sub");
+        var moved = Path.Combine(_dir, "presunuty");
+
+        var watchers = new[] { new FileSystemWatcher(folder), new FileSystemWatcher(sub) };
+        foreach (var w in watchers) w.EnableRaisingEvents = true;
+        Exception? whileWatched = null;
+        try
+        {
+            Directory.Move(folder, moved);
+            Directory.Move(moved, folder);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            whileWatched = ex;
+        }
+        foreach (var w in watchers) w.Dispose();
+        // Na Windows sledovaný podpriečinok bráni presunu (preto ho Finder pred operáciou uvoľní).
+        if (OperatingSystem.IsWindows()) Assert.NotNull(whileWatched);
+
+        Directory.Move(folder, moved);
+        Directory.Delete(moved, recursive: true);
+        File.Delete(zip);
+    }
+
+    [Fact]
     public void Single_root_folder_with_archive_name_is_not_nested()
     {
         var zip = MakeZip("ADV.zip", "ADV/", "ADV/a.txt", "__MACOSX/ADV/._a.txt");

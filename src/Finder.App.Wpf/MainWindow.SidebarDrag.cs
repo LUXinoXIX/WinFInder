@@ -19,6 +19,14 @@ public partial class MainWindow
 {
     private const string GroupFavorites = "fav", GroupPc = "pc", GroupNetwork = "net", GroupRemovable = "rem", GroupTags = "tags";
     private const string SidebarDragFormat = "FinderSidebarItem";
+    private const string GroupSections = "sections";
+    private const string SectionFavorites = "favorites", SectionCloud = "cloud", SectionPlaces = "places",
+        SectionRemovable = "removable", SectionNetwork = "network";
+    private static readonly string[] DefaultSectionOrder =
+        { SectionFavorites, SectionCloud, SectionPlaces, SectionRemovable, SectionNetwork };   // Kôš a Štítky sú vždy naspodku
+
+    /// <summary>Nadpis sekcie → (id, obsah sekcie). Sekcie sa presúvajú ťahaním nadpisu.</summary>
+    private readonly Dictionary<Button, (string Id, Panel Section)> _sectionHeaders = new();
 
     private sealed record SidebarItem(string Group, string Key);
 
@@ -27,7 +35,7 @@ public partial class MainWindow
     private Button? _sidebarDragButton;
     private InsertionAdorner? _insertion;
 
-    private static IEnumerable<string> DefaultFavorites()
+    internal static IEnumerable<string> DefaultFavorites()
     {
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         yield return KnownFolders.GetPath(KnownFolders.Recent) ?? Environment.GetFolderPath(Environment.SpecialFolder.Recent);
@@ -38,16 +46,16 @@ public partial class MainWindow
     }
 
     /// <summary>Ikona a názov obľúbenej položky: známe priečinky po slovensky, ostatné podľa názvu priečinka.</summary>
-    private static (string Glyph, string Title) FavoriteLook(string path)
+    internal static (string Glyph, string Title) FavoriteLook(string path)
     {
         bool Is(string? known) => known is not null && SidebarLists.Normalize(known).Equals(SidebarLists.Normalize(path), StringComparison.OrdinalIgnoreCase);
-        if (Is(KnownFolders.GetPath(KnownFolders.Recent)) || Is(Environment.GetFolderPath(Environment.SpecialFolder.Recent))) return ("", "Nedávne");
-        if (Is(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory))) return ("", "Plocha");
-        if (Is(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments))) return ("", "Dokumenty");
-        if (Is(KnownFolders.GetPath(KnownFolders.Downloads))) return ("", "Stiahnuté");
-        if (Is(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures))) return ("", "Obrázky");
-        if (Is(Environment.GetFolderPath(Environment.SpecialFolder.MyMusic))) return ("", "Hudba");
-        if (Is(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos))) return ("", "Videá");
+        if (Is(KnownFolders.GetPath(KnownFolders.Recent)) || Is(Environment.GetFolderPath(Environment.SpecialFolder.Recent))) return ("", T("Nedávne"));
+        if (Is(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory))) return ("", T("Plocha"));
+        if (Is(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments))) return ("", T("Dokumenty"));
+        if (Is(KnownFolders.GetPath(KnownFolders.Downloads))) return ("", T("Stiahnuté"));
+        if (Is(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures))) return ("", T("Obrázky"));
+        if (Is(Environment.GetFolderPath(Environment.SpecialFolder.MyMusic))) return ("", T("Hudba"));
+        if (Is(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos))) return ("", T("Videá"));
         var name = Path.GetFileName(SidebarLists.Normalize(path));
         if (string.IsNullOrEmpty(name)) return ("", DriveLabel(new DriveInfo(path)));   // koreň disku
         return ("", name);
@@ -67,17 +75,41 @@ public partial class MainWindow
         if (group == GroupFavorites)
         {
             var menu = new ContextMenu();
-            menu.Items.Add(Item("Otvoriť na novej karte", null, () => NewTab(key), ""));
+            menu.Items.Add(Item(T("Otvoriť na novej karte"), null, () => NewTab(key), ""));
             menu.Items.Add(new Separator());
-            menu.Items.Add(Item("Odstrániť z Obľúbených", null, () => SetFavorites(SidebarLists.Remove(Favorites, key)), ""));
+            menu.Items.Add(Item(T("Odstrániť z Obľúbených"), null, () => SetFavorites(SidebarLists.Remove(Favorites, key)), ""));
             button.ContextMenu = menu;
         }
+    }
+
+    private void RegisterSectionHeader(Button header, Panel section, string id)
+    {
+        _sectionHeaders[header] = (id, section);
+        header.PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            _sidebarDragStart = e.GetPosition(SidebarPanel);
+            _sidebarDragButton = header;
+        };
+        header.PreviewMouseMove += OnSidebarItemMouseMove;
+        var menu = new ContextMenu();
+        var reset = Item(T("Obnoviť pôvodné poradie sekcií"), null, () =>
+        {
+            App.Settings.SidebarOrder.Remove(GroupSections);
+            App.Settings.Save();
+            RebuildSidebarEverywhere();
+        }, "");
+        reset.IsEnabled = App.Settings.SidebarOrder.ContainsKey(GroupSections);
+        menu.Items.Add(reset);
+        header.ContextMenu = menu;
     }
 
     private void OnSidebarItemMouseMove(object sender, MouseEventArgs e)
     {
         if (e.LeftButton != MouseButtonState.Pressed || _sidebarDragStart is not { } start || sender is not Button button
-            || !ReferenceEquals(button, _sidebarDragButton) || !_sidebarItems.TryGetValue(button, out var item)) return;
+            || !ReferenceEquals(button, _sidebarDragButton)) return;
+        SidebarItem? item = _sidebarItems.TryGetValue(button, out var found) ? found
+            : _sectionHeaders.TryGetValue(button, out var header) ? new SidebarItem(GroupSections, header.Id) : null;
+        if (item is null) return;
         var delta = e.GetPosition(SidebarPanel) - start;
         if (Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance * 2 && Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance * 2) return;
         _sidebarDragStart = null;
@@ -109,6 +141,36 @@ public partial class MainWindow
         return (null, null, false);
     }
 
+    /// <summary>Kam by padla ťahaná sekcia: pred / za sekciu, nad ktorou je myš (nadpis aj jej položky).</summary>
+    private (UIElement? Target, string? Id, bool After) SectionDropTarget(DragEventArgs e)
+    {
+        var y = e.GetPosition(SidebarPanel).Y;
+        foreach (var (header, (id, section)) in _sectionHeaders)
+        {
+            var top = header.TranslatePoint(new Point(0, 0), SidebarPanel).Y;
+            var last = section.IsVisible ? (UIElement)section : header;
+            var bottom = last.TranslatePoint(new Point(0, last.RenderSize.Height), SidebarPanel).Y;
+            if (y < top || y > bottom) continue;
+            var after = y > (top + bottom) / 2;
+            return (after ? last : header, id, after);
+        }
+        return (null, null, false);
+    }
+
+    private void MoveSection(string id, string targetId, bool after)
+    {
+        if (id == targetId) return;
+        var order = _sectionHeaders.Values.Select(v => v.Id).ToList();   // poradie, ako je zobrazené
+        var index = order.IndexOf(targetId) + (after ? 1 : 0);
+        var moved = SidebarLists.Move(order, id, index);
+        // Práve skryté sekcie (Vysúvateľné médiá bez USB, Cloud bez služieb) ostanú za svojím doterajším susedom,
+        // nie na konci – inak by sa USB po pripojení ukázalo pod Štítkami.
+        var saved = SidebarLists.WithDefaults(DefaultSectionOrder, App.Settings.SidebarOrder.GetValueOrDefault(GroupSections));
+        App.Settings.SidebarOrder[GroupSections] = SidebarLists.WithDefaults(saved, moved);
+        App.Settings.Save();
+        RebuildSidebarEverywhere();
+    }
+
     private static (string Group, string Key)? DraggedSidebarItem(IDataObject data) =>
         data.GetData(SidebarDragFormat) is string raw && raw.Split('\n', 2) is [var group, var key] ? (group, key) : null;
 
@@ -138,7 +200,17 @@ public partial class MainWindow
     private void OnSidebarDragOver(object sender, DragEventArgs e)
     {
         e.Effects = DragDropEffects.None;
-        if (DraggedSidebarItem(e.Data) is { } dragged)
+        if (DraggedSidebarItem(e.Data) is { Group: GroupSections } section)
+        {
+            var (target, id, after) = SectionDropTarget(e);
+            if (target is not null && id is not null && id != section.Key)
+            {
+                e.Effects = DragDropEffects.Move;
+                ShowInsertion(target, after);
+            }
+            else HideInsertion();
+        }
+        else if (DraggedSidebarItem(e.Data) is { } dragged)
         {
             var (target, item, after) = DropTarget(e);
             if (target is not null && item is not null && item.Group == dragged.Group)
@@ -161,6 +233,13 @@ public partial class MainWindow
     {
         HideInsertion();
         e.Handled = true;
+        if (DraggedSidebarItem(e.Data) is { Group: GroupSections } section)
+        {
+            var (_, id, after) = SectionDropTarget(e);
+            if (id is not null) MoveSection(section.Key, id, after);
+            e.Effects = DragDropEffects.Move;
+            return;
+        }
         if (DraggedSidebarItem(e.Data) is { } dragged)
         {
             var (target, item, after) = DropTarget(e);
@@ -206,7 +285,7 @@ public partial class MainWindow
         BuildSidebar();
     }
 
-    private void ShowInsertion(Button target, bool after)
+    private void ShowInsertion(UIElement target, bool after)
     {
         if (_insertion is { } existing && ReferenceEquals(existing.AdornedElement, target))
         {

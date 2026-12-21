@@ -73,10 +73,10 @@ public static class BatchRename
         foreach (var old in oldNames) others.Remove(old);
         foreach (var name in newNames)
         {
-            if (name.Length == 0 || name[0] == '.' || name.Trim('.').Length == 0) return "Nový názov nesmie byť prázdny.";
-            if (name.IndexOfAny(Invalid) >= 0) return "Názov nesmie obsahovať znaky \\ / : * ? \" < > |";
-            if (!seen.Add(name)) return $"Viac položiek by malo rovnaký názov „{name}“.";
-            if (others.Contains(name)) return $"Položka s názvom „{name}“ už v priečinku existuje.";
+            if (name.Length == 0 || name[0] == '.' || name.Trim('.').Length == 0) return T("Nový názov nesmie byť prázdny.");
+            if (name.IndexOfAny(Invalid) >= 0) return T("Názov nesmie obsahovať znaky \\ / : * ? \" < > |");
+            if (!seen.Add(name)) return F("Viac položiek by malo rovnaký názov „{0}“.", name);
+            if (others.Contains(name)) return F("Položka s názvom „{0}“ už v priečinku existuje.", name);
         }
         return null;
     }

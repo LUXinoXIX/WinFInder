@@ -9,6 +9,8 @@ public enum DriveGroup
     Network,
     /// <summary>„Vysúvateľné médiá": USB, CD/DVD, pamäťové karty, externé SSD.</summary>
     Removable,
+    /// <summary>„Sieťové umiestnenia" z Prieskumníka: cesta UNC bez písmena jednotky (len v Tento počítač).</summary>
+    NetworkLocation,
 }
 
 /// <summary>Druh jednotky nezávislý od Windows (zodpovedá System.IO.DriveType).</summary>
@@ -43,5 +45,24 @@ public static class DriveGroups
     {
         var parts = shareRoot.TrimStart('\\').Split('\\', StringSplitOptions.RemoveEmptyEntries);
         return parts.Length >= 2 ? $@"{parts[1]} (\\{parts[0]})" : shareRoot;
+    }
+
+    /// <summary>Názov zdieľaného priečinka bez servera: <c>\\enas\nav_objednavky</c> → „nav_objednavky" (cesta je v tooltipe).</summary>
+    public static string ShareName(string shareRoot)
+    {
+        var parts = shareRoot.TrimStart('\\', '/').Split('\\', '/', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length >= 2 ? parts[^1] : shareRoot;
+    }
+
+    /// <summary>
+    /// Sieťová jednotka v bočnom paneli a v „Tento počítač": ako pevný disk „Windows (C:)", teda názov zdieľaného
+    /// priečinka a písmeno („nav_objednavky (T:)"), bez cesty k serveru (tá je v tooltipe a náhľade).
+    /// Bez známej sieťovej cesty sa použije <paramref name="fallback"/> (názov zo Shellu).
+    /// </summary>
+    public static string NetworkDriveTitle(string driveRoot, string? remotePath, string fallback)
+    {
+        var letter = driveRoot.TrimEnd('\\', '/');
+        if (string.IsNullOrWhiteSpace(remotePath)) return fallback;
+        return $"{ShareName(remotePath.TrimEnd('\\', '/'))} ({letter})";
     }
 }
