@@ -15,6 +15,7 @@ public sealed record LaunchRequest(string? Folder, string? Select, string? Root 
         ["{20D04FE0-3AEA-1069-A2D8-08002B30309D}"] = VirtualPlaces.ThisPc,
         ["{645FF040-5081-101B-9F08-00AA002F954E}"] = VirtualPlaces.RecycleBin,
         ["{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}"] = VirtualPlaces.Network,
+        ["{B2B4A4D1-2754-4140-A2EB-9A76D9D7CDC6}"] = VirtualPlaces.Linux,
         ["{208D2C60-3AEA-1069-A2D7-08002B30309D}"] = VirtualPlaces.Network,
     };
 

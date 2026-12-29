@@ -43,9 +43,9 @@ internal static class TaskbarJumpList
             var useHistory = App.Settings.RecordHistory;
             var (pinnedFolders, frequent) = await Task.Run(() =>
             {
-                var existing = pinned.Where(Directory.Exists).ToList();
+                var existing = pinned.Where(MainWindow.FolderExists).ToList();
                 var ranked = useHistory
-                    ? FrequentFolders.Rank(MainWindow.History.ReadAll(), pinned, MaxFrequent * 2, DateTimeOffset.Now).Where(Directory.Exists).Take(MaxFrequent).ToList()
+                    ? FrequentFolders.Rank(MainWindow.History.ReadAll(), pinned, MaxFrequent * 2, DateTimeOffset.Now).Where(MainWindow.FolderExists).Take(MaxFrequent).ToList()
                     : new List<string>();
                 return (existing, ranked);
             });

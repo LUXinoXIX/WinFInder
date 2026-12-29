@@ -80,6 +80,56 @@ public class VirtualPlacesTests
     public void Unc_server(string path, bool expected) => Assert.Equal(expected, VirtualPlaces.IsUncServer(path));
 }
 
+/// <summary>Linux (WSL): \\wsl.localhost je miesto s distribúciami, nie počítač v sieti.</summary>
+public sealed class LinuxPlaceTests
+{
+    [Theory]
+    [InlineData(@"\\wsl.localhost")]
+    [InlineData(@"\\WSL.localhost\")]
+    [InlineData(@"\\wsl$")]
+    [InlineData(@"\\wsl$\")]
+    public void Linux_is_single_segment_place(string path)
+    {
+        var segment = Assert.Single(PathSegments.Split(path));
+        Assert.Equal("Linux", segment.Name);
+        Assert.True(VirtualPlaces.Is(segment.FullPath, VirtualPlaces.Linux));
+        Assert.True(VirtualPlaces.IsVirtual(path));
+        Assert.False(VirtualPlaces.IsInLinux(path));
+        Assert.Null(PathSegments.Parent(path));
+    }
+
+    [Theory]
+    [InlineData(@"\\wsl.localhost\Ubuntu\home\jana")]
+    [InlineData(@"\\wsl$\Ubuntu\home\jana")]
+    [InlineData("//wsl.localhost/Ubuntu/home/jana")]
+    public void Distribution_is_under_linux(string path)
+    {
+        var segments = PathSegments.Split(path);
+        Assert.Equal(new[] { "Linux", "Ubuntu", "home", "jana" }, segments.Select(s => s.Name));
+        Assert.Equal(@"\\wsl.localhost\Ubuntu\home\jana", segments[^1].FullPath);
+        Assert.True(VirtualPlaces.IsInLinux(segments[1].FullPath));
+    }
+
+    [Fact]
+    public async Task Up_from_distribution_shows_all_distributions()
+    {
+        var nav = new ColumnNavigator(new FakeFolderProvider()
+            .Add(@"\\wsl.localhost\Ubuntu", true)
+            .Add(@"\\wsl.localhost\Ubuntu\home", true));
+        await nav.OpenAsync(@"\\wsl.localhost\Ubuntu");
+        await nav.GoUpAsync();
+        Assert.Equal(VirtualPlaces.Linux, nav.CurrentPath);
+        Assert.Equal("Ubuntu", Assert.Single(nav.Columns[0].Items).Name);
+    }
+
+    [Fact]
+    public void Linux_favorite_is_not_a_network_computer() => Assert.Empty(VirtualPlaces.MergeServers(
+        Array.Empty<Finder.Core.Models.FileSystemItem>(), new[] { @"\\wsl.localhost\Ubuntu\home", @"\\wsl$\Debian", @"\\wsl.localhost" }));
+
+    [Fact]
+    public void Similar_server_name_is_not_linux() => Assert.False(VirtualPlaces.IsInLinux(@"\\wsl.localhost2\x"));
+}
+
 public sealed class NetworkServersTests
 {
     [Theory]

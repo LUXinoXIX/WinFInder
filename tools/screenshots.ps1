@@ -111,6 +111,23 @@ Shot '79-network-location'       'light' 'Fotky' '--section-order "network,favor
 Shot '80-this-pc-network-location' 'light' '' '' 'shell:MyComputerFolder'
 # Koniec ľavého panela: Sieť (umiestnenia bez písmena, jednotky, Počítače v sieti naspodku), Kôš a pod ním Štítky
 Shot '81-sidebar-bottom'          'light' 'Fotky' '--demo-drives --sidebar-end --section-order "favorites,cloud,places,removable,network"'
+# Linux (WSL) pod Sieťou a nad Košom: v CI WSL nie je, preto sa distribúcie len zapíšu do registra (ako ich zapisuje WSL).
+# Mimo CI sa do registra nesiaha a použijú sa skutočné distribúcie.
+$lxss = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss'
+$lxssDemo = @()
+if ($env:CI) {
+    foreach ($distro in 'Ubuntu', 'Debian') {
+        $key = "$lxss\{$([guid]::NewGuid())}"
+        New-Item -Path $key -Force | Out-Null
+        New-ItemProperty -Path $key -Name DistributionName -Value $distro | Out-Null
+        New-ItemProperty -Path $key -Name State -Value 1 -PropertyType DWord | Out-Null
+        $lxssDemo += $key
+    }
+}
+Shot '95-linux-sidebar'           'light' 'Fotky' '--demo-drives --sidebar-end'
+Shot '96-linux-place'             'light' '' '--sidebar-end' '\\wsl.localhost'
+Shot '97-linux-place-icons-dark'  'dark'  '' '--sidebar-end --view icons' '\\wsl.localhost'
+$lxssDemo | ForEach-Object { Remove-Item -Recurse -Force $_ -ErrorAction SilentlyContinue }
 Remove-Item -Recurse -Force $netLoc -ErrorAction SilentlyContinue
 # Vysunúť USB / odpojiť sieťovú jednotku (tlačidlo ⏏ a kontextové menu v ľavom paneli)
 Shot '66-sidebar-eject'        'light' $logo '--demo-drives'

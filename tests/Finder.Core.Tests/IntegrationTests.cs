@@ -36,6 +36,7 @@ public sealed class LaunchRequestTests
 
     [Theory]
     [InlineData("::{20D04FE0-3AEA-1069-A2D8-08002B30309D}", VirtualPlaces.ThisPc)]
+    [InlineData("::{B2B4A4D1-2754-4140-A2EB-9A76D9D7CDC6}", VirtualPlaces.Linux)]
     [InlineData("shell:::{645FF040-5081-101B-9F08-00AA002F954E}", VirtualPlaces.RecycleBin)]
     [InlineData("shell:NetworkPlacesFolder", VirtualPlaces.Network)]
     public void VirtualPlaces_AreMapped(string arg, string place) => Assert.Equal(new LaunchRequest(place, null), Parse(arg));

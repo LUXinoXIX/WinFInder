@@ -458,5 +458,7 @@
  "Stiahnuť": "הורדה",
  "Skontrolovať aktualizácie": "בדיקת עדכונים",
  "Automaticky kontrolovať a sťahovať aktualizácie": "בדיקה והורדה אוטומטית של עדכונים",
- "Nová verzia sa stiahne z GitHubu na pozadí; nainštaluje sa až po kliknutí na Aktualizovať. O vás sa nikam nič neposiela.": "גרסה חדשה מורדת מ-GitHub ברקע ומותקנת רק לאחר לחיצה על עדכון. שום מידע עליך לא נשלח."
+ "Nová verzia sa stiahne z GitHubu na pozadí; nainštaluje sa až po kliknutí na Aktualizovať. O vás sa nikam nič neposiela.": "גרסה חדשה מורדת מ-GitHub ברקע ומותקנת רק לאחר לחיצה על עדכון. שום מידע עליך לא נשלח.",
+ "Súbory distribúcií Linuxu (WSL)": "קבצים של הפצות Linux ‎(WSL)",
+ "Distribúcia Linuxu (WSL)": "הפצת Linux ‎(WSL)"
 }
