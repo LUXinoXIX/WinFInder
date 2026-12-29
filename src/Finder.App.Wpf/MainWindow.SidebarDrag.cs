@@ -5,6 +5,7 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using Finder.Core.Models;
+using Finder.Core.Navigation;
 using Finder.Core.Sidebar;
 using Finder.Shell;
 
@@ -57,6 +58,8 @@ public partial class MainWindow
         if (Is(Environment.GetFolderPath(Environment.SpecialFolder.MyMusic))) return ("", T("Hudba"));
         if (Is(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos))) return ("", T("Videá"));
         var name = Path.GetFileName(SidebarLists.Normalize(path));
+        // Koreň zdieľaného priečinka alebo distribúcie WSL (\\Mac\Home, \\wsl.localhost\Ubuntu): nie je to disk s písmenom.
+        if (string.IsNullOrEmpty(name) && path.StartsWith(@"\\", StringComparison.Ordinal)) return ("\uE8B7", DriveGroups.ShareName(path));
         if (string.IsNullOrEmpty(name)) return ("", DriveLabel(new DriveInfo(path)));   // koreň disku
         return ("", name);
     }

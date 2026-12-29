@@ -613,3 +613,10 @@ Podľa návodu `docs/aktualizacie-github.md` (varianta **A**: repozitár je vere
 - Screenshoty `92`–`94` (`--update-demo <verzia>`: ukážka pripravenej aktualizácie, nič sa nesťahuje).
 - **Neoverené:** skutočná tichá inštalácia N → N+1 u používateľa (CI to nevie). Postup: nainštalovať verziu z Release `latest-build`, zlúčiť ďalšiu zmenu do `main` (alebo Run workflow → release), Finder do 60 s ukáže Aktualizovať (alebo O aplikácii → Skontrolovať aktualizácie). Verzie zostavené pred touto zmenou aktualizácie nemajú – treba ich raz nainštalovať ručne.
 - Bez podpisu kódu: prvá inštalácia stiahnutá prehliadačom ukáže SmartScreen „Spustiť aj tak"; inštalátor stiahnutý Findrom nemá značku z internetu, tichá aktualizácia sa nepýta.
+
+### 8.45 Linux (WSL) v ľavom paneli (29. 12. 2026)
+- Položka **Linux** (tučniak) pod sekciou Sieť a nad Košom, ako v Prieskumníkovi. Je v pevnej spodnej časti panela, takže ostane nad Košom aj po presunutí sekcií. Ukáže sa len pri nainštalovanej distribúcii; po inštalácii / odstránení distribúcie sa panel prestaví pri aktivovaní okna.
+- Miesto `VirtualPlaces.Linux` = `\\wsl.localhost` (aj starší zápis `\\wsl$` a CLSID Prieskumníka). Obsahom sú distribúcie z registra `HKCU\…\Lxss` (`Finder.Shell/WslDistros.cs`); cesta sa ukazuje ako Linux › Ubuntu › home. „Hore" z distribúcie vedie na Linux.
+- **Distribúcia sa nespúšťa zbytočne**: už `Directory.Exists` na `\\wsl.localhost\…` ju spustí, preto ľavý panel, ponuka ikony na paneli úloh a ponuka pri dialógoch používajú `MainWindow.FolderExists` (cesty WSL neoveruje). Spustí ju až otvorenie používateľom.
+- Oprava: Obľúbené alebo naposledy použitý cieľ, ktorý je koreňom zdieľaného priečinka (`\\Mac\Home`), sa bral ako disk s písmenom (výnimka v `FavoriteLook`).
+- Screenshoty `95`–`97` (v CI sú distribúcie len zapísané v registri, WSL tam nie je). **Neoverené:** otvorenie skutočnej distribúcie, kopírovanie a mazanie v nej (treba počítač s WSL). Zmeny súborov vnútri Linuxu sa nemusia ukázať samy (sledovanie zmien cez WSL nemusí fungovať), vtedy F5.

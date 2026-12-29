@@ -458,5 +458,7 @@
  "Stiahnuť": "Letöltés",
  "Skontrolovať aktualizácie": "Frissítések keresése most",
  "Automaticky kontrolovať a sťahovať aktualizácie": "Frissítések automatikus keresése és letöltése",
- "Nová verzia sa stiahne z GitHubu na pozadí; nainštaluje sa až po kliknutí na Aktualizovať. O vás sa nikam nič neposiela.": "Az új verzió a háttérben töltődik le a GitHubról, és csak a Frissítés gombra kattintva települ. Önről semmilyen adat nem kerül elküldésre."
+ "Nová verzia sa stiahne z GitHubu na pozadí; nainštaluje sa až po kliknutí na Aktualizovať. O vás sa nikam nič neposiela.": "Az új verzió a háttérben töltődik le a GitHubról, és csak a Frissítés gombra kattintva települ. Önről semmilyen adat nem kerül elküldésre.",
+ "Súbory distribúcií Linuxu (WSL)": "Linux-disztribúciók fájljai (WSL)",
+ "Distribúcia Linuxu (WSL)": "Linux-disztribúció (WSL)"
 }

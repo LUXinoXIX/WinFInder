@@ -458,5 +458,7 @@
  "Stiahnuť": "Завантажити",
  "Skontrolovať aktualizácie": "Перевірити оновлення",
  "Automaticky kontrolovať a sťahovať aktualizácie": "Автоматично перевіряти й завантажувати оновлення",
- "Nová verzia sa stiahne z GitHubu na pozadí; nainštaluje sa až po kliknutí na Aktualizovať. O vás sa nikam nič neposiela.": "Нова версія завантажується з GitHub у фоновому режимі й встановлюється лише після натискання «Оновити». Жодні дані про вас нікуди не надсилаються."
+ "Nová verzia sa stiahne z GitHubu na pozadí; nainštaluje sa až po kliknutí na Aktualizovať. O vás sa nikam nič neposiela.": "Нова версія завантажується з GitHub у фоновому режимі й встановлюється лише після натискання «Оновити». Жодні дані про вас нікуди не надсилаються.",
+ "Súbory distribúcií Linuxu (WSL)": "Файли дистрибутивів Linux (WSL)",
+ "Distribúcia Linuxu (WSL)": "Дистрибутив Linux (WSL)"
 }
