@@ -379,6 +379,11 @@ public partial class MainWindow
             menu.Items.Add(Item(T("Obnoviť"), "F5", RefreshAll, "\uE72C"));
             return menu;
         }
+        if (VirtualPlaces.Is(folder, VirtualPlaces.Linux))
+        {
+            menu.Items.Add(Item(T("Obnoviť"), "F5", RefreshAll, "\uE72C"));   // zoznam distribúcií: nič sa v ňom nevytvára
+            return menu;
+        }
         menu.Items.Add(Item(T("Nový priečinok"), "Ctrl+Shift+N", () => _ = NewFolderAsync(folder), ""));
         menu.Items.Add(NewSubmenu(folder));
         menu.Items.Add(Item(T("Nové okno"), "Ctrl+N", () => OpenWindow(new Finder.Core.Integration.LaunchRequest(folder, null), this), "\uE737"));

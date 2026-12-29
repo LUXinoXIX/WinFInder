@@ -876,7 +876,8 @@ public partial class MainWindow : Window
         try
         {
             return string.Join("|", DriveInfo.GetDrives().Where(d => d.IsReady).Select(d => d.Name + d.VolumeLabel + d.DriveType))
-                + "#" + NetworkLocations.Signature();   // pridané / odstránené sieťové umiestnenie
+                + "#" + NetworkLocations.Signature()   // pridané / odstránené sieťové umiestnenie
+                + "#" + string.Join("|", WslDistros.Names());   // nainštalovaná / odstránená distribúcia WSL
         }
         catch (IOException)
         {
@@ -905,10 +906,11 @@ public partial class MainWindow : Window
         };
         foreach (var id in Finder.Core.Sidebar.SidebarLists.WithDefaults(DefaultSectionOrder, App.Settings.SidebarOrder.GetValueOrDefault(GroupSections)))
             builders[id]();
-        // Kôš a pod ním Štítky vždy naspodku ľavého panela; nepresúvajú sa s ostatnými sekciami.
+        // Linux (WSL), Kôš a pod ním Štítky vždy naspodku ľavého panela; nepresúvajú sa s ostatnými sekciami.
         var bin = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };   // vlastný panel: výber v ľavom paneli hľadá tlačidlá v paneloch sekcií
         SidebarPanel.Children.Add(bin);
         _section = bin;
+        AddLinuxEntry();
         AddEntry(RecycleBinGlyph, T("Kôš"), VirtualPlaces.RecycleBin);
         AddTagsSection();
 
@@ -994,11 +996,20 @@ public partial class MainWindow : Window
         SidebarPanel.Children.OfType<StackPanel>().SelectMany(p => p.Children.OfType<Button>());
 
     private Button? AddEntry(string glyph, string title, string? path, bool indent = false, Action? onClick = null, string? toolTip = null,
-        string? group = null, FrameworkElement? trailing = null, bool mustExist = true)
+        string? group = null, FrameworkElement? trailing = null, bool mustExist = true, string? shape = null)
     {
-        if (mustExist && path is not null && !VirtualPlaces.IsVirtual(path) && !Directory.Exists(path)) return null;
+        if (mustExist && path is not null && !VirtualPlaces.IsVirtual(path) && !FolderExists(path)) return null;
 
-        var icon = new TextBlock
+        // Ikona zo symbolov písma, alebo vektorová kresba z App.xaml (tučniak pre Linux; v písme nie je).
+        FrameworkElement icon = shape is not null ? new Path_
+        {
+            Data = (Geometry)FindResource(shape),
+            Stretch = Stretch.Uniform,
+            Height = 16,
+            Width = 18,
+            Margin = new Thickness(indent ? 18 : 0, 0, 10, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+        } : new TextBlock
         {
             Text = glyph,
             FontFamily = new FontFamily(GlyphFont),
@@ -1007,7 +1018,7 @@ public partial class MainWindow : Window
             Margin = new Thickness(indent ? 18 : 0, 0, 10, 0),
             VerticalAlignment = VerticalAlignment.Center,
         };
-        icon.SetResourceReference(TextBlock.ForegroundProperty, "FinderSidebarIconBrush");
+        icon.SetResourceReference(shape is not null ? System.Windows.Shapes.Shape.FillProperty : TextBlock.ForegroundProperty, "FinderSidebarIconBrush");
 
         var content = new DockPanel { LastChildFill = true };
         if (trailing is not null)
@@ -1243,6 +1254,7 @@ public partial class MainWindow : Window
         menu.Items.Add(new Separator());
         menu.Items.Add(pc);
         menu.Items.Add(Item(T("Sieť"), null, () => Open(VirtualPlaces.Network), "\uE968"));
+        if (WslDistros.Names().Count > 0) menu.Items.Add(Item("Linux", null, () => Open(VirtualPlaces.Linux), "\uE756"));
         menu.Items.Add(Item(T("Kôš"), null, () => Open(VirtualPlaces.RecycleBin), RecycleBinGlyph));
         menu.Items.Add(Item(T("Ovládací panel"), null, () => OpenPlace(ShellPlaces.ControlPanel), ""));
         menu.Items.Add(Item(T("Nastavenia"), null, () => OpenPlace(ShellPlaces.Settings), ""));
@@ -1265,6 +1277,12 @@ public partial class MainWindow : Window
 
     /// <summary>Položka pre náhľad, cestnú lištu a Otvoriť: výsledok hľadania, inak výber v stĺpcoch.</summary>
     private FileSystemItem? CurrentItem => _searchActive ? SearchSelection : _nav.PreviewItem;
+
+    /// <summary>
+    /// Existuje priečinok? Cesta v distribúcii WSL sa neoveruje a považuje sa za existujúcu: overenie by distribúciu
+    /// spustilo len kvôli ľavému panelu alebo ponuke. Ak už neexistuje, ukáže sa chyba pri otvorení.
+    /// </summary>
+    internal static bool FolderExists(string path) => VirtualPlaces.IsInLinux(path) || Directory.Exists(path);
 
     private static bool SamePath(string a, string b) =>
         string.Equals(a.TrimEnd('\\'), b.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);

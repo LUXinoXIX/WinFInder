@@ -292,7 +292,7 @@ internal static class DialogSwitcher
         var targets = await Task.Run(() =>
         {
             var frequent = useHistory ? FrequentFolders.Rank(MainWindow.History.ReadAll(), pinned, 12, DateTimeOffset.Now) : new List<string>();
-            return DialogTargets.Build(current, tabs, pinned, frequent, Directory.Exists);
+            return DialogTargets.Build(current, tabs, pinned, frequent, MainWindow.FolderExists);
         });
 
         var menu = new ContextMenu();

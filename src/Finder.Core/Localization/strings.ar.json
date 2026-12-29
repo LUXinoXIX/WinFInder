@@ -458,5 +458,7 @@
  "Stiahnuť": "تنزيل",
  "Skontrolovať aktualizácie": "التحقق من التحديثات",
  "Automaticky kontrolovať a sťahovať aktualizácie": "التحقق من التحديثات وتنزيلها تلقائيًا",
- "Nová verzia sa stiahne z GitHubu na pozadí; nainštaluje sa až po kliknutí na Aktualizovať. O vás sa nikam nič neposiela.": "يُنزَّل الإصدار الجديد من GitHub في الخلفية ولا يُثبَّت إلا بعد النقر على تحديث. لا تُرسل أي بيانات عنك."
+ "Nová verzia sa stiahne z GitHubu na pozadí; nainštaluje sa až po kliknutí na Aktualizovať. O vás sa nikam nič neposiela.": "يُنزَّل الإصدار الجديد من GitHub في الخلفية ولا يُثبَّت إلا بعد النقر على تحديث. لا تُرسل أي بيانات عنك.",
+ "Súbory distribúcií Linuxu (WSL)": "ملفات توزيعات Linux ‎(WSL)",
+ "Distribúcia Linuxu (WSL)": "توزيعة Linux ‎(WSL)"
 }

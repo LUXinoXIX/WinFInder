@@ -7,10 +7,21 @@ using Finder.Shell;
 
 namespace FinderApp;
 
-/// <summary>Virtuálne miesta vo Finderi: Tento počítač, Sieť, Kôš (Vyprázdniť kôš, Obnoviť, Zmazať natrvalo).</summary>
+/// <summary>Virtuálne miesta vo Finderi: Tento počítač, Sieť, Linux (WSL), Kôš (Vyprázdniť kôš, Obnoviť, Zmazať natrvalo).</summary>
 public partial class MainWindow
 {
     private const string RecycleBinGlyph = "";
+
+    /// <summary>Linux nad Košom, len keď je nainštalovaná aspoň jedna distribúcia WSL (ako v Prieskumníkovi).</summary>
+    private void AddLinuxEntry()
+    {
+        if (WslDistros.Names().Count == 0) return;
+        var button = AddEntry("", "Linux", VirtualPlaces.Linux, toolTip: T("Súbory distribúcií Linuxu (WSL)"), shape: "LinuxGeometry");
+        if (button is null) return;
+        var menu = new ContextMenu();
+        menu.Items.Add(Item(T("Otvoriť na novej karte"), null, () => NewTab(VirtualPlaces.Linux), "\uE8A7"));
+        button.ContextMenu = menu;
+    }
 
     private bool InRecycleBin => _nav.Columns.Count > 0 && VirtualPlaces.Is(_nav.Columns[0].Path, VirtualPlaces.RecycleBin);
 
