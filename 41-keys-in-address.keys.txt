@@ -1,0 +1,4 @@
+start: windows=1 tabs=1 focus=ListBoxItem selected=logo.png
+ctrl+L: windows=1 tabs=1 focus=TextBox(AddressBox) selected=logo.png
+ctrl+T: windows=1 tabs=2 focus=ListBox selected=Finder pre Windows
+ctrl+N: windows=2 tabs=2 focus=ListBox selected=Finder pre Windows

@@ -1,0 +1,2 @@
+start: windows=1 tabs=1 focus=ListView(DetailsList) selected=none
+type:zo: tabs=1 focus=ListViewItem selected=Zoznam úloh.txt
