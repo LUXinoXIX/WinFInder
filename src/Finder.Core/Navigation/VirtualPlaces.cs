@@ -29,8 +29,8 @@ public static class VirtualPlaces
     /// distribúciu spustí (sekundy, pamäť), preto sa na pozadí nemá robiť.
     /// </summary>
     public static bool IsInLinux(string? path) =>
-        path is not null && (path.StartsWith(Linux + "\\", StringComparison.OrdinalIgnoreCase)
-                             || path.StartsWith(LinuxLegacy + "\\", StringComparison.OrdinalIgnoreCase));
+        path?.TrimEnd('\\') is { } p && (p.StartsWith(Linux + "\\", StringComparison.OrdinalIgnoreCase)
+                                              || p.StartsWith(LinuxLegacy + "\\", StringComparison.OrdinalIgnoreCase));
 
     /// <summary><c>\\wsl$\…</c> → <c>\\wsl.localhost\…</c> (jeden zápis pre stĺpce, ľavý panel aj históriu); iné cesty nezmenené.</summary>
     public static string NormalizeLinux(string path) =>
