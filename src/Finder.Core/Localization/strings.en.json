@@ -458,5 +458,7 @@
  "Stiahnuť": "Download",
  "Skontrolovať aktualizácie": "Check for updates",
  "Automaticky kontrolovať a sťahovať aktualizácie": "Automatically check for and download updates",
- "Nová verzia sa stiahne z GitHubu na pozadí; nainštaluje sa až po kliknutí na Aktualizovať. O vás sa nikam nič neposiela.": "New versions are downloaded from GitHub in the background and installed only after you click Update. Nothing about you is sent anywhere."
+ "Nová verzia sa stiahne z GitHubu na pozadí; nainštaluje sa až po kliknutí na Aktualizovať. O vás sa nikam nič neposiela.": "New versions are downloaded from GitHub in the background and installed only after you click Update. Nothing about you is sent anywhere.",
+ "Súbory distribúcií Linuxu (WSL)": "Files of Linux distributions (WSL)",
+ "Distribúcia Linuxu (WSL)": "Linux distribution (WSL)"
 }

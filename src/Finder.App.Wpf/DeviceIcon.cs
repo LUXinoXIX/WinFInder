@@ -24,13 +24,13 @@ public sealed class DeviceIcon : Decorator
         SnapsToDevicePixels = false;
     }
 
-    /// <summary>Kľúč kresby disku v App.xaml, alebo null, ak položka nie je disk.</summary>
+    /// <summary>Kľúč kresby disku (alebo distribúcie WSL) v App.xaml, inak null.</summary>
     public static string? DriveImageKey(object? item) => item is FileSystemItem { Drive: { } drive } ? drive switch
     {
         DriveGroup.Network or DriveGroup.NetworkLocation => "DriveNetworkImage",
         DriveGroup.Removable => "DriveRemovableImage",
         _ => "DriveFixedImage",
-    } : null;
+    } : item is FileSystemItem { Device: NetworkDevice.Linux } ? "LinuxImage" : null;
 
     private void Refresh()
     {

@@ -9,7 +9,7 @@ namespace Finder.Shell;
 
 /// <summary>
 /// Virtuálne miesta vo Finderi (nie v Prieskumníkovi): Tento počítač (disky), Sieť (počítače, zdieľané priečinky),
-/// počítač v sieti („\\Mac" → jeho shary) a Kôš. Ostatné cesty idú do vnútorného providera.
+/// počítač v sieti („\\Mac" → jeho shary), Linux (distribúcie WSL) a Kôš. Ostatné cesty idú do vnútorného providera.
 /// Položky Koša majú FullPath = fyzický súbor v $Recycle.Bin (náhľad, Quick Look), Name = pôvodný názov.
 /// </summary>
 public sealed class VirtualFolderProvider : IFolderProvider
@@ -29,6 +29,8 @@ public sealed class VirtualFolderProvider : IFolderProvider
             items = await ShellThread.Default.RunAsync(() => ShellChildren(path.TrimEnd('\\'), cancellationToken), cancellationToken).ConfigureAwait(false);
         else if (VirtualPlaces.Is(path, VirtualPlaces.Network))
             items = await NetworkItemsAsync(cancellationToken).ConfigureAwait(false);
+        else if (VirtualPlaces.Is(path, VirtualPlaces.Linux))
+            items = await Task.Run(LinuxItems, cancellationToken).ConfigureAwait(false);
         else if (VirtualPlaces.IsUncServer(path))
             items = await ShellChildrenWithTimeoutAsync(path.TrimEnd('\\'), NetworkTimeout, cancellationToken).ConfigureAwait(false);
 
@@ -39,6 +41,11 @@ public sealed class VirtualFolderProvider : IFolderProvider
         }
         foreach (var item in items) yield return item;
     }
+
+    /// <summary>Linux: distribúcie WSL z registra. Distribúcia sa spustí, až keď ju používateľ otvorí.</summary>
+    private static IReadOnlyList<FileSystemItem> LinuxItems() => WslDistros.Names()
+        .Select(name => new FileSystemItem(name, VirtualPlaces.Linux + "\\" + name, true, 0, DateTimeOffset.MinValue, Device: NetworkDevice.Linux))
+        .ToList();
 
     /// <summary>Zisťovanie počítačov v sieti môže trvať desiatky sekúnd: po tomto čase sa ukáže, čo sa našlo dovtedy.</summary>
     private static readonly TimeSpan NetworkTimeout = TimeSpan.FromSeconds(6);

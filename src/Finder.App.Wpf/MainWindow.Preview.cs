@@ -54,7 +54,7 @@ public partial class MainWindow
         if (item.Device is { } kind)
         {
             PreviewKind.Text = DeviceName(kind);
-            AddPreviewRow(T("Sieťová cesta"), item.FullPath);
+            AddPreviewRow(kind == Finder.Core.Navigation.NetworkDevice.Linux ? T("Umiestnenie") : T("Sieťová cesta"), item.FullPath);
             OpenButton.Content = T("Otvoriť");
             return;
         }
@@ -271,6 +271,7 @@ public partial class MainWindow
         Finder.Core.Navigation.NetworkDevice.Printer => T("Tlačiareň"),
         Finder.Core.Navigation.NetworkDevice.Media => T("Multimediálne zariadenie"),
         Finder.Core.Navigation.NetworkDevice.Phone => T("Telefón alebo tablet"),
+        Finder.Core.Navigation.NetworkDevice.Linux => T("Distribúcia Linuxu (WSL)"),
         _ => T("Počítač"),
     };
 
