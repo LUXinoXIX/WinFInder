@@ -185,6 +185,7 @@ public partial class MainWindow : Window
             RestoreOtherWindows(session);
             Activate();
         }
+        if (options.Filter is { } filter) ShowFilter(filter);
         if (options.Dual is { } dual) await OpenDualForOptionsAsync(dual, options.DualSelect);
 
         for (var i = 1; i < options.Tabs; i++)
@@ -251,7 +252,7 @@ public partial class MainWindow : Window
         + (Keyboard.FocusedElement is FrameworkElement { Name: { Length: > 0 } name } ? $"({name})" : "")
         + $" selected={ActiveItem?.Name ?? "none"} shelf={App.Shelf.Count} undo={_undo.Peek?.Title ?? "none"} redo={_undo.PeekRedo?.Title ?? "none"}"
         + $" folder={_nav.CurrentPath} items={_nav.Columns.LastOrDefault()?.Items.Count}"
-        + DescribePanes();
+        + (_nav.FilterPath is null ? "" : $" filter={_nav.FilterText}") + DescribePanes();
 
     /// <summary>Ďalšie spustenie Findra (dvojklik na priečinok, Win+E…): nová karta a okno do popredia.</summary>
     /// <summary>Ďalšie spustenie Findra (Win+E, priečinok z plochy, „Otvoriť priečinok"): nové okno, ako v Prieskumníkovi.</summary>
@@ -353,6 +354,7 @@ public partial class MainWindow : Window
         UpdateStatus();
         UpdatePlaceToolbar();
         UpdatePaneChrome();
+        UpdateFilterBar(_tab.Active);
         UpdateMoreBar();
         ScheduleFolderHistory(path);
 

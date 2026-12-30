@@ -422,6 +422,9 @@
                   <DataTrigger Binding="{Binding Items.Count}" Value="0">
                     <Setter TargetName="EmptyText" Property="Visibility" Value="Visible"/>
                   </DataTrigger>
+                  <DataTrigger Binding="{Binding Column.IsFiltered}" Value="True">
+                    <Setter TargetName="EmptyText" Property="Text" Value="{local:T 'Filtru nič nezodpovedá'}"/>
+                  </DataTrigger>
                   <DataTrigger Binding="{Binding HasError}" Value="True">
                     <Setter TargetName="EmptyText" Property="Text" Value="{Binding Column.Error}"/>
                   </DataTrigger>

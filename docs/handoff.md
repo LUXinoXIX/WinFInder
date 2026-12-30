@@ -642,5 +642,10 @@ Podľa návodu `docs/aktualizacie-github.md` (varianta **A**: repozitár je vere
 
 ### 8.48 Druhý riadok lišty (30. 12. 2026, schválené používateľom)
 - Dvojitá šípka úplne vpravo alebo **Ctrl+Shift+E** ukáže pod lištou riadok ikoniek s popismi. V základe je skrytý; stav si Finder pamätá (`AppSettings.MoreToolbar`). „Štítky" sa z hornej lišty presunuli sem.
-- Tlačidlá sú v `MainWindow.MoreBar.cs`, `CreateMoreTools`: nová funkcia = jeden riadok. Schválené poradie: Štítky, Plochy | Zásobník, Akcie, Archív, Premenovať | Filter, Miesto, Duplikáty, Porovnať | Server. **Pridávať len hotové funkcie**, zatiaľ sú tam Štítky, Zásobník (s počtom) a Premenovať.
+- Tlačidlá sú v `MainWindow.MoreBar.cs`, `CreateMoreTools`: nová funkcia = jeden riadok. Schválené poradie: Štítky, Plochy | Zásobník, Akcie, Archív, Premenovať | Filter, Miesto, Duplikáty, Porovnať | Server. **Pridávať len hotové funkcie**, zatiaľ sú tam Štítky, Zásobník (s počtom), Premenovať a Filter.
 - Pravidlo používateľa: nové ikonky najprv ukázať na návrhu, základná lišta ostáva malá. Screenshoty `107`–`110` (`--more`).
+
+### 8.49 Filter v priečinku (30. 12. 2026)
+- **Ctrl+Shift+F**, tlačidlo Filter v druhom riadku lišty alebo pravý klik na prázdne miesto: nad obsahom je riadok, v ktorom sa píše časť názvu. Viac slov = musia sedieť všetky, `*.pdf` = maska, diakritika a veľkosť písmen sa nerozlišujú. Enter alebo šípka dole prejde do zoznamu, Esc filter zruší.
+- Core: `NameFilter`, `ColumnNavigator.SetFilter/FilterPath/FilterText`, `Column.AllItems`. Filter patrí jednému priečinku, prežije obnovenie, zruší sa pri odchode. Položka skrytá filtrom prestane byť vybraná, aby sa nedala omylom zmazať. UI je v `MainWindow.Filter.cs`, každý panel má vlastný riadok.
+- Screenshoty `112`–`115` (`--filter text`).

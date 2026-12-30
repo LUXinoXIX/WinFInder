@@ -52,6 +52,9 @@ public partial class MainWindow
         public Button Copy { get; } = new() { Focusable = false, Height = 28, Margin = new Thickness(8, 0, 0, 0) };
         public Button Move { get; } = new() { Focusable = false, Height = 28, Margin = new Thickness(8, 0, 0, 0) };
 
+        /// <summary>Riadok filtra pod hlavičkou panela (MainWindow.Filter.cs).</summary>
+        public FilterBar Filter { get; } = new();
+
         /// <summary>Cesta, pre ktorú je hlavička postavená (tlačidlá sa pri kliknutí nesmú prestavať pod myšou).</summary>
         public string? CrumbsFor { get; set; }
     }
@@ -87,7 +90,11 @@ public partial class MainWindow
         header.Children.Add(view.CrumbScroll);
         header.Children.Add(view.Stripe);
         view.Header.Child = header;
-        grid.Children.Add(view.Header);
+        InitFilterBar(view.Filter);
+        var top = new StackPanel();
+        top.Children.Add(view.Header);
+        top.Children.Add(view.Filter.Root);
+        grid.Children.Add(top);
 
         view.Bar.SetResourceReference(Border.BackgroundProperty, "FinderToolbarBrush");
         view.Bar.SetResourceReference(Border.BorderBrushProperty, "FinderBorderBrush");
@@ -107,7 +114,7 @@ public partial class MainWindow
         grid.Children.Add(view.Bar);
 
         // Klik kamkoľvek do panela (riadok, prázdne miesto, hlavička) ho najprv urobí aktívnym; klik potom pokračuje normálne.
-        foreach (var element in new UIElement[] { scroll, view.Header, view.Bar })
+        foreach (var element in new UIElement[] { scroll, view.Header, view.Filter.Root, view.Bar })
         {
             element.PreviewMouseDown += (_, _) => ActivateView(view);
             element.PreviewGotKeyboardFocus += (_, _) => ActivateView(view);
@@ -223,6 +230,9 @@ public partial class MainWindow
         RightPane.Visibility = PanesSplitter.Visibility = shown;
         foreach (var view in new[] { _leftPane, _rightPane }) view.Header.Visibility = view.Bar.Visibility = shown;
 
+        foreach (var pane in _tab.Panes) UpdateFilterBar(pane);
+        if (!dual) _rightPane.Filter.Root.Visibility = Visibility.Collapsed;
+
         // Náhľad ustúpi druhému panelu; vráti sa so svojou šírkou.
         if (dual == (PreviewPane.Visibility == Visibility.Visible))
         {
@@ -262,6 +272,7 @@ public partial class MainWindow
         SyncColumns(other);
         foreach (var vm in view.Vms) vm.IsActive = false;
         UpdatePaneChrome();
+        UpdateFilterBar(other);
         WatchColumns();
         UpdateTabStrip();
         if (view.Vms.Count != count) Dispatcher.BeginInvoke(() => view.Scroll.ScrollToRightEnd(), DispatcherPriority.Loaded);

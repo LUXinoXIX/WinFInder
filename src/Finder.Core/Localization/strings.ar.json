@@ -493,5 +493,11 @@
  "Prepnúť na dva panely (Ctrl+Shift+S)": "التبديل إلى لوحتين (Ctrl+Shift+S)",
  "Prepnúť na jeden panel (Ctrl+Shift+S)": "التبديل إلى لوحة واحدة (Ctrl+Shift+S)",
  "Zásobník": "الرف",
- "Pridať vybrané položky do zásobníka (Ctrl+Shift+A)": "إضافة العناصر المحددة إلى الرف (Ctrl+Shift+A)"
+ "Pridať vybrané položky do zásobníka (Ctrl+Shift+A)": "إضافة العناصر المحددة إلى الرف (Ctrl+Shift+A)",
+ "Filter": "تصفية",
+ "Filtrovať v priečinku": "تصفية داخل المجلد",
+ "Filtrovať v priečinku „{0}“": "تصفية داخل «{0}»",
+ "Zrušiť filter (Esc)": "إلغاء التصفية (Esc)",
+ "Filtru nič nezodpovedá": "لا شيء يطابق التصفية",
+ "Ukázať v priečinku len položky s daným textom v názve (Ctrl+Shift+F)": "عرض العناصر التي يحتوي اسمها على النص فقط (Ctrl+Shift+F)"
 }

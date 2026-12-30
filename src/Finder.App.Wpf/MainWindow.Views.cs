@@ -159,6 +159,7 @@ public partial class MainWindow
         if (index + 1 < _nav.Columns.Count)
         {
             _viewColumn = index + 1;
+            if (_nav.FilterPath is not null) _nav.SetFilter(null);   // filter patril priečinku, z ktorého sa odišlo
             UpdateAltView();
             FocusAltView();
         }

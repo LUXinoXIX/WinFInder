@@ -493,5 +493,11 @@
  "Prepnúť na dva panely (Ctrl+Shift+S)": "Switch to two panes (Ctrl+Shift+S)",
  "Prepnúť na jeden panel (Ctrl+Shift+S)": "Switch to one pane (Ctrl+Shift+S)",
  "Zásobník": "Shelf",
- "Pridať vybrané položky do zásobníka (Ctrl+Shift+A)": "Add the selected items to the shelf (Ctrl+Shift+A)"
+ "Pridať vybrané položky do zásobníka (Ctrl+Shift+A)": "Add the selected items to the shelf (Ctrl+Shift+A)",
+ "Filter": "Filter",
+ "Filtrovať v priečinku": "Filter in folder",
+ "Filtrovať v priečinku „{0}“": "Filter in “{0}”",
+ "Zrušiť filter (Esc)": "Clear filter (Esc)",
+ "Filtru nič nezodpovedá": "Nothing matches the filter",
+ "Ukázať v priečinku len položky s daným textom v názve (Ctrl+Shift+F)": "Show only items with the given text in their name (Ctrl+Shift+F)"
 }

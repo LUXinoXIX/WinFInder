@@ -56,6 +56,9 @@ public sealed class AppOptions
 
     /// <summary>--more: rozbalený druhý riadok lišty (screenshot).</summary>
     public bool More { get; init; }
+
+    /// <summary>--filter text: filter v otvorenom priečinku (screenshot).</summary>
+    public string? Filter { get; init; }
     public string? DualSelect { get; init; }
     public bool SidebarAccent { get; init; }
     public string? SidebarStyle { get; init; }
@@ -141,6 +144,7 @@ public sealed class AppOptions
             Dual = Get("--dual"),
             More = args.Any(a => a.Equals("--more", StringComparison.OrdinalIgnoreCase)),
             DualSelect = Get("--dual-select"),
+            Filter = Get("--filter"),
             Language = Get("--lang")?.ToLowerInvariant(),
             QuickLook = args.Any(a => a.Equals("--quicklook", StringComparison.OrdinalIgnoreCase)),
             Settings = args.Any(a => a.Equals("--settings", StringComparison.OrdinalIgnoreCase)),

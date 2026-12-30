@@ -493,5 +493,11 @@
  "Prepnúť na dva panely (Ctrl+Shift+S)": "Zu zwei Bereichen wechseln (Strg+Umschalt+S)",
  "Prepnúť na jeden panel (Ctrl+Shift+S)": "Zu einem Bereich wechseln (Strg+Umschalt+S)",
  "Zásobník": "Ablage",
- "Pridať vybrané položky do zásobníka (Ctrl+Shift+A)": "Ausgewählte Elemente zur Ablage hinzufügen (Strg+Umschalt+A)"
+ "Pridať vybrané položky do zásobníka (Ctrl+Shift+A)": "Ausgewählte Elemente zur Ablage hinzufügen (Strg+Umschalt+A)",
+ "Filter": "Filter",
+ "Filtrovať v priečinku": "Im Ordner filtern",
+ "Filtrovať v priečinku „{0}“": "In „{0}“ filtern",
+ "Zrušiť filter (Esc)": "Filter aufheben (Esc)",
+ "Filtru nič nezodpovedá": "Nichts entspricht dem Filter",
+ "Ukázať v priečinku len položky s daným textom v názve (Ctrl+Shift+F)": "Im Ordner nur Elemente mit diesem Text im Namen anzeigen (Strg+Umschalt+F)"
 }
