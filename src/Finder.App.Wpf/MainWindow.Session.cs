@@ -73,7 +73,7 @@ public partial class MainWindow
         }
         // Odpojená sieťová jednotka môže odpovedať desiatky sekúnd: kontrola mimo UI vlákna a s limitom.
         var check = Task.Run(() => SessionState.Prepare(saved, p => VirtualPlaces.IsVirtual(p) || Directory.Exists(p)));
-        return await Task.WhenAny(check, Task.Delay(3000)) == check ? await check : SessionState.Prepare(saved, _ => true);
+        return await Task.WhenAny(check, Task.Delay(3000)) == check ? await check : SessionState.Prepare(saved, p => !Finder.Core.Remote.RemotePath.IsRemote(p));
     }
 
     /// <summary>Zvyšné karty okna podľa relácie (prvá karta je už otvorená) a aktívna karta.</summary>

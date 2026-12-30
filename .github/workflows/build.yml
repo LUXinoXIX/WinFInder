@@ -38,6 +38,24 @@ jobs:
       - name: Build
         run: dotnet build src/Finder.App.Wpf/Finder.App.Wpf.csproj -c Release
 
+      # Skúšobné servery SFTP, FTP a FTPS (len 127.0.0.1) nad kópiou ukážkových súborov: testy RemoteServerTests a screenshoty 100+.
+      - name: Start test servers
+        shell: pwsh
+        run: |
+          python -m pip install --quiet --disable-pip-version-check asyncssh==2.25.0 pyftpdlib==2.2.0 pyopenssl==26.5.1
+          $data = Join-Path $env:RUNNER_TEMP 'finder-server'
+          Copy-Item tests/fixtures/Dokumenty $data -Recurse
+          $key = Join-Path $env:RUNNER_TEMP 'finder-key'
+          ssh-keygen -q -t ed25519 -N tajne -C test -f $key
+          $env:FINDER_TEST_PUBLIC_KEY = Get-Content "$key.pub"
+          $log = Join-Path $env:RUNNER_TEMP 'finder-server.log'
+          Start-Process python -ArgumentList 'tools/remote-test-server.py', "`"$data`"", '42022' -RedirectStandardOutput $log -RedirectStandardError "$log.err" -WindowStyle Hidden
+          for ($i = 0; $i -lt 30 -and -not ((Test-Path $log) -and (Get-Item $log).Length -gt 0); $i++) { Start-Sleep 1 }
+          Get-Content $log, "$log.err"
+          if ((Get-Item $log).Length -eq 0) { exit 1 }
+          "FINDER_TEST_REMOTE=42022" >> $env:GITHUB_ENV
+          "FINDER_TEST_KEY=$key" >> $env:GITHUB_ENV
+
       - name: Test
         run: dotnet test tests/Finder.Core.Tests/Finder.Core.Tests.csproj -c Release
 

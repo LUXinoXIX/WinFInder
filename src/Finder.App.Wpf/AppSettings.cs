@@ -73,6 +73,12 @@ public sealed class AppSettings
     /// <summary>Cloudové priečinky skryté v ľavom paneli (cesty); v Nastaveniach sa dajú znova zobraziť.</summary>
     public List<string> HiddenCloud { get; set; } = new();
 
+    /// <summary>Uložené servery SFTP / FTPS / FTP v ľavom paneli (sekcia Sieť). Heslá sú v Správcovi poverení Windowsu.</summary>
+    public List<RemoteServer> Servers { get; set; } = new();
+
+    /// <summary>Odtlačky serverov, ktorým používateľ dôveruje (adresa bez mena → odtlačok kľúča alebo certifikátu).</summary>
+    public Dictionary<string, string> ServerFingerprints { get; set; } = new();
+
     /// <summary>Uložené hľadania (inteligentné priečinky) v ľavom paneli pod Obľúbenými.</summary>
     public List<SavedSearch> SavedSearches { get; set; } = new();
 

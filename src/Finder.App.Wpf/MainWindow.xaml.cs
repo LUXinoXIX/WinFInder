@@ -152,7 +152,7 @@ public partial class MainWindow : Window
         // „Nový ›" číta registre; pripraviť vopred, aby sa kontextové menu otvorilo hneď.
         _ = ShellThread.Default.RunAsync(() => ShellNew.GetItems().Count);
         var start = options.StartPath is { } open
-            ? VirtualPlaces.IsVirtual(open) ? open : Path.GetFullPath(open)
+            ? VirtualPlaces.IsVirtual(open) ? open : Finder.Core.Remote.RemotePath.IsRemote(open) ? Finder.Core.Remote.RemotePath.Normalize(open) : Path.GetFullPath(open)
             : App.Launch?.Folder ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         // Obnovenie okien a kariet z minula (spustenie bez priečinka, ako Finder).
         var session = await SessionToRestoreAsync();
@@ -204,6 +204,11 @@ public partial class MainWindow : Window
             sidebarScroll.UpdateLayout();
             sidebarScroll.ScrollToEnd();
             sidebarScroll.UpdateLayout();
+        }
+        if (options.RemoteDialog is { } remoteDialog && options.ScreenshotPath is { } dialogPng)
+        {
+            await SaveRemoteDialogScreenshotAsync(remoteDialog, dialogPng);
+            return;
         }
         if (options.SendKeys is { } keys && options.ScreenshotPath is { } keysShot) await KeyTest.RunAsync(this, keys, keysShot);
         if (options.DialogTest && options.ScreenshotPath is { } dialogShot)
@@ -516,7 +521,7 @@ public partial class MainWindow : Window
         if (AddressBox.Visibility == Visibility.Visible) return;
         AddressCrumbs.Visibility = Visibility.Collapsed;
         AddressBox.Visibility = Visibility.Visible;
-        AddressBox.Text = _nav.CurrentPath ?? "";
+        AddressBox.Text = Finder.Core.Remote.RemotePath.Display(_nav.CurrentPath ?? "");
         AddressBox.Focus();
         AddressBox.SelectAll();
     }
@@ -549,7 +554,7 @@ public partial class MainWindow : Window
             FocusColumn(_activeIndex);
             EndAddressEdit();
             _focusActiveAfterChange = true;
-            Navigate(() => _nav.OpenAsync(text));
+            OpenTyped(text);
         }
     }
 
@@ -647,7 +652,7 @@ public partial class MainWindow : Window
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         return key switch
         {
-            Key.T or Key.N or Key.W or Key.Tab or Key.J or Key.L or Key.F => true,
+            Key.T or Key.N or Key.W or Key.Tab or Key.J or Key.K or Key.L or Key.F => true,
             Key.M or Key.G => shift,
             >= Key.D1 and <= Key.D9 => !shift,
             _ => false,
@@ -1213,7 +1218,7 @@ public partial class MainWindow : Window
         {
             var item = Item(title, null, () => Open(path), glyph);
             if (bold) item.FontWeight = FontWeights.SemiBold;
-            item.ToolTip = path;
+            item.ToolTip = Finder.Core.Remote.RemotePath.Display(path);
             return item;
         }
 

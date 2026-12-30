@@ -53,7 +53,7 @@ public static class PreviewLoader
     /// <param name="maxTextChars">Koľko znakov textu načítať.</param>
     public static async Task<PreviewResult?> LoadAsync(FileSystemItem item, int maxPixels, int maxTextChars, CancellationToken token)
     {
-        if (item.IsDirectory) return null;
+        if (item.IsDirectory || Finder.Core.Remote.RemotePath.IsRemote(item.FullPath)) return null;   // zo servera sa kvôli náhľadu nesťahuje
         var online = item.Cloud == CloudState.OnlineOnly;
         var ext = Path.GetExtension(item.Name);
 

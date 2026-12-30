@@ -1,4 +1,3 @@
-using System.Collections.Specialized;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -9,6 +8,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using Finder.Core.Models;
 using Finder.Core.Navigation;
+using Finder.Core.Remote;
 using Finder.Shell;
 using Path = System.IO.Path;
 
@@ -92,11 +92,12 @@ public partial class MainWindow
                 ShowInfoWindows(SelectedItems);
                 return true;
             case Key.Enter when alt:
-                if (item is not null) ShellOperations.ShowProperties(Hwnd, item.FullPath);
+                if (item is not null && !NotOnServer(item.FullPath)) ShellOperations.ShowProperties(Hwnd, item.FullPath);
                 return true;
             case Key.F10 when shift:
             case Key.Apps:
-                if (item is not null) ShowNativeMenu(item, atMouse: false);
+                if (item is not null && RemotePath.IsRemote(item.FullPath)) BuildRemoteMenu(SelectedItems).IsOpen = true;
+                else if (item is not null) ShowNativeMenu(item, atMouse: false);
                 return true;
             case Key.Delete:
                 if (item is not null) _ = DeleteAsync(SelectedItems);
@@ -131,6 +132,9 @@ public partial class MainWindow
                 return true;
             case Key.N when ctrl && !shift:
                 OpenWindow(new Finder.Core.Integration.LaunchRequest(_nav.CurrentPath is { } here && !_searchActive ? here : null, null), this);
+                return true;
+            case Key.K when ctrl && !shift:
+                ShowConnectDialog();
                 return true;
             case Key.J when ctrl:
                 ShowViewOptions();
@@ -222,6 +226,22 @@ public partial class MainWindow
             Navigate(() => _nav.OpenAsync(item.FullPath));
             return;
         }
+        if (RemotePath.IsRemote(item.FullPath))
+        {
+            try
+            {
+                var local = await RemoteFiles.DownloadAsync(this, item);
+                await OpenFile(item with { FullPath = local });
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                ShowError(ex.Message);
+            }
+            return;
+        }
         // Ako na Macu: súbor v Koši sa neotvára (dá sa pozrieť cez Quick Look), najprv ho treba obnoviť.
         if (VirtualFolderProvider.IsInRecycleBin(item.FullPath))
         {
@@ -286,6 +306,7 @@ public partial class MainWindow
     private ContextMenu BuildItemMenu(FileSystemItem item, string folder)
     {
         if (VirtualFolderProvider.IsInRecycleBin(item.FullPath)) return BuildRecycleBinMenu(item);
+        if (RemotePath.IsRemote(item.FullPath)) return BuildRemoteMenu(new[] { item });
         var menu = new ContextMenu();
         var canPaste = item.IsDirectory && ClipboardHasFiles();
 
@@ -371,11 +392,13 @@ public partial class MainWindow
     /// <summary>Pravý klik na prázdne miesto v stĺpci (zatiaľ nenavrhnuté v dizajne): základné akcie priečinka.</summary>
     private ContextMenu BuildBackgroundMenu(string folder)
     {
+        if (RemotePath.IsRemote(folder)) return BuildRemoteBackgroundMenu(folder);
         var menu = new ContextMenu();
         if (folder is VirtualPlaces.ThisPc or VirtualPlaces.Network)
         {
             // Tento počítač / Sieť: nedá sa v nich tvoriť priečinok, ale dá sa pripojiť sieťová jednotka.
             menu.Items.Add(Item(T("Pripojiť sieťovú jednotku…"), null, ConnectNetworkDrive, "\uE8CE"));
+            menu.Items.Add(ConnectItem());
             menu.Items.Add(Item(T("Obnoviť"), "F5", RefreshAll, "\uE72C"));
             return menu;
         }
@@ -464,13 +487,13 @@ public partial class MainWindow
 
     // ---------------------------------------------------------------- akcie
 
-    private static void CopyAsPath(FileSystemItem item) => Clipboard.SetText($"\"{item.FullPath}\"");
+    private static void CopyAsPath(FileSystemItem item) => Clipboard.SetText(PathForClipboard(item.FullPath));
 
     private static bool ClipboardHasFiles()
     {
         try
         {
-            return Clipboard.ContainsFileDropList();
+            return Clipboard.ContainsFileDropList() || Clipboard.ContainsData(RemotePathsFormat);
         }
         catch (COMException)
         {
@@ -479,13 +502,7 @@ public partial class MainWindow
     }
 
     /// <summary>Do schránky ako v Prieskumníkovi (zoznam súborov + Preferred DropEffect), takže Vložiť funguje aj tam.</summary>
-    private static void SetClipboard(FileSystemItem item, bool cut)
-    {
-        var data = new DataObject();
-        data.SetFileDropList(new StringCollection { item.FullPath });
-        data.SetData("Preferred DropEffect", new MemoryStream(BitConverter.GetBytes(cut ? 2 : 5)));
-        Clipboard.SetDataObject(data, copy: true);
-    }
+    private static void SetClipboard(FileSystemItem item, bool cut) => SetClipboard(new[] { item }, cut);
 
     /// <summary>
     /// Kam vloží Ctrl+V: stojím na priečinku → do neho; na súbore → vedľa neho. Pri výbere viacerých položiek
@@ -497,17 +514,8 @@ public partial class MainWindow
         {
             if (SelectedItems.Count > 1) return ActiveFolder;
             if (ActiveItem is not { IsDirectory: true } folder) return ActiveFolder;
-            if (ClipboardHasFiles())
-            {
-                try
-                {
-                    if (Clipboard.GetFileDropList().Cast<string>().Any(p => SamePath(p, folder.FullPath)))
-                        return Path.GetDirectoryName(folder.FullPath.TrimEnd('\\')) ?? ActiveFolder;
-                }
-                catch (COMException)
-                {
-                }
-            }
+            if (ClipboardPaths().Any(p => SamePath(p, folder.FullPath)))
+                return Path.GetDirectoryName(folder.FullPath.TrimEnd('\\')) ?? ActiveFolder;
             return folder.FullPath;
         }
     }
@@ -515,8 +523,8 @@ public partial class MainWindow
     private async Task PasteAsync(string folder)
     {
         if (InArchive(folder, isFolder: true)) return;
-        if (!ClipboardHasFiles()) return;
-        var files = Clipboard.GetFileDropList().Cast<string>().ToList();
+        var files = ClipboardPaths();
+        if (files.Count == 0) return;
         var move = Clipboard.GetData("Preferred DropEffect") is MemoryStream effect && effect.Length >= 4
                    && (BitConverter.ToInt32(effect.ToArray(), 0) & 2) != 0;
         if (move) await MoveIntoAsync(files, folder);
@@ -529,6 +537,11 @@ public partial class MainWindow
         if (VirtualFolderProvider.IsInRecycleBin(item.FullPath))
         {
             await RecycleBinVerbAsync(item, "delete");   // v Koši = zmazať natrvalo (Windows sa opýta)
+            return;
+        }
+        if (RemotePath.IsRemote(item.FullPath))
+        {
+            await DeleteRemoteAsync(new[] { item });
             return;
         }
         if (InArchive(item.FullPath, isFolder: false)) return;
@@ -579,6 +592,11 @@ public partial class MainWindow
     private async Task NewFolderAsync(string folder)
     {
         if (InArchive(folder, isFolder: true)) return;
+        if (RemotePath.IsRemote(folder))
+        {
+            await NewRemoteFolderAsync(folder);
+            return;
+        }
         var name = ShellNew.UniqueName(folder, T("Nový priečinok"), "");
         await RecordCreatedAsync(folder, T("Nový priečinok"), () => ShellOperations.NewFolderAsync(Hwnd, folder, name));
         await SelectByNameAsync(folder, name, rename: true);
@@ -727,8 +745,9 @@ public partial class MainWindow
         await RunAsync(() => _nav.RefreshAsync());
     }
 
-    private Task DuplicateAsync(FileSystemItem item) =>
-        RecordCreatedAsync(Path.GetDirectoryName(item.FullPath)!, T("Duplikovať"), () => ShellOperations.DuplicateAsync(Hwnd, item.FullPath));
+    private Task DuplicateAsync(FileSystemItem item) => RemotePath.IsRemote(item.FullPath)
+        ? CopyIntoAsync(new[] { item.FullPath }, Path.GetDirectoryName(item.FullPath)!)
+        : RecordCreatedAsync(Path.GetDirectoryName(item.FullPath)!, T("Duplikovať"), () => ShellOperations.DuplicateAsync(Hwnd, item.FullPath));
 
     private static bool IsZip(FileSystemItem item) =>
         !item.IsDirectory && Path.GetExtension(item.Name).Equals(".zip", StringComparison.OrdinalIgnoreCase) && File.Exists(item.FullPath);
@@ -766,7 +785,7 @@ public partial class MainWindow
             if (!quiet) ShowError(reason);
             return true;
         }
-        if (Directory.Exists(path)) return false;
+        if (RemotePath.IsRemote(path) || Directory.Exists(path)) return false;
         if (!isFolder && File.Exists(path)) return false;
         if (Finder.Core.Archives.ZipFolderProvider.Split(path, File.Exists) is null) return false;
         if (!quiet) ShowError(T("ZIP archív sa dá zatiaľ len prezerať. Ak v ňom chcete niečo meniť, rozbaľte ho."));
@@ -924,6 +943,7 @@ public partial class MainWindow
             ShowError(T("Vyberte položku, ktorú chcete zdieľať."));
             return;
         }
+        if (NotOnServer(item.FullPath)) return;
         var menu = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
         var header = Item(item.Name, null, null);
         header.IsEnabled = false;

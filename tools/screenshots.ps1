@@ -238,6 +238,23 @@ Shot '92-update-button'       'light' $logo '--update-demo 1.0.999'
 Shot '93-update-about'        'light' $logo '--update-demo 1.0.999 --about'
 Shot '94-update-about-dark'   'dark'  $logo '--update-demo 1.0.999 --about --lang en'
 
+# Servery SFTP / FTPS / FTP: okná, ľavý panel (vymyslené servery) a skutočné priečinky zo skúšobného servera v CI
+Shot '100-server-connect'      'light' $logo '--remote-dialog connect'
+Shot '101-server-connect-he'   'dark'  $logo '--remote-dialog connect --lang he'
+Shot '102-server-login'        'light' $logo '--remote-dialog login'
+Shot '103-server-transfer'     'dark'  $logo '--remote-dialog transfer'
+Shot '104-server-sidebar-menu' 'light' 'Fotky' '--demo-drives --context-menu "sidebar:Firemný web"'
+if ($env:FINDER_TEST_REMOTE) {
+    $env:FINDER_REMOTE_PASSWORD = 'skuska'
+    $port = [int]$env:FINDER_TEST_REMOTE
+    Shot '105-sftp-columns'    'light' $logo '' "sftp://skuska@127.0.0.1:$port/"
+    Shot '106-ftps-list'       'dark'  'Projekty' '--view list' "ftps://skuska@127.0.0.1:$($port + 2)/"
+    Shot '107-ftp-menu'        'light' 'Zoznam úloh.txt' '--context-menu "Kopírovať do"' "ftp://skuska@127.0.0.1:$($port + 1)/"
+    # Skutočné klávesy: kópia súboru vedľa originálu, potom nový priečinok s premenovaním. Mení súbory na serveri, preto posledné.
+    Shot '108-sftp-copy-paste' 'light' 'Zoznam úloh.txt' '--send-keys "ctrl+C ctrl+V"' "sftp://skuska@127.0.0.1:$port/"
+    Shot '109-sftp-new-folder' 'light' 'Zoznam úloh.txt' '--send-keys "ctrl+shift+N type:web enter"' "sftp://skuska@127.0.0.1:$port/"
+}
+
 # ZIP ako priečinok (archív sa vytvorí mimo ukážkových súborov)
 $zip = Join-Path $out 'Ukážka.zip'
 Compress-Archive -Path (Join-Path $folder 'Projekty') -DestinationPath $zip -Force
