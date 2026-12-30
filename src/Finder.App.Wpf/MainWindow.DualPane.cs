@@ -371,6 +371,7 @@ public partial class MainWindow
         if (move && paths.Any(p => InArchive(p, isFolder: false))) return;
         if (move) await MoveIntoAsync(paths, target);
         else await CopyIntoAsync(paths, target);
+        FocusColumn(_activeIndex);   // stĺpce sa po operácii načítali znova: šípky majú fungovať ďalej
     }
 
     // ---------------------------------------------------------------- screenshoty a test v CI

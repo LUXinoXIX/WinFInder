@@ -239,14 +239,14 @@ Shot '93-update-about'        'light' $logo '--update-demo 1.0.999 --about'
 Shot '94-update-about-dark'   'dark'  $logo '--update-demo 1.0.999 --about --lang en'
 
 # Dva panely vedľa seba (Ctrl+Shift+S)
-Shot '100-dual'                'light' $logo '--dual Fotky'
+Shot '100-dual'                'light' $logo '--dual Fotky --lang sk'
 Shot '101-dual-dark'           'dark'  $logo '--dual . --dual-select "Zoznam úloh.txt"'
 Shot '102-dual-he'             'light' $logo '--dual Fotky --lang he'
 Shot '103-dual-hybrid'         'light' $logo '--dual Projekty --style hybrid'
 Shot '104-dual-search'         'light' $logo '--dual Fotky --search "a"'
 # Druhý riadok lišty s ďalšími funkciami (dvojitá šípka vpravo)
-Shot '107-more-bar'            'light' $logo '--more'
-Shot '108-more-bar-dual-dark'  'dark'  $logo '--more --dual Fotky'
+Shot '107-more-bar'            'light' $logo '--more --lang sk'
+Shot '108-more-bar-dual-dark'  'dark'  $logo '--more --dual Fotky --lang sk'
 Shot '109-more-bar-hybrid'     'light' $logo '--more --style hybrid'
 Shot '110-more-bar-de'         'light' $logo '--more --lang de'
 # Skutočná klávesnica a myš: zapnúť, Tab, klik do druhého panela, kopírovať, presunúť, vrátiť, vypnúť.
