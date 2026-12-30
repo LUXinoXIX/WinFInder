@@ -311,10 +311,34 @@
       <Border Grid.Column="0" Background="{DynamicResource FinderSidebarPanelBrush}" BorderThickness="{DynamicResource FinderSidebarBorderThickness}"
               Margin="{DynamicResource FinderSidebarMargin}" CornerRadius="{DynamicResource FinderSidebarCornerRadius}"
               BorderBrush="{DynamicResource FinderBorderBrush}">
-        <ScrollViewer VerticalScrollBarVisibility="Auto" ContextMenuOpening="OnSidebarContextMenuOpening">
-          <ScrollViewer.ContextMenu><ContextMenu/></ScrollViewer.ContextMenu>
-          <StackPanel x:Name="SidebarPanel" Margin="0,4,0,8"/>
-        </ScrollViewer>
+        <DockPanel LastChildFill="True">
+          <!-- Zásobník súborov (MainWindow.Shelf.cs): ukáže sa, len keď v ňom niečo je alebo sa ťahajú súbory -->
+          <Border x:Name="ShelfPanel" DockPanel.Dock="Bottom" Visibility="Collapsed" AllowDrop="True" Background="Transparent"
+                  BorderThickness="0,1,0,0" BorderBrush="{DynamicResource FinderBorderBrush}" Padding="10,6,10,10">
+            <StackPanel>
+              <DockPanel Margin="6,0,0,4">
+                <Button x:Name="ShelfMenuButton" DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Height="24" MinWidth="28" Padding="0"
+                        Content="▾" ToolTip="{local:T 'Ďalšie možnosti'}" Click="OnShelfMenuClick"/>
+                <TextBlock x:Name="ShelfTitle" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+              </DockPanel>
+              <TextBlock x:Name="ShelfHint" Text="{local:T 'Sem pretiahnite súbory z rôznych priečinkov.'}" FontSize="12" TextWrapping="Wrap"
+                         Margin="6,2,6,8" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+              <ScrollViewer x:Name="ShelfScroll" MaxHeight="134" VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel x:Name="ShelfRows"/>
+              </ScrollViewer>
+              <WrapPanel x:Name="ShelfButtons" Margin="0,6,0,0">
+                <Button x:Name="ShelfMoveButton" Style="{StaticResource OutlineButton}" Height="28" Padding="7,0" Margin="0,0,4,4" FontSize="12" Focusable="False"
+                        Content="{local:T 'Presunúť sem'}" ToolTip="" ToolTipOpening="OnShelfButtonToolTip" Click="OnShelfMoveClick"/>
+                <Button x:Name="ShelfCopyButton" Style="{StaticResource OutlineButton}" Height="28" Padding="7,0" Margin="0,0,0,4" FontSize="12" Focusable="False"
+                        Content="{local:T 'Kopírovať sem'}" ToolTip="" ToolTipOpening="OnShelfButtonToolTip" Click="OnShelfCopyClick"/>
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" ContextMenuOpening="OnSidebarContextMenuOpening">
+            <ScrollViewer.ContextMenu><ContextMenu/></ScrollViewer.ContextMenu>
+            <StackPanel x:Name="SidebarPanel" Margin="0,4,0,8"/>
+          </ScrollViewer>
+        </DockPanel>
       </Border>
 
       <Border Grid.Column="1" Background="{DynamicResource FinderContentBrush}" BorderThickness="1,1,0,0"
