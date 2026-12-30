@@ -1,0 +1,5 @@
+start: windows=1 tabs=1 focus=ListBoxItem selected=Projekty shelf=0 undo=none redo=none folder=D:\a\WinFInder\WinFInder\tests\fixtures\Dokumenty\Projekty items=4
+ctrl+T: windows=1 tabs=2 focus=ListBox selected=Projekty shelf=0 undo=none redo=none folder=D:\a\WinFInder\WinFInder\tests\fixtures\Dokumenty\Projekty items=4
+ctrl+W: windows=1 tabs=1 focus=ListBoxItem selected=Projekty shelf=0 undo=none redo=none folder=D:\a\WinFInder\WinFInder\tests\fixtures\Dokumenty\Projekty items=4
+ctrl+shift+T: windows=1 tabs=2 focus=ListBox selected=Projekty shelf=0 undo=none redo=none folder=D:\a\WinFInder\WinFInder\tests\fixtures\Dokumenty\Projekty items=4
+ctrl+shift+A: windows=1 tabs=2 focus=ListBox selected=Projekty shelf=1 undo=none redo=none folder=D:\a\WinFInder\WinFInder\tests\fixtures\Dokumenty\Projekty items=4

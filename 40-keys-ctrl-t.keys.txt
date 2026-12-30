@@ -1,0 +1,3 @@
+start: windows=1 tabs=1 focus=ListBoxItem selected=logo.png shelf=0 undo=none redo=none folder=D:\a\WinFInder\WinFInder\tests\fixtures\Dokumenty\Projekty\Finder pre Windows items=6
+ctrl+T: windows=1 tabs=2 focus=ListBox selected=Finder pre Windows shelf=0 undo=none redo=none folder=D:\a\WinFInder\WinFInder\tests\fixtures\Dokumenty\Projekty\Finder pre Windows items=6
+ctrl+N: windows=2 tabs=2 focus=ListBox selected=Finder pre Windows shelf=0 undo=none redo=none folder=D:\a\WinFInder\WinFInder\tests\fixtures\Dokumenty\Projekty\Finder pre Windows items=6

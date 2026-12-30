@@ -1,0 +1,4 @@
+start: windows=1 tabs=1 focus=ListBoxItem selected=Ciel shelf=2 undo=none redo=none folder=C:\Users\runneradmin\AppData\Local\Temp\finder-shelf\Ciel items=0
+click:ShelfCopyButton: tabs=1 focus=MainWindow selected=Ciel shelf=2 undo=Copy 2 items redo=none folder=C:\Users\runneradmin\AppData\Local\Temp\finder-shelf\Ciel items=2
+ctrl+Z: windows=1 tabs=1 focus=MainWindow selected=Ciel shelf=2 undo=none redo=Copy 2 items folder=C:\Users\runneradmin\AppData\Local\Temp\finder-shelf\Ciel items=0
+ctrl+Y: windows=1 tabs=1 focus=ListBoxItem selected=Ciel shelf=2 undo=Copy 2 items redo=none folder=C:\Users\runneradmin\AppData\Local\Temp\finder-shelf\Ciel items=2
