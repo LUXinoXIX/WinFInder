@@ -255,7 +255,7 @@ public partial class MainWindow : Window
     internal string DescribeForKeyTest() =>
         $"tabs={_tabs.Count} focus={Keyboard.FocusedElement?.GetType().Name ?? "none"}"
         + (Keyboard.FocusedElement is FrameworkElement { Name: { Length: > 0 } name } ? $"({name})" : "")
-        + $" selected={ActiveItem?.Name ?? "none"} shelf={App.Shelf.Count} undo={_undo.Peek?.Title ?? "none"} redo={_undo.PeekRedo?.Title ?? "none"}"
+        + $" selected={ActiveItem?.Name ?? "none"} shelf={App.Shelf.Count}({(ShelfPanel.IsVisible ? "open" : "closed")}) undo={_undo.Peek?.Title ?? "none"} redo={_undo.PeekRedo?.Title ?? "none"}"
         + $" folder={_nav.CurrentPath} items={_nav.Columns.LastOrDefault()?.Items.Count}"
         + (_nav.FilterPath is null ? "" : $" filter={_nav.FilterText}") + DescribePanes();
 
