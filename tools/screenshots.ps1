@@ -256,8 +256,8 @@ Get-ChildItem -Recurse -File $shelfDir | ForEach-Object { Write-Host "  po Spä�
 Shot '126-shelf-copy-undo-redo' 'light' 'Ciel' "$shelfTest `"click:ShelfCopyButton ctrl+Z ctrl+Y`"" $shelfDir
 Get-ChildItem -Recurse -File $shelfDir | ForEach-Object { Write-Host "  po kópii: $($_.FullName) = $(Get-Content $_.FullName)" }
 Remove-Item -Recurse -Force $shelfDir -ErrorAction SilentlyContinue
-# Zavretá karta späť (Ctrl+Shift+T) a pridanie do zásobníka (Ctrl+Shift+S)
-Shot '127-reopen-tab-add-shelf' 'light' 'Projekty' '--send-keys "ctrl+T ctrl+W ctrl+shift+T ctrl+shift+S"'
+# Zavretá karta späť (Ctrl+Shift+T) a pridanie do zásobníka (Ctrl+Shift+A)
+Shot '127-reopen-tab-add-shelf' 'light' 'Projekty' '--send-keys "ctrl+T ctrl+W ctrl+shift+T ctrl+shift+A"'
 
 # ZIP ako priečinok (archív sa vytvorí mimo ukážkových súborov)
 $zip = Join-Path $out 'Ukážka.zip'

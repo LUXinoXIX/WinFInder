@@ -213,7 +213,7 @@ public partial class MainWindow
                 })));
             if (sendTo.Items.Count == 0) sendTo.IsEnabled = false;
             foreach (var copyMove in CopyMoveSubmenus(items)) menu.Items.Add(copyMove);
-            menu.Items.Add(Item(T("Pridať do zásobníka"), "Ctrl+Shift+S", () => AddToShelf(items), "\uE7B8"));
+            menu.Items.Add(Item(T("Pridať do zásobníka"), "Ctrl+Shift+A", () => AddToShelf(items), "\uE7B8"));
             menu.Items.Add(sendTo);
             menu.Items.Add(new Separator());
         }

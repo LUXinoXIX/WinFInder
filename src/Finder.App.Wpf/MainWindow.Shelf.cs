@@ -14,7 +14,7 @@ namespace FinderApp;
 
 /// <summary>
 /// Zásobník súborov naspodku ľavého panela: súbory z rôznych priečinkov sa doň pozbierajú (ťahaním, pravým klikom,
-/// Ctrl+Shift+S) a potom sa naraz presunú, skopírujú alebo zabalia do priečinka, v ktorom používateľ práve je.
+/// Ctrl+Shift+A) a potom sa naraz presunú, skopírujú alebo zabalia do priečinka, v ktorom používateľ práve je.
 /// Prázdny zásobník nevidno, okno vyzerá ako predtým; ukáže sa až pri ťahaní súborov alebo keď v ňom niečo je.
 /// </summary>
 public partial class MainWindow
@@ -167,7 +167,7 @@ public partial class MainWindow
 
     // ---------------------------------------------------------------- pridanie
 
-    /// <summary>Ctrl+Shift+S alebo pravý klik: vybrané položky do zásobníka (súbory sa nikam nepresúvajú).</summary>
+    /// <summary>Ctrl+Shift+A alebo pravý klik: vybrané položky do zásobníka (súbory sa nikam nepresúvajú).</summary>
     private void AddToShelf(IReadOnlyList<FileSystemItem> items)
     {
         if (items.Any(i => InArchive(i.FullPath, isFolder: false))) return;
