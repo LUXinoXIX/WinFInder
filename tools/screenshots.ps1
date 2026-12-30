@@ -264,3 +264,26 @@ $zip = Join-Path $out 'Ukážka.zip'
 Compress-Archive -Path (Join-Path $folder 'Projekty') -DestinationPath $zip -Force
 Shot '20-zip-folder'          'light' 'Projekty\Finder pre Windows\logo.png' '--view columns' $zip
 Remove-Item $zip
+
+# Archívy 7z, RAR a TAR ako priečinok (skutočné vzorky z testov) a ponuka Komprimovať inak
+$samples = Join-Path $root 'tests/Finder.Core.Tests/Archives'
+$archives = Join-Path $env:TEMP 'Archívy'
+New-Item -ItemType Directory -Force -Path $archives | Out-Null
+Copy-Item (Join-Path $samples 'plain.7z') (Join-Path $archives 'Fotky z leta.7z') -Force
+Copy-Item (Join-Path $samples 'rar5-subdirs.rar') (Join-Path $archives 'Podklady.rar') -Force
+Copy-Item (Join-Path $samples 'plain.tar.gz') (Join-Path $archives 'Záloha.tar.gz') -Force
+Shot '98-archive-7z'          'light' 'Fotky\čítaj.txt' '' (Join-Path $archives 'Fotky z leta.7z')
+Shot '99-archive-rar'         'dark'  'sub\dir1\file1.txt' '' (Join-Path $archives 'Podklady.rar')
+Shot '100-menu-pack'          'light' 'Záloha.tar.gz' '--context-menu "Komprimovať inak"' $archives
+Remove-Item $archives -Recurse
+
+# Rýchle akcie s obrázkami: test kodekov Windows (výsledok v logu „images: …" a 101-*.images.txt) a ponuka
+$images = Join-Path $env:TEMP 'Obrázky'
+New-Item -ItemType Directory -Force -Path $images | Out-Null
+Copy-Item (Join-Path $root 'tests/Finder.Core.Tests/Images/otocena.heic') (Join-Path $images 'iPhone.heic') -Force
+Shot '101-image-test'         'light' '' "--view icons --image-test `"$images`"" $images
+Shot '102-menu-quick-actions' 'light' 'Pláž.jpg' '--context-menu "Rýchle akcie"' $images
+Shot '103-menu-quick-multi'   'dark'  'Diagram.png|Pláž.jpg' '--context-menu "Rýchle akcie"' $images
+Shot '104-heic-preview'       'light' 'iPhone.heic' '' $images
+Shot '105-heic-quicklook'     'dark'  'iPhone.heic' '--quicklook' $images
+Remove-Item $images -Recurse

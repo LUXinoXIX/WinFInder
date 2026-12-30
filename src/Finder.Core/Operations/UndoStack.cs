@@ -31,6 +31,12 @@ public sealed record Recycled(IReadOnlyList<string> OriginalPaths) : FileChange
     public override string Title => OriginalPaths.Count == 1 ? F("Zmazať „{0}“", Moved.Name(OriginalPaths[0])) : Plural(OriginalPaths.Count, "Zmazať {0} položku", "Zmazať {0} položky", "Zmazať {0} položiek");
 }
 
+/// <summary>Otočené obrázky o 90°. Späť = otočiť naopak.</summary>
+public sealed record Rotated(IReadOnlyList<string> Paths, bool Clockwise) : FileChange
+{
+    public override string Title => Paths.Count == 1 ? F("Otočiť „{0}“", Moved.Name(Paths[0])) : Plural(Paths.Count, "Otočiť {0} položku", "Otočiť {0} položky", "Otočiť {0} položiek");
+}
+
 /// <summary>
 /// Zásobník Späť a Opakovať (posledných 50 operácií, len v tejto relácii, ako vo Finderi).
 /// Nová operácia zahodí to, čo sa dalo opakovať.
@@ -72,7 +78,7 @@ public sealed class UndoStack
     }
 
     private static bool IsEmpty(FileChange change) =>
-        change is Moved { Items.Count: 0 } or Created { Paths.Count: 0 } or Recycled { OriginalPaths.Count: 0 };
+        change is Moved { Items.Count: 0 } or Created { Paths.Count: 0 } or Recycled { OriginalPaths.Count: 0 } or Rotated { Paths.Count: 0 };
 
     private static void Add(LinkedList<FileChange> list, FileChange change)
     {
@@ -99,6 +105,7 @@ public sealed class UndoStack
             Moved m => new Moved(m.Items.Where(i => exists(applied ? i.To : i.From)).ToList()),
             Renamed r => exists(applied ? r.To : r.From) ? r : null,
             Created c => c with { Paths = c.Paths.Where(p => exists(p) == applied).ToList() },
+            Rotated r => r with { Paths = r.Paths.Where(exists).ToList() },
             Recycled r => new Recycled(r.OriginalPaths.Where(p => exists(p) != applied).ToList()),
             _ => null,
         };
@@ -111,6 +118,7 @@ public sealed class UndoStack
         Moved m => new Moved(m.Items.Select(i => (i.To, i.From)).ToList()),
         Renamed r => new Renamed(r.To, r.From),
         Created c => new Recycled(c.Paths),
+        Rotated r => new Rotated(r.Paths, !r.Clockwise),
         Recycled r => new Created(r.OriginalPaths, T("Obnoviť")),
         _ => throw new ArgumentOutOfRangeException(nameof(change)),
     };
