@@ -187,6 +187,11 @@ public partial class MainWindow
             if (SamePath(_nav.Columns[i].Path, folder)) index = i;
         if (index < 0) return;
         var match = _nav.Columns[index].Items.FirstOrDefault(i => i.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        if (match is null && _nav.FilterPath is not null)
+        {
+            _nav.SetFilter(null);   // nová položka nesmie ostať skrytá filtrom
+            match = _nav.Columns.ElementAtOrDefault(index)?.Items.FirstOrDefault(i => i.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        }
         if (match is null) return;
 
         SetActiveColumn(index);

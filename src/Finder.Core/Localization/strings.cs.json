@@ -493,5 +493,11 @@
  "Prepnúť na dva panely (Ctrl+Shift+S)": "Přepnout na dva panely (Ctrl+Shift+S)",
  "Prepnúť na jeden panel (Ctrl+Shift+S)": "Přepnout na jeden panel (Ctrl+Shift+S)",
  "Zásobník": "Zásobník",
- "Pridať vybrané položky do zásobníka (Ctrl+Shift+A)": "Přidat vybrané položky do zásobníku (Ctrl+Shift+A)"
+ "Pridať vybrané položky do zásobníka (Ctrl+Shift+A)": "Přidat vybrané položky do zásobníku (Ctrl+Shift+A)",
+ "Filter": "Filtr",
+ "Filtrovať v priečinku": "Filtrovat ve složce",
+ "Filtrovať v priečinku „{0}“": "Filtrovat ve složce „{0}“",
+ "Zrušiť filter (Esc)": "Zrušit filtr (Esc)",
+ "Filtru nič nezodpovedá": "Filtru nic neodpovídá",
+ "Ukázať v priečinku len položky s daným textom v názve (Ctrl+Shift+F)": "Zobrazit ve složce jen položky s daným textem v názvu (Ctrl+Shift+F)"
 }

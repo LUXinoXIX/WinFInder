@@ -493,5 +493,11 @@
  "Prepnúť na dva panely (Ctrl+Shift+S)": "Перемкнути на дві панелі (Ctrl+Shift+S)",
  "Prepnúť na jeden panel (Ctrl+Shift+S)": "Перемкнути на одну панель (Ctrl+Shift+S)",
  "Zásobník": "Полиця",
- "Pridať vybrané položky do zásobníka (Ctrl+Shift+A)": "Додати вибрані елементи на полицю (Ctrl+Shift+A)"
+ "Pridať vybrané položky do zásobníka (Ctrl+Shift+A)": "Додати вибрані елементи на полицю (Ctrl+Shift+A)",
+ "Filter": "Фільтр",
+ "Filtrovať v priečinku": "Фільтрувати в папці",
+ "Filtrovať v priečinku „{0}“": "Фільтрувати в папці «{0}»",
+ "Zrušiť filter (Esc)": "Скасувати фільтр (Esc)",
+ "Filtru nič nezodpovedá": "Нічого не відповідає фільтру",
+ "Ukázať v priečinku len položky s daným textom v názve (Ctrl+Shift+F)": "Показати в папці лише елементи з указаним текстом у назві (Ctrl+Shift+F)"
 }

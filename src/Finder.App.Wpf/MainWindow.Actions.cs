@@ -69,6 +69,9 @@ public partial class MainWindow
 
         switch (key)
         {
+            case Key.F when ctrl && shift:
+                ToggleFilter();
+                return true;
             case Key.F when ctrl:
                 FocusSearchBox();
                 return true;
@@ -83,6 +86,9 @@ public partial class MainWindow
                 return true;
             case Key.Escape when _quickLook is not null:
                 _quickLook.Close();
+                return true;
+            case Key.Escape when _nav.FilterPath is not null:
+                CloseFilter();
                 return true;
             case Key.Left or Key.Right or Key.F or Key.R when _quickLook is not null && !ctrl && !alt && !shift:
                 // Pri výbere viacerých šípky listujú v Quick Look; F = celá obrazovka, R = otočiť.
@@ -414,6 +420,7 @@ public partial class MainWindow
         menu.Items.Add(Item(T("Vlastnosti"), null, () => ShellOperations.ShowProperties(Hwnd, folder), ""));
         menu.Items.Add(Item(T("Možnosti zobrazenia…"), "Ctrl+J", () => ShowViewOptions(), "\uE771"));
         menu.Items.Add(DualPaneItem());
+        menu.Items.Add(Item(T("Filtrovať v priečinku"), "Ctrl+Shift+F", ToggleFilter));
         return menu;
     }
 

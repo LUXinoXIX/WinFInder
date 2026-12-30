@@ -248,6 +248,11 @@ Shot '104-dual-search'         'light' $logo '--dual Fotky --search "a"'
 Shot '107-more-bar'            'light' $logo '--more --lang sk'
 Shot '108-more-bar-dual-dark'  'dark'  $logo '--shelf "Zoznam úloh.txt|Fotky" --more --dual Fotky --lang sk'
 Shot '109-more-bar-hybrid'     'light' $logo '--more --style hybrid'
+# Filter v priečinku (Ctrl+Shift+F): skutočné písanie, Enter do zoznamu, Esc filter zruší
+Shot '112-filter'              'light' $logo '--more --filter o --lang sk'
+Shot '113-filter-dual-dark'    'dark'  $logo '--dual Fotky --filter nic-take --lang sk'
+Shot '114-filter-list-he'      'light' $logo '--view list --filter *.p* --lang he'
+Shot '115-filter-keys'         'light' $logo '--send-keys "ctrl+shift+F type:poz enter esc"'
 Shot '110-more-bar-de'         'light' $logo '--more --lang de'
 # Skutočná klávesnica a myš: zapnúť, Tab, klik do druhého panela, kopírovať, presunúť, vrátiť, vypnúť.
 $dualDir = Join-Path $env:TEMP 'finder-dva-panely'

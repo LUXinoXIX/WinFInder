@@ -35,6 +35,9 @@ public partial class MainWindow
         yield return new(T("Premenovať"), T("Premenovať vybrané položky (F2)"),
             "M2,13.5 L2.7,10.5 L10.5,2.7 L12.8,5 L5,12.8 Z M9,4.2 L11.3,6.5 M9,13.5 H14",
             _ => RenameSelection(), () => ActiveItem is not null);
+        yield return new(T("Filter"), T("Ukázať v priečinku len položky s daným textom v názve (Ctrl+Shift+F)"),
+            "M2,3 H14 L9.5,8.5 V13 L6.5,11.5 V8.5 Z",
+            _ => ToggleFilter(), () => _nav.CurrentPath is not null && !_searchActive, StartsGroup: true);
     }
 
     private void InitMoreBar()

@@ -493,5 +493,11 @@
  "Prepnúť na dva panely (Ctrl+Shift+S)": "Váltás két panelre (Ctrl+Shift+S)",
  "Prepnúť na jeden panel (Ctrl+Shift+S)": "Váltás egy panelre (Ctrl+Shift+S)",
  "Zásobník": "Gyűjtő",
- "Pridať vybrané položky do zásobníka (Ctrl+Shift+A)": "A kijelölt elemek hozzáadása a gyűjtőhöz (Ctrl+Shift+A)"
+ "Pridať vybrané položky do zásobníka (Ctrl+Shift+A)": "A kijelölt elemek hozzáadása a gyűjtőhöz (Ctrl+Shift+A)",
+ "Filter": "Szűrő",
+ "Filtrovať v priečinku": "Szűrés a mappában",
+ "Filtrovať v priečinku „{0}“": "Szűrés itt: „{0}”",
+ "Zrušiť filter (Esc)": "Szűrő törlése (Esc)",
+ "Filtru nič nezodpovedá": "Semmi sem felel meg a szűrőnek",
+ "Ukázať v priečinku len položky s daným textom v názve (Ctrl+Shift+F)": "Csak azok az elemek látszanak, amelyek nevében szerepel a szöveg (Ctrl+Shift+F)"
 }
