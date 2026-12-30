@@ -72,6 +72,13 @@ public static class ShellOperations
     public static Task<bool> CopyAsAsync(IntPtr owner, string source, string destinationFolder, string name) =>
         RunAsync(owner, FofAllowUndo | FofxAddUndoRecord, op => op.CopyItem(Item(source), Item(destinationFolder), name, IntPtr.Zero));
 
+    /// <summary>Kópia viacerých položiek, každá pod daným názvom (rovnaké názvy z rôznych priečinkov).</summary>
+    public static Task<bool> CopyAsAsync(IntPtr owner, IReadOnlyList<(string Path, string Folder, string Name)> items) =>
+        RunAsync(owner, FofAllowUndo | FofxAddUndoRecord, op =>
+        {
+            foreach (var (path, folder, name) in items) op.CopyItem(Item(path), Item(folder), name, IntPtr.Zero);
+        });
+
     /// <summary>„Názov – kópia.ext", „Názov – kópia (2).ext"…</summary>
     public static string CopyName(string path)
     {

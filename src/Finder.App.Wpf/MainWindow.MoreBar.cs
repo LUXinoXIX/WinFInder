@@ -29,9 +29,12 @@ public partial class MainWindow
     {
         yield return new(T("Štítky"), T("Štítky vybraných položiek"), "M2,2.5 H7.5 L14,9 L9,14 L2,7.5 Z M5,5.5 H5.1",
             button => OnTagsClick(button, new RoutedEventArgs()));
+        yield return new(T("Zásobník"), T("Pridať vybrané položky do zásobníka (Ctrl+Shift+A)"),
+            "M2,9.5 V12.5 H14 V9.5 M2,9.5 H5.5 L6.5,11 H9.5 L10.5,9.5 H14 M4,7 H12 M5,4.5 H11",
+            _ => AddToShelf(SelectedItems), () => ActiveItem is not null, () => App.Shelf.Count, StartsGroup: true);
         yield return new(T("Premenovať"), T("Premenovať vybrané položky (F2)"),
             "M2,13.5 L2.7,10.5 L10.5,2.7 L12.8,5 L5,12.8 Z M9,4.2 L11.3,6.5 M9,13.5 H14",
-            _ => RenameSelection(), () => ActiveItem is not null, StartsGroup: true);
+            _ => RenameSelection(), () => ActiveItem is not null);
     }
 
     private void InitMoreBar()
@@ -87,6 +90,9 @@ public partial class MainWindow
             MoreBarPanel.Children.Add(button);
             _moreButtons.Add((tool, button, badge));
         }
+        EventHandler shelfChanged = (_, _) => UpdateMoreBar();
+        App.Shelf.Changed += shelfChanged;
+        Closed += (_, _) => App.Shelf.Changed -= shelfChanged;
         MoreToggle.IsChecked = App.Options.More || App.Settings.MoreToolbar;
         ShowMoreBar();
     }

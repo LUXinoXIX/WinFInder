@@ -33,10 +33,10 @@ internal static class KeyTest
                 log.Add($"{chord}: {window.DescribeForKeyTest()}");
                 continue;
             }
-            // „click:názov" = skutočný klik myšou na riadok (aj v druhom paneli), „pane:copy" / „pane:move" = tlačidlá medzi panelmi
-            if (chord.StartsWith("click:", StringComparison.OrdinalIgnoreCase))
+            // „row:názov" = skutočný klik myšou na riadok (aj v druhom paneli), „pane:copy" / „pane:move" = tlačidlá medzi panelmi
+            if (chord.StartsWith("row:", StringComparison.OrdinalIgnoreCase))
             {
-                var point = window.RowCenterForKeyTest(chord[6..].Replace('_', ' '));
+                var point = window.RowCenterForKeyTest(chord[4..].Replace('_', ' '));
                 if (point is { } p) Click(p);
                 await Task.Delay(1200);
                 log.Add($"{chord}{(point is null ? " (riadok sa nenašiel)" : "")}: {window.DescribeForKeyTest()}");
@@ -46,6 +46,15 @@ internal static class KeyTest
             {
                 await window.TransferToOtherPaneAsync(move: chord.EndsWith("move", StringComparison.OrdinalIgnoreCase));
                 await Task.Delay(1200);
+                log.Add($"{chord}: {window.DescribeForKeyTest()}");
+                continue;
+            }
+            // „click:ShelfMoveButton" = klik na pomenované tlačidlo okna
+            if (chord.StartsWith("click:", StringComparison.OrdinalIgnoreCase))
+            {
+                if (window.FindName(chord[6..]) is System.Windows.Controls.Button button)
+                    button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                await Task.Delay(2500);
                 log.Add($"{chord}: {window.DescribeForKeyTest()}");
                 continue;
             }

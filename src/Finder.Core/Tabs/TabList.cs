@@ -24,6 +24,15 @@ public sealed class TabList<T>
         return tab;
     }
 
+    /// <summary>Vloží kartu na dané miesto (znovu otvorená karta sa vráti tam, kde bola) a aktivuje ju.</summary>
+    public T Insert(int index, T tab)
+    {
+        ActiveIndex = Math.Clamp(index, 0, _tabs.Count);
+        _tabs.Insert(ActiveIndex, tab);
+        Changed?.Invoke(this, EventArgs.Empty);
+        return tab;
+    }
+
     public void Activate(int index)
     {
         if (index < 0 || index >= _tabs.Count || index == ActiveIndex) return;
