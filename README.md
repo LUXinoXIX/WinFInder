@@ -23,6 +23,7 @@ Skripty existujú aj ako PowerShell (`setup.ps1`, `build.ps1`, `run.ps1`). Ak Po
 ## Štruktúra
 ```
 src/Finder.Core     jadro bez Windows (modely, navigácia, cesty, mapovanie cloud stavov)
+src/Finder.Remote   Klienti SFTP, FTPS a FTP (SSH.NET, FluentFTP)
 src/Finder.Shell    Windows časť (FileSystemProvider; sem pôjde Shell API, COM)
 src/Finder.App      UI (zatiaľ len Themes/FinderTheme.xaml; projekt sa založí vo VS)
 tests/              unit testy Core

@@ -10,6 +10,7 @@ if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
 if (-not ((Test-Path 'FinderForWindows.sln') -or (Test-Path 'FinderForWindows.slnx'))) {
     dotnet new sln -n FinderForWindows
     dotnet sln add src/Finder.Core/Finder.Core.csproj
+    dotnet sln add src/Finder.Remote/Finder.Remote.csproj
     dotnet sln add src/Finder.Shell/Finder.Shell.csproj
     dotnet sln add tests/Finder.Core.Tests/Finder.Core.Tests.csproj
 }

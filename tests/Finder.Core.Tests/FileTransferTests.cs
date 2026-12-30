@@ -123,6 +123,30 @@ public sealed class FileTransferTests : IDisposable
     }
 
     [Fact]
+    public async Task MoveWithin_RenamesAndLeavesConflicts()
+    {
+        _server.Dir("/a").File("/a/x.txt", "x").File("/a/y.txt", "nové").Dir("/b").File("/b/y.txt", "staré").File("/b/z.txt", "z");
+        var (moved, rest) = await FileTransfer.MoveWithinAsync(_remote, ["/a/x.txt", "/a/y.txt", "/b/z.txt", "/b"], "/b", default);
+        Assert.Equal(new[] { "/a/x.txt" }, moved);
+        Assert.Equal(new[] { "/a/y.txt", "/b" }, rest);   // zhoda názvu a priečinok sám do seba
+        Assert.Equal("x", _server.Text("/b/x.txt"));
+        Assert.Equal("staré", _server.Text("/b/y.txt"));
+        Assert.Equal("z", _server.Text("/b/z.txt"));
+    }
+
+    [Fact]
+    public async Task Rename_SwapsNames_ButNeverOverwrites()
+    {
+        _server.File("/a", "1").File("/b", "2").File("/c", "3");
+        await FileTransfer.RenameAsync(_remote, "/", [("a", "b"), ("b", "a")], default);
+        Assert.Equal(("2", "1"), (_server.Text("/a"), _server.Text("/b")));
+        Assert.Equal(4, _server.Items.Count);
+        await Assert.ThrowsAsync<IOException>(() => FileTransfer.RenameAsync(_remote, "/", [("a", "c")], default));
+        await Assert.ThrowsAsync<IOException>(() => FileTransfer.RenameAsync(_remote, "/", [("a", "../x")], default));
+        Assert.Equal("3", _server.Text("/c"));
+    }
+
+    [Fact]
     public async Task Folder_IntoItself_IsRefused()
     {
         _server.Dir("/a").Dir("/a/b");

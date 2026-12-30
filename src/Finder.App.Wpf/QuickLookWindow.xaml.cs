@@ -146,6 +146,8 @@ public partial class QuickLookWindow : Window
         // „Iba online": obsah sa kvôli náhľadu nesťahuje (rozhodnutie používateľa), povedať prečo je len ikona.
         if (!item.IsDirectory && item.Cloud == CloudState.OnlineOnly)
             details += "\n" + T("Iba online v OneDrive. Náhľad sa zobrazí po stiahnutí (Otvoriť).");
+        var remote = Finder.Core.Remote.RemotePath.IsRemote(item.FullPath);
+        if (remote && !item.IsDirectory) details += "\n" + T("Súbor je na serveri. Náhľad sa nesťahuje, súbor sa stiahne pri otvorení.");
         Item = item;
         _cts?.Cancel();
         _cts = new CancellationTokenSource();
@@ -166,7 +168,7 @@ public partial class QuickLookWindow : Window
         if (!IsVisible) Show();
 
         // Video a zvuk: prehrať (nie pri súboroch „len online", tie by sa sťahovali).
-        if (!item.IsDirectory && item.Cloud != CloudState.OnlineOnly
+        if (!item.IsDirectory && !remote && item.Cloud != CloudState.OnlineOnly
             && PreviewLoader.MediaExtensions.Contains(System.IO.Path.GetExtension(item.Name)))
         {
             LoadingText.Visibility = Visibility.Collapsed;
@@ -183,7 +185,7 @@ public partial class QuickLookWindow : Window
 
         // PDF, Office, video…: skutočný náhľad cez preview handler Windows. Obrázky a text vlastným kódom (rýchlejšie),
         // súbory „len online" nie (handler by ich stiahol z OneDrive).
-        if (!item.IsDirectory && UsePreviewHandler(item))
+        if (!item.IsDirectory && !remote && UsePreviewHandler(item))
         {
             HandlerHost.Visibility = Visibility.Visible;
             await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Loaded);   // okno handlera už má rozmer

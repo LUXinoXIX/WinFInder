@@ -171,9 +171,14 @@ public partial class MainWindow
     private void AddNetworkSection(List<SidebarDrive> drives)
     {
         AddHeader(T("Sieť"), SectionNetwork);
-        var network = drives.Where(d => d.Group == DriveGroup.Network).OrderBy(d => d.Location || DriveLetterRoot(d) is null ? 0 : 1).ToList();
+        var network = drives.Where(d => d.Group == DriveGroup.Network).Concat(SidebarServers()).OrderBy(d => d.Location || DriveLetterRoot(d) is null ? 0 : 1).ToList();
         foreach (var d in Ordered(network, DriveGroup.Network, GroupNetwork))
         {
+            if (Finder.Core.Remote.RemotePath.IsRemote(d.Path))
+            {
+                if (AddEntry(d.Glyph, d.Title, d.Path, toolTip: d.ToolTip, group: GroupNetwork, mustExist: false) is { } server) AddServerMenu(server, d.Path);
+                continue;
+            }
             // Namapovaná jednotka (T:) sa dá odpojiť; zdieľaný priečinok bez písmena (\\Mac\Home) nie.
             var letter = DriveLetterRoot(d);
             var button = AddEntry(d.Glyph, d.Title, d.Path, toolTip: d.ToolTip, group: GroupNetwork, mustExist: !d.Location,

@@ -104,7 +104,7 @@ public partial class MainWindow
         ShowSearchHost();
 
         BeginResults(out var token);
-        var search = new FileSearch(new FileSystemProvider());
+        var search = new FileSearch(new Finder.Core.Remote.RemoteFolderProvider(new FileSystemProvider(), RemoteServers.Connections));
         var includeHidden = HiddenToggle.IsChecked == true;
         // Obsah v indexovanom priečinku: index Windows (aj Word, Excel, PDF). Inde (sieť, iné disky): text súborov bez indexu.
         var useIndex = query.Contents && query.Terms.Length > 0 && WindowsSearchIndex.IsLikelyIndexed(root);

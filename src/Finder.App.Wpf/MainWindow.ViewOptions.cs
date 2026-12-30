@@ -174,11 +174,11 @@ public partial class MainWindow
             return;
         }
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        var text = RenameDialog.Ask(this, _nav.CurrentPath ?? home, isDirectory: true, title: T("Prejsť na priečinok"),
+        var text = RenameDialog.Ask(this, Finder.Core.Remote.RemotePath.Display(_nav.CurrentPath ?? home), isDirectory: true, title: T("Prejsť na priečinok"),
             label: T("Cesta (~ = domovský priečinok):"), okText: T("Prejsť"), validateName: false);
         if (text is null) return;
         var path = Environment.ExpandEnvironmentVariables(GoToPath.Expand(text, home));
-        Navigate(() => _nav.OpenAsync(path));
+        OpenTyped(path);
     }
 
     /// <summary>Tab v adresnom riadku: doplní názov priečinka (ako vo Finderi v okne Prejsť na priečinok).</summary>
@@ -187,7 +187,7 @@ public partial class MainWindow
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var typed = Environment.ExpandEnvironmentVariables(GoToPath.Expand(AddressBox.Text, home));
         var (parent, _) = GoToPath.Split(typed);
-        if (parent.Length == 0) return;
+        if (parent.Length == 0 || Finder.Core.Remote.RemotePath.IsRemote(typed)) return;
         var children = await Task.Run(() =>
         {
             try

@@ -149,6 +149,11 @@ public partial class MainWindow
     private async Task CommitRenameAsync(FileSystemItem item, string name)
     {
         var folder = Path.GetDirectoryName(item.FullPath)!;
+        if (Finder.Core.Remote.RemotePath.IsRemote(folder))
+        {
+            if (await RenameRemoteAsync(folder, new[] { (item.Name, name) }) && !_searchActive) await SelectByNameAsync(folder, name, rename: false);
+            return;
+        }
         bool done;
         // Premenovanie priečinka so sledovaným podpriečinkom by Windows odmietol: sledovanie uvoľniť (pozri RunShellAsync).
         var windows = Application.Current.Windows.OfType<MainWindow>().ToList();
@@ -186,7 +191,9 @@ public partial class MainWindow
         for (var i = 0; i < _nav.Columns.Count; i++)
             if (SamePath(_nav.Columns[i].Path, folder)) index = i;
         if (index < 0) return;
-        var match = _nav.Columns[index].Items.FirstOrDefault(i => i.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        var names = _nav.Columns[index].Items;
+        // Na serveri môžu byť vedľa seba „Readme" aj „readme": najprv presná zhoda.
+        var match = names.FirstOrDefault(i => i.Name == name) ?? names.FirstOrDefault(i => i.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
         if (match is null) return;
 
         SetActiveColumn(index);

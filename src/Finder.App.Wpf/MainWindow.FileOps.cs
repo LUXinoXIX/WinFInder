@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Finder.Core.Models;
 using Finder.Core.Operations;
+using Finder.Core.Remote;
 using Finder.Shell;
 
 namespace FinderApp;
@@ -52,10 +53,15 @@ public partial class MainWindow
     }
 
     private Task CopyIntoAsync(IReadOnlyList<string> paths, string folder) =>
-        RecordCreatedAsync(folder, T("Kopírovať"), () => ShellOperations.CopyAsync(Hwnd, paths, folder));
+        AnyRemote(paths, folder) ? TransferAsync(paths, folder, move: false) : RecordCreatedAsync(folder, T("Kopírovať"), () => ShellOperations.CopyAsync(Hwnd, paths, folder));
 
     private async Task MoveIntoAsync(IReadOnlyList<string> paths, string folder)
     {
+        if (AnyRemote(paths, folder))
+        {
+            await TransferAsync(paths, folder, move: true);
+            return;
+        }
         await RunShellAsync(() => ShellOperations.MoveAsync(Hwnd, paths, folder));
         var moved = await Task.Run(() => paths
             .Select(p => (From: p, To: Path.Combine(folder, Path.GetFileName(p.TrimEnd('\\')))))
@@ -165,7 +171,7 @@ public partial class MainWindow
     }
 
     private static IReadOnlyList<string>? DroppedFiles(IDataObject data) =>
-        data.GetDataPresent(DataFormats.FileDrop) && data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } files ? files : null;
+        data.GetDataPresent(DataFormats.FileDrop) && data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } files ? files : RemotePathsIn(data);
 
     private DropAction DropActionFor(DragEventArgs e, string folder, IReadOnlyList<string> files)
     {

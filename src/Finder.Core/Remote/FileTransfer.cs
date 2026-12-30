@@ -202,6 +202,80 @@ public static class FileTransfer
             if (await store.StatAsync(path, token).ConfigureAwait(false) is { } entry) await DeleteEntryAsync(entry).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Presun na tom istom serveri premenovaním (nič sa neprenáša). Čo má v cieli zhodu názvu alebo by skončilo samo v sebe,
+    /// vráti v <c>Remaining</c>: to treba skopírovať a zmazať. Položka, ktorá už v cieli je, nie je ani v jednom zozname.
+    /// </summary>
+    public static async Task<(IReadOnlyList<string> Moved, IReadOnlyList<string> Remaining)> MoveWithinAsync(IFileStore store, IReadOnlyList<string> sources,
+        string folder, CancellationToken token)
+    {
+        var taken = (await store.ListAsync(folder, token).ConfigureAwait(false)).Select(e => e.Name).ToHashSet(store.NameComparer);
+        var (moved, rest) = (new List<string>(), new List<string>());
+        foreach (var source in sources)
+        {
+            var name = source[(source.LastIndexOf('/') + 1)..];
+            var target = store.Combine(folder, name);
+            if (target == source) continue;
+            if (taken.Contains(name) || (folder + "/").StartsWith(source + "/", StringComparison.Ordinal))
+            {
+                rest.Add(source);
+                continue;
+            }
+            await store.RenameAsync(source, target, token).ConfigureAwait(false);
+            taken.Add(name);
+            moved.Add(source);
+        }
+        return (moved, rest);
+    }
+
+    /// <summary>Premenuje položky v priečinku, aj keď si názvy medzi sebou vymenia. Inú existujúcu položku neprepíše.</summary>
+    public static async Task RenameAsync(IFileStore store, string folder, IReadOnlyList<(string From, string To)> names, CancellationToken token)
+    {
+        var sources = names.Select(n => n.From).ToHashSet(StringComparer.Ordinal);
+        var taken = (await store.ListAsync(folder, token).ConfigureAwait(false)).Select(e => e.Name).ToHashSet(StringComparer.Ordinal);
+        foreach (var (_, to) in names)
+        {
+            if (to.Length == 0 || to is "." or ".." || to.Contains('/')) throw new IOException(F("Názov „{0}“ sa nedá použiť.", to));
+            if (taken.Contains(to) && !sources.Contains(to)) throw new IOException(F("Položka „{0}“ už v priečinku je.", to));
+        }
+        if (!names.Any(n => sources.Contains(n.To)))
+        {
+            foreach (var (from, to) in names) await store.RenameAsync(store.Combine(folder, from), store.Combine(folder, to), token).ConfigureAwait(false);
+            return;
+        }
+        // Výmena názvov (A→B, B→A): najprv dočasné názvy. Pri chybe sa položky, ktoré ešte nemajú nový názov, vrátia na pôvodný.
+        var prefix = ".finder-rename-" + Guid.NewGuid().ToString("N")[..8] + "-";
+        var temporary = new Dictionary<int, string>();
+        try
+        {
+            for (var i = 0; i < names.Count; i++)
+            {
+                var name = store.Combine(folder, prefix + i);
+                await store.RenameAsync(store.Combine(folder, names[i].From), name, token).ConfigureAwait(false);
+                temporary[i] = name;
+            }
+            for (var i = 0; i < names.Count; i++)
+            {
+                await store.RenameAsync(temporary[i], store.Combine(folder, names[i].To), token).ConfigureAwait(false);
+                temporary.Remove(i);
+            }
+        }
+        catch
+        {
+            foreach (var (i, name) in temporary)
+            {
+                try
+                {
+                    await store.RenameAsync(name, store.Combine(folder, names[i].From), CancellationToken.None).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException)
+                {
+                }
+            }
+            throw;
+        }
+    }
+
     /// <summary>„názov (2).txt" ako v Prieskumníkovi.</summary>
     public static string UniqueName(string name, bool isDirectory, Func<string, bool> exists)
     {

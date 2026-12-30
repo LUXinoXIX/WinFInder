@@ -19,6 +19,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Finder.Core\Finder.Core.csproj" />
+    <ProjectReference Include="..\Finder.Remote\Finder.Remote.csproj" />
     <ProjectReference Include="..\Finder.Shell\Finder.Shell.csproj" />
   </ItemGroup>
 </Project>
