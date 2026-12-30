@@ -223,7 +223,8 @@ public sealed class ColumnNavigator
                 column = new Column(old.Path, Array.Empty<FileSystemItem>(), ex.Message);
             }
             if (old.Selected is { } selected)
-                column.Selected = column.Items.FirstOrDefault(x => NavigationHistory.Same(x.FullPath, selected.FullPath));
+                column.Selected = column.Items.FirstOrDefault(x => x.FullPath == selected.FullPath)   // na serveri môže byť README aj readme
+                                  ?? column.Items.FirstOrDefault(x => NavigationHistory.Same(x.FullPath, selected.FullPath));
             if (old.MultiSelection is { } many)
             {
                 var kept = column.Items.Where(x => many.Any(m => NavigationHistory.Same(m.FullPath, x.FullPath))).ToList();
@@ -270,7 +271,8 @@ public sealed class ColumnNavigator
             if (i < segments.Count - 1)
             {
                 var next = segments[i + 1].FullPath;
-                column.Selected = column.Items.FirstOrDefault(x => NavigationHistory.Same(x.FullPath, next));
+                column.Selected = column.Items.FirstOrDefault(x => x.FullPath == next)
+                                  ?? column.Items.FirstOrDefault(x => NavigationHistory.Same(x.FullPath, next));
             }
             fresh.Add(column);
         }
