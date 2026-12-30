@@ -51,12 +51,15 @@ public partial class MainWindow
         _undo.Push(new Created(UndoStack.Added(folder, before, after), verb));
     }
 
-    private async Task CopyIntoAsync(IReadOnlyList<string> paths, string folder)
+    /// <summary>Vráti true, ak kópia dobehla celá (false = používateľ ju zrušil alebo nastala chyba).</summary>
+    private async Task<bool> CopyIntoAsync(IReadOnlyList<string> paths, string folder)
     {
+        var done = false;
         var plan = HasSameNames(paths) ? await PlanAsync(paths, folder) : null;
-        await RecordCreatedAsync(folder, T("Kopírovať"), () => plan is null
-            ? ShellOperations.CopyAsync(Hwnd, paths, folder)
-            : ShellOperations.CopyAsAsync(Hwnd, plan));
+        await RecordCreatedAsync(folder, T("Kopírovať"), async () => done = plan is null
+            ? await ShellOperations.CopyAsync(Hwnd, paths, folder)
+            : await ShellOperations.CopyAsAsync(Hwnd, plan));
+        return done;
     }
 
     /// <param name="fromShelf">Presun zo zásobníka: presunuté položky zo zásobníka zmiznú (inak v ňom ostanú s novou cestou).</param>

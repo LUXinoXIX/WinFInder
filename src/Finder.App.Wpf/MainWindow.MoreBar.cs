@@ -30,9 +30,9 @@ public partial class MainWindow
     {
         yield return new(T("Štítky"), T("Štítky vybraných položiek"), "M2,2.5 H7.5 L14,9 L9,14 L2,7.5 Z M5,5.5 H5.1",
             button => OnTagsClick(button, new RoutedEventArgs()));
-        yield return new(T("Zásobník"), T("Pridať vybrané položky do zásobníka (Ctrl+Shift+A)"),
+        yield return new(T("Zásobník"), T("Otvoriť alebo zavrieť zásobník súborov"),
             "M2,9.5 V12.5 H14 V9.5 M2,9.5 H5.5 L6.5,11 H9.5 L10.5,9.5 H14 M4,7 H12 M5,4.5 H11",
-            _ => AddToShelf(SelectedItems), () => ActiveItem is not null, () => App.Shelf.Count, StartsGroup: true);
+            _ => ToggleShelf(), Count: () => App.Shelf.Count, StartsGroup: true);
         yield return new(T("Akcie"), T("Rýchle akcie s vybranými obrázkami"), "M9,1.5 L3.5,9 H8 L7,14.5 L12.5,7 H8 Z",
             button => ShowToolMenu(button, QuickActionItems(SelectedItems)), () => OffersQuickActions(SelectedItems));
         yield return new(T("Archív"), T("Komprimovať alebo rozbaliť vybrané položky"), "M2,3 H14 V6 H2 Z M3,6 V13.5 H13 V6 M6.5,8.5 H9.5",
