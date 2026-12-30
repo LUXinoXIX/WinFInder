@@ -127,7 +127,7 @@ public partial class MainWindow
             case Key.Z when ctrl && shift:
                 _ = RedoAsync();
                 return true;
-            case Key.S when ctrl && shift:
+            case Key.A when ctrl && shift:
                 AddToShelf(SelectedItems);
                 return true;
             case Key.Z when ctrl:
@@ -363,7 +363,7 @@ public partial class MainWindow
             })));
         if (sendTo.Items.Count == 0) sendTo.IsEnabled = false;
         foreach (var copyMove in CopyMoveSubmenus(new[] { item })) menu.Items.Add(copyMove);
-        if (IsRealFolderPath(item.FullPath)) menu.Items.Add(Item(T("Pridať do zásobníka"), "Ctrl+Shift+S", () => AddToShelf(new[] { item }), "\uE7B8"));
+        if (IsRealFolderPath(item.FullPath)) menu.Items.Add(Item(T("Pridať do zásobníka"), "Ctrl+Shift+A", () => AddToShelf(new[] { item }), "\uE7B8"));
         menu.Items.Add(sendTo);
         menu.Items.Add(new Separator());
 
