@@ -586,7 +586,11 @@ public partial class MainWindow : Window
         DateGrouping.SetItems(list, vm.Items, GroupFor(vm.Column.Path), SortFor(vm.Column.Path).Descending);
         ApplySelection(vm);
         if (vm.Index == _activeIndex && _vms.Contains(vm) && list.IsKeyboardFocusWithin == false && IsActive)
-            FocusColumn(vm.Index);
+            Dispatcher.BeginInvoke(() =>
+            {
+                // Pri písaní filtra (a hľadania) sa stĺpec vymení, ale fokus musí ostať v poli.
+                if (Keyboard.FocusedElement is not TextBox { IsVisible: true }) FocusColumn(vm.Index);
+            }, DispatcherPriority.Loaded);
     }
 
     private void OnColumnSelectionChanged(object sender, SelectionChangedEventArgs e)
