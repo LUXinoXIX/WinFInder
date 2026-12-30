@@ -467,5 +467,11 @@
  "Kopírovať vľavo": "Copy to left",
  "Presunúť vpravo": "Move to right",
  "Presunúť vľavo": "Move to left",
- "Do priečinka „{0}“": "To folder “{0}”"
+ "Do priečinka „{0}“": "To folder “{0}”",
+ "Štítky vybraných položiek": "Tags of the selected items",
+ "Premenovať vybrané položky (F2)": "Rename the selected items (F2)",
+ "Ďalšie funkcie (Ctrl+Shift+E)": "More tools (Ctrl+Shift+E)",
+ "Skryť ďalšie funkcie (Ctrl+Shift+E)": "Hide more tools (Ctrl+Shift+E)",
+ "Prepnúť na dva panely (Ctrl+Shift+S)": "Switch to two panes (Ctrl+Shift+S)",
+ "Prepnúť na jeden panel (Ctrl+Shift+S)": "Switch to one pane (Ctrl+Shift+S)"
 }

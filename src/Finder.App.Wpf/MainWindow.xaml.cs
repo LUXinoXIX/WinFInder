@@ -86,6 +86,7 @@ public partial class MainWindow : Window
         InitPanes();
         InitTabs();
         ApplyStyleLayout();
+        InitMoreBar();
         InitSearch();
         InitRename();
         PreviewMouseWheel += WheelScroll.OnPreviewMouseWheel;   // o chlp pomalšie rolovanie v zoznamoch
@@ -349,6 +350,7 @@ public partial class MainWindow : Window
         UpdateStatus();
         UpdatePlaceToolbar();
         UpdatePaneChrome();
+        UpdateMoreBar();
         ScheduleFolderHistory(path);
 
         if (_focusActiveAfterChange)
@@ -403,7 +405,9 @@ public partial class MainWindow : Window
         _activeIndex = index;
         foreach (var vm in _vms) vm.IsActive = vm.Index == index;
         SyncFolderSort();
-        if (changed) UpdatePaneChrome();   // lišta medzi panelmi ukazuje výber aktívneho stĺpca
+        if (!changed) return;
+        UpdatePaneChrome();   // lišta medzi panelmi ukazuje výber aktívneho stĺpca
+        UpdateMoreBar();
     }
 
     private void OnBackClick(object sender, RoutedEventArgs e) => Navigate(() => _nav.GoBackAsync());
@@ -658,7 +662,7 @@ public partial class MainWindow : Window
         return key switch
         {
             Key.T or Key.N or Key.W or Key.Tab or Key.J or Key.L or Key.F => true,
-            Key.M or Key.G or Key.S => shift,
+            Key.M or Key.G or Key.S or Key.E => shift,
             >= Key.D1 and <= Key.D9 => !shift,
             _ => false,
         };

@@ -102,8 +102,7 @@ public partial class MainWindow
                 if (item is not null) _ = DeleteAsync(SelectedItems);
                 return true;
             case Key.F2:
-                if (SelectedItems is { Count: > 1 } many) _ = RenameManyAsync(many);
-                else if (item is not null) Rename(item);
+                RenameSelection();
                 return true;
             case Key.F5:
                 RefreshAll();
@@ -125,6 +124,9 @@ public partial class MainWindow
                 return true;
             case Key.Z when ctrl:
                 _ = UndoAsync();
+                return true;
+            case Key.E when ctrl && shift:
+                ToggleMoreBar();
                 return true;
             case Key.S when ctrl && shift:
                 ToggleDualPane();

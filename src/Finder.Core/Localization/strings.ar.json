@@ -467,5 +467,11 @@
  "Kopírovať vľavo": "نسخ إلى اليسار",
  "Presunúť vpravo": "نقل إلى اليمين",
  "Presunúť vľavo": "نقل إلى اليسار",
- "Do priečinka „{0}“": "إلى المجلد «{0}»"
+ "Do priečinka „{0}“": "إلى المجلد «{0}»",
+ "Štítky vybraných položiek": "وسوم العناصر المحددة",
+ "Premenovať vybrané položky (F2)": "إعادة تسمية العناصر المحددة (F2)",
+ "Ďalšie funkcie (Ctrl+Shift+E)": "أدوات إضافية (Ctrl+Shift+E)",
+ "Skryť ďalšie funkcie (Ctrl+Shift+E)": "إخفاء الأدوات الإضافية (Ctrl+Shift+E)",
+ "Prepnúť na dva panely (Ctrl+Shift+S)": "التبديل إلى لوحتين (Ctrl+Shift+S)",
+ "Prepnúť na jeden panel (Ctrl+Shift+S)": "التبديل إلى لوحة واحدة (Ctrl+Shift+S)"
 }

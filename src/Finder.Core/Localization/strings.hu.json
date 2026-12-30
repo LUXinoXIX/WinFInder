@@ -467,5 +467,11 @@
  "Kopírovať vľavo": "Másolás balra",
  "Presunúť vpravo": "Áthelyezés jobbra",
  "Presunúť vľavo": "Áthelyezés balra",
- "Do priečinka „{0}“": "Ide: „{0}”"
+ "Do priečinka „{0}“": "Ide: „{0}”",
+ "Štítky vybraných položiek": "A kijelölt elemek címkéi",
+ "Premenovať vybrané položky (F2)": "A kijelölt elemek átnevezése (F2)",
+ "Ďalšie funkcie (Ctrl+Shift+E)": "További funkciók (Ctrl+Shift+E)",
+ "Skryť ďalšie funkcie (Ctrl+Shift+E)": "További funkciók elrejtése (Ctrl+Shift+E)",
+ "Prepnúť na dva panely (Ctrl+Shift+S)": "Váltás két panelre (Ctrl+Shift+S)",
+ "Prepnúť na jeden panel (Ctrl+Shift+S)": "Váltás egy panelre (Ctrl+Shift+S)"
 }
