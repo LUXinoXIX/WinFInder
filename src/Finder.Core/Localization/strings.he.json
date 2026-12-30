@@ -467,5 +467,11 @@
  "Kopírovať vľavo": "העתקה שמאלה",
  "Presunúť vpravo": "העברה ימינה",
  "Presunúť vľavo": "העברה שמאלה",
- "Do priečinka „{0}“": "לתיקייה „{0}”"
+ "Do priečinka „{0}“": "לתיקייה „{0}”",
+ "Štítky vybraných položiek": "תגיות של הפריטים שנבחרו",
+ "Premenovať vybrané položky (F2)": "שינוי שם הפריטים שנבחרו (F2)",
+ "Ďalšie funkcie (Ctrl+Shift+E)": "כלים נוספים (Ctrl+Shift+E)",
+ "Skryť ďalšie funkcie (Ctrl+Shift+E)": "הסתרת כלים נוספים (Ctrl+Shift+E)",
+ "Prepnúť na dva panely (Ctrl+Shift+S)": "מעבר לשתי חלוניות (Ctrl+Shift+S)",
+ "Prepnúť na jeden panel (Ctrl+Shift+S)": "מעבר לחלונית אחת (Ctrl+Shift+S)"
 }

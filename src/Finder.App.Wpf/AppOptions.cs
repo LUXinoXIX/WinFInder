@@ -53,6 +53,9 @@ public sealed class AppOptions
     public bool SearchContents { get; init; }
     public int Tabs { get; init; } = 1;
     public string? Dual { get; init; }
+
+    /// <summary>--more: rozbalený druhý riadok lišty (screenshot).</summary>
+    public bool More { get; init; }
     public string? DualSelect { get; init; }
     public bool SidebarAccent { get; init; }
     public string? SidebarStyle { get; init; }
@@ -132,6 +135,7 @@ public sealed class AppOptions
             About = args.Any(a => a.Equals("--about", StringComparison.OrdinalIgnoreCase)),
             SendKeys = Get("--send-keys"),
             Dual = Get("--dual"),
+            More = args.Any(a => a.Equals("--more", StringComparison.OrdinalIgnoreCase)),
             DualSelect = Get("--dual-select"),
             Language = Get("--lang")?.ToLowerInvariant(),
             QuickLook = args.Any(a => a.Equals("--quicklook", StringComparison.OrdinalIgnoreCase)),

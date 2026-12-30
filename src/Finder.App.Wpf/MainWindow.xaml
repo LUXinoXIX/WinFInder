@@ -220,13 +220,15 @@
             <RadioButton x:Name="ViewGalleryButton" Style="{StaticResource ViewSegment}" GroupName="View" ToolTip="{local:T 'Galéria'}" Tag="Gallery" Checked="OnViewChecked">
               <Path Style="{StaticResource ViewIcon}" Data="{StaticResource ViewGalleryGeometry}"/>
             </RadioButton>
+            <!-- Jeden / dva panely (MainWindow.MoreBar.cs, UpdateDualButton): ikonka režimu, do ktorého sa prepne -->
+            <Rectangle Width="1" Height="18" Margin="4,0" Fill="{DynamicResource FinderBorderBrush}"/>
+            <Button x:Name="DualButton" Style="{StaticResource FlatButton}" Width="40" Height="28" Padding="0" Click="OnDualToggleClick">
+              <Path x:Name="DualIcon" Style="{StaticResource ViewIcon}" Data="{StaticResource ViewDualPaneGeometry}"/>
+            </Button>
           </StackPanel>
         </Border>
         <Button x:Name="SortButton" Style="{StaticResource FlatButton}" ToolTip="{local:T 'Zoradiť'}" Click="OnSortClick">
           <TextBlock><Run Text="{local:T 'Zoradiť'}"/><Run Text=" ▾" FontSize="10"/></TextBlock>
-        </Button>
-        <Button Style="{StaticResource FlatButton}" ToolTip="{local:T 'Štítky'}" Click="OnTagsClick">
-          <TextBlock><Run Text="{local:T 'Štítky'}"/><Run Text=" ▾" FontSize="10"/></TextBlock>
         </Button>
         <Button Style="{StaticResource FlatButton}" ToolTip="{local:T 'Zdieľať vybraný súbor'}" Content="{local:T 'Zdieľať'}" Click="OnShareClick"/>
         <ToggleButton x:Name="AddressToggle" Style="{StaticResource FlatToggle}" IsChecked="True" Margin="4,0,0,0"
@@ -261,6 +263,13 @@
             </Grid>
           </DockPanel>
         </Border>
+        <!-- Druhý riadok s ďalšími funkciami (MainWindow.MoreBar.cs) -->
+        <ToggleButton x:Name="MoreToggle" Style="{StaticResource FlatToggle}" Margin="6,0,0,0" Click="OnMoreToggleClick">
+          <Path Width="16" Height="16" Data="M4,3.5 L8,7.5 L12,3.5 M4,8.5 L8,12.5 L12,8.5" StrokeThickness="1.3" RenderTransformOrigin="0.5,0.5"
+                Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}">
+            <Path.RenderTransform><RotateTransform x:Name="MoreGlyphRotate"/></Path.RenderTransform>
+          </Path>
+        </ToggleButton>
       </StackPanel>
 
       <Grid Margin="8,0,10,0" VerticalAlignment="Center">
@@ -300,7 +309,11 @@
     </DockPanel>
 
     <!-- ============ Telo ============ -->
-    <Grid Grid.Row="2">
+    <Border x:Name="MoreBar" Grid.Row="2" Height="58" VerticalAlignment="Top" Visibility="Collapsed" Padding="8,0"
+            BorderThickness="0,1,0,0" BorderBrush="{DynamicResource FinderBorderBrush}">
+      <StackPanel x:Name="MoreBarPanel" Orientation="Horizontal" VerticalAlignment="Center"/>
+    </Border>
+    <Grid x:Name="BodyGrid" Grid.Row="2">
       <Grid.ColumnDefinitions>
         <ColumnDefinition x:Name="SidebarColumn" Width="200" MinWidth="140" MaxWidth="420"/>
         <ColumnDefinition Width="*" MinWidth="300"/>

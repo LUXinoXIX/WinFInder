@@ -241,6 +241,7 @@ public partial class MainWindow
         }
 
         // Cestu ukazuje hlavička každého panela; dva panely majú vždy stĺpce.
+        UpdateDualButton();
         AddressToggle.IsEnabled = !dual;
         AddressHost.Visibility = !dual && AddressToggle.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         FolderNameText.Visibility = !dual && AddressToggle.IsChecked != true ? Visibility.Visible : Visibility.Collapsed;

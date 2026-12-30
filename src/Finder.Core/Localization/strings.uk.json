@@ -467,5 +467,11 @@
  "Kopírovať vľavo": "Копіювати ліворуч",
  "Presunúť vpravo": "Перемістити праворуч",
  "Presunúť vľavo": "Перемістити ліворуч",
- "Do priečinka „{0}“": "До папки «{0}»"
+ "Do priečinka „{0}“": "До папки «{0}»",
+ "Štítky vybraných položiek": "Теги вибраних елементів",
+ "Premenovať vybrané položky (F2)": "Перейменувати вибрані елементи (F2)",
+ "Ďalšie funkcie (Ctrl+Shift+E)": "Більше функцій (Ctrl+Shift+E)",
+ "Skryť ďalšie funkcie (Ctrl+Shift+E)": "Сховати додаткові функції (Ctrl+Shift+E)",
+ "Prepnúť na dva panely (Ctrl+Shift+S)": "Перемкнути на дві панелі (Ctrl+Shift+S)",
+ "Prepnúť na jeden panel (Ctrl+Shift+S)": "Перемкнути на одну панель (Ctrl+Shift+S)"
 }
