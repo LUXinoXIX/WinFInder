@@ -211,6 +211,11 @@ public partial class MainWindow : Window
             sidebarScroll.ScrollToEnd();
             sidebarScroll.UpdateLayout();
         }
+        if (options.ImageTest is { } imageFolder && options.ScreenshotPath is { } imageShot)
+        {
+            await ImageTest.RunAsync(imageFolder, imageShot);
+            await RunAsync(() => _nav.RefreshAsync());
+        }
         if (options.SendKeys is { } keys && options.ScreenshotPath is { } keysShot) await KeyTest.RunAsync(this, keys, keysShot);
         if (options.DialogTest && options.ScreenshotPath is { } dialogShot)
         {

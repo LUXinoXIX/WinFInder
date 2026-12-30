@@ -38,6 +38,7 @@ public partial class MainWindow
         var token = _previewCts.Token;
 
         ClearPreviewHandler();
+        PreviewActionsButton.Visibility = OffersQuickActions(SelectedItems) ? Visibility.Visible : Visibility.Collapsed;
         if (ShowMultiPreview()) return;
         var item = CurrentItem;
         if (item is null)

@@ -49,6 +49,13 @@ internal static class KeyTest
                 log.Add($"{chord}: {window.DescribeForKeyTest()}");
                 continue;
             }
+            // „tool:Archive" = tlačidlo druhého riadka lišty (názov v jazyku programu) a čo ponúka
+            if (chord.StartsWith("tool:", StringComparison.OrdinalIgnoreCase))
+            {
+                log.Add($"{chord}: {window.ClickToolForKeyTest(chord[5..])} {window.DescribeForKeyTest()}");
+                await Task.Delay(800);
+                continue;
+            }
             // „click:ShelfMoveButton" = klik na pomenované tlačidlo okna
             if (chord.StartsWith("click:", StringComparison.OrdinalIgnoreCase))
             {
