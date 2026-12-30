@@ -31,6 +31,12 @@ public sealed record Recycled(IReadOnlyList<string> OriginalPaths) : FileChange
     public override string Title => OriginalPaths.Count == 1 ? F("Zmazať „{0}“", Moved.Name(OriginalPaths[0])) : Plural(OriginalPaths.Count, "Zmazať {0} položku", "Zmazať {0} položky", "Zmazať {0} položiek");
 }
 
+/// <summary>Otočené obrázky o 90°. Späť = otočiť naopak.</summary>
+public sealed record Rotated(IReadOnlyList<string> Paths, bool Clockwise) : FileChange
+{
+    public override string Title => Paths.Count == 1 ? F("Otočiť „{0}“", Moved.Name(Paths[0])) : Plural(Paths.Count, "Otočiť {0} položku", "Otočiť {0} položky", "Otočiť {0} položiek");
+}
+
 /// <summary>Zásobník Späť (posledných 50 operácií, len v tejto relácii, ako vo Finderi).</summary>
 public sealed class UndoStack
 {
@@ -42,7 +48,7 @@ public sealed class UndoStack
 
     public void Push(FileChange change)
     {
-        if (change is Moved { Items.Count: 0 } or Created { Paths.Count: 0 } or Recycled { OriginalPaths.Count: 0 }) return;
+        if (change is Moved { Items.Count: 0 } or Created { Paths.Count: 0 } or Recycled { OriginalPaths.Count: 0 } or Rotated { Paths.Count: 0 }) return;
         _items.AddFirst(change);
         while (_items.Count > Capacity) _items.RemoveLast();
     }
@@ -61,6 +67,7 @@ public sealed class UndoStack
         Moved m => new Moved(m.Items.Select(i => (i.To, i.From)).ToList()),
         Renamed r => new Renamed(r.To, r.From),
         Created c => new Recycled(c.Paths),
+        Rotated r => new Rotated(r.Paths, !r.Clockwise),
         Recycled r => new Created(r.OriginalPaths, T("Obnoviť")),
         _ => throw new ArgumentOutOfRangeException(nameof(change)),
     };

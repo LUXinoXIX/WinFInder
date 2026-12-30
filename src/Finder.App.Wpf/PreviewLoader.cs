@@ -93,6 +93,7 @@ public static class PreviewLoader
             width = decoder.Frames[0].PixelWidth;
             height = decoder.Frames[0].PixelHeight;
         }
+        var orientation = Finder.Core.Images.JpegOrientation.Read(bytes);
 
         var image = new BitmapImage();
         image.BeginInit();
@@ -102,7 +103,28 @@ public static class PreviewLoader
         else image.DecodePixelHeight = Math.Min(height, maxPixels);
         image.EndInit();
         image.Freeze();
-        return new PreviewResult(image, null, width, height);
+        if (Finder.Core.Images.JpegOrientation.SwapsSides(orientation)) (width, height) = (height, width);
+        return new PreviewResult(Oriented(image, orientation), null, width, height);
+    }
+
+    /// <summary>Fotka na výšku je v súbore často uložená na šírku a otočí ju až údaj EXIF (WPF ho sám nepoužije).</summary>
+    internal static BitmapSource Oriented(BitmapSource image, int orientation)
+    {
+        var matrix = orientation switch
+        {
+            2 => new Matrix(-1, 0, 0, 1, 0, 0),
+            3 => new Matrix(-1, 0, 0, -1, 0, 0),
+            4 => new Matrix(1, 0, 0, -1, 0, 0),
+            5 => new Matrix(0, 1, 1, 0, 0, 0),
+            6 => new Matrix(0, 1, -1, 0, 0, 0),
+            7 => new Matrix(0, -1, -1, 0, 0, 0),
+            8 => new Matrix(0, -1, 1, 0, 0, 0),
+            _ => Matrix.Identity,
+        };
+        if (matrix.IsIdentity) return image;
+        var result = new TransformedBitmap(image, new MatrixTransform(matrix));
+        result.Freeze();
+        return result;
     }
 
     /// <summary>Malá miniatúra obrázka (dekóduje sa rovno do malej veľkosti, súbor sa nenačíta celý do pamäte).</summary>
@@ -116,7 +138,10 @@ public static class PreviewLoader
         image.DecodePixelWidth = maxPixels;
         image.EndInit();
         image.Freeze();
-        return image;
+        stream.Position = 0;
+        var header = new byte[(int)Math.Min(stream.Length, 1 << 17)];   // EXIF je na začiatku súboru, najviac 64 kB
+        stream.ReadExactly(header);
+        return Oriented(image, Finder.Core.Images.JpegOrientation.Read(header));
     }
 
     private static string? ReadTextStart(string path, int maxChars)

@@ -228,26 +228,17 @@ public partial class MainWindow
             ShowError(F("„{0}“ je v Koši. Ak ho chcete otvoriť, najprv ho obnovte (pravý klik → Obnoviť).", item.Name));
             return;
         }
-        // ZIP ako na Macu: dvojklik ho rozbalí vedľa archívu a vyberie výsledný priečinok,
+        // Archív ako na Macu: dvojklik ho rozbalí vedľa neho a vyberie výsledný priečinok,
         // ak k nemu nie je priradený iný program (7-Zip, WinRAR…). Prezrieť bez rozbalenia: kontextové menu.
-        if (IsZip(item) && ShellInfo.ZipOpensInExplorer())
+        if (IsArchive(item) && ShellInfo.ArchiveOpensInExplorer(Path.GetExtension(item.Name)))
         {
-            await ExtractZipAsync(item);
+            await ExtractArchiveAsync(item);
             return;
         }
-        // Súbor vnútri ZIP: rozbaliť do dočasného priečinka a otvoriť (len na čítanie).
+        // Súbor vnútri archívu: rozbaliť do dočasného priečinka a otvoriť (len na čítanie).
         if (!File.Exists(item.FullPath) && Finder.Core.Archives.ZipFolderProvider.Split(item.FullPath, File.Exists) is not null)
         {
-            try
-            {
-                var temp = await Finder.Core.Archives.ZipFolderProvider.ExtractAsync(item.FullPath,
-                    Path.Combine(Path.GetTempPath(), "FinderForWindows", "zip"));
-                if (await OpenFile(item with { FullPath = temp })) RecordFileOpened(item.FullPath, temp);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
-            {
-                ShowError(ex.Message);
-            }
+            await OpenFromArchiveAsync(item);
             return;
         }
         if (Path.GetExtension(item.Name).Equals(".lnk", StringComparison.OrdinalIgnoreCase)
@@ -304,9 +295,9 @@ public partial class MainWindow
         if (item.IsDirectory) menu.Items.Add(Item(T("Otvoriť na novej karte"), null, () => NewTab(item.FullPath), "\uE8A7"));
         if (item.IsDirectory) menu.Items.Add(Item(T("Otvoriť v novom okne"), null,
             () => OpenWindow(new Finder.Core.Integration.LaunchRequest(item.FullPath, null), this), "\uE737"));
-        if (IsZip(item))
+        if (IsArchive(item))
         {
-            menu.Items.Add(Item(T("Rozbaliť sem"), null, () => _ = ExtractZipAsync(item), "\uE8B7"));
+            menu.Items.Add(Item(T("Rozbaliť sem"), null, () => _ = ExtractArchiveAsync(item), "\uE8B7"));
             menu.Items.Add(Item(T("Prezrieť obsah bez rozbalenia"), null, () => Navigate(() => _nav.OpenAsync(item.FullPath)), "\uE8A1"));
         }
         if (_searchActive) menu.Items.Add(Item(T("Zobraziť v priečinku"), "Ctrl+R", () => RevealInFolder(item), "\uE838"));
@@ -329,6 +320,7 @@ public partial class MainWindow
             menu.Items.Add(EjectItem(() => _ = EjectDriveAsync(item.FullPath)));
         else if (item.Drive == DriveGroup.Network && item.FullPath.TrimEnd('\\').Length == 2)
             menu.Items.Add(Item(T("Odpojiť sieťovú jednotku"), null, () => _ = DisconnectDriveAsync(item.FullPath), "\uE8CD"));
+        if (QuickActionsSubmenu(new[] { item }) is { } quick) menu.Items.Add(quick);
         menu.Items.Add(Item(T("Informácie"), "Ctrl+I", () => ShowInfoWindows(new[] { item }), ""));
         menu.Items.Add(Item(T("Duplikovať"), "Ctrl+D", () => _ = DuplicateAsync(item), ""));
         if (CloudFiles.IsInSyncRoot(item.FullPath) && !VirtualFolderProvider.IsInRecycleBin(item.FullPath))
@@ -341,6 +333,7 @@ public partial class MainWindow
                 menu.Items.Add(Item(T("Uvoľniť miesto"), null, () => _ = SetPinnedAsync(item, keep: false), "\uE753"));
         }
         menu.Items.Add(Item(T("Komprimovať do ZIP"), null, () => _ = CompressAsync(item), ""));
+        if (PackSubmenu(new[] { item }) is { } pack) menu.Items.Add(pack);
         menu.Items.Add(Item(T("Vytvoriť odkaz"), null, () => _ = RecordCreatedAsync(Path.GetDirectoryName(item.FullPath)!, T("Vytvoriť odkaz"), async () =>
         {
             await ShellOperations.CreateShortcutAsync(item.FullPath);
@@ -730,34 +723,9 @@ public partial class MainWindow
     private Task DuplicateAsync(FileSystemItem item) =>
         RecordCreatedAsync(Path.GetDirectoryName(item.FullPath)!, T("Duplikovať"), () => ShellOperations.DuplicateAsync(Hwnd, item.FullPath));
 
-    private static bool IsZip(FileSystemItem item) =>
-        !item.IsDirectory && Path.GetExtension(item.Name).Equals(".zip", StringComparison.OrdinalIgnoreCase) && File.Exists(item.FullPath);
-
-    /// <summary>Rozbalí ZIP vedľa archívu (mimo UI vlákna) a vyberie nový priečinok, ako Archive Utility na Macu.</summary>
-    private async Task ExtractZipAsync(FileSystemItem item)
-    {
-        var parent = Path.GetDirectoryName(item.FullPath)!;
-        Mouse.OverrideCursor = Cursors.AppStarting;
-        string folder;
-        try
-        {
-            folder = await Finder.Core.Archives.ZipExtractor.ExtractAsync(item.FullPath);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
-        {
-            ShowError(F("„{0}“ sa nepodarilo rozbaliť: {1}", item.Name, ex.Message));
-            return;
-        }
-        finally
-        {
-            Mouse.OverrideCursor = null;
-        }
-        await SelectByNameAsync(parent, Path.GetFileName(folder), rename: false);
-    }
-
     /// <summary>
-    /// Je cesta vnútri ZIP archívu (len na čítanie)? Vtedy ukáže hlásenie, aby zmena neskončila nezrozumiteľnou chybou Shellu.
-    /// <paramref name="isFolder"/>: cieľový priečinok (aj samotný .zip otvorený ako priečinok); inak položka (samotný .zip sa meniť dá).
+    /// Je cesta vnútri archívu (len na čítanie)? Vtedy ukáže hlásenie, aby zmena neskončila nezrozumiteľnou chybou Shellu.
+    /// <paramref name="isFolder"/>: cieľový priečinok (aj samotný archív otvorený ako priečinok); inak položka (samotný archív sa meniť dá).
     /// </summary>
     private bool InArchive(string path, bool isFolder, bool quiet = false)
     {
@@ -769,7 +737,7 @@ public partial class MainWindow
         if (Directory.Exists(path)) return false;
         if (!isFolder && File.Exists(path)) return false;
         if (Finder.Core.Archives.ZipFolderProvider.Split(path, File.Exists) is null) return false;
-        if (!quiet) ShowError(T("ZIP archív sa dá zatiaľ len prezerať. Ak v ňom chcete niečo meniť, rozbaľte ho."));
+        if (!quiet) ShowError(T("Archív sa dá zatiaľ len prezerať. Ak v ňom chcete niečo meniť, rozbaľte ho."));
         return true;
     }
 
