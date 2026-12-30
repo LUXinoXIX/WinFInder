@@ -178,6 +178,13 @@ public partial class MainWindow
                     if (existing.Count > 0) await RunShellAsync(() => ShellOperations.DeleteAsync(Hwnd, existing));
                     App.Shelf.RemoveTree(await Task.Run(() => existing.Where(p => !Path.Exists(p)).ToList()));
                     break;
+                case Rotated back:
+                    await RunShellAsync(async () =>
+                    {
+                        foreach (var path in back.Paths.Where(File.Exists)) await ImageActions.RotateAsync(path, back.Clockwise);
+                        return true;
+                    });
+                    break;
                 case Created restore:
                     var physical = await Task.Run(() => restore.Paths.Select(VirtualFolderProvider.FindRecycled).OfType<string>().ToList());
                     if (physical.Count == 0)

@@ -49,14 +49,14 @@ public static class DialogTargets
         return result;
     }
 
-    /// <summary>Cesta, ktorú sa dá napísať do poľa Názov súboru: C:\… alebo \\server\share\…, nie shell: a nie vnútro ZIP.</summary>
+    /// <summary>Cesta, ktorú sa dá napísať do poľa Názov súboru: C:\… alebo \\server\share\…, nie shell: a nie vnútro archívu.</summary>
     public static bool IsTypeable(string path)
     {
         var rooted = path.Length >= 3 && char.IsLetter(path[0]) && path[1] == ':' && path[2] == '\\'
                      || path.StartsWith(@"\\", StringComparison.Ordinal) && !path.StartsWith(@"\\?\", StringComparison.Ordinal);
         if (!rooted) return false;
         var parts = path.Split('\\', StringSplitOptions.RemoveEmptyEntries);
-        return !parts.Any(p => p.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
+        return !parts.Any(Archives.ArchiveFormats.IsArchive);
     }
 
     private static string Normalize(string path) => path.Length > 3 ? path.TrimEnd('\\') : path;
