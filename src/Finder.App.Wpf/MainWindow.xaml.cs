@@ -117,6 +117,7 @@ public partial class MainWindow : Window
         InitSession();
         InitDialogSources();
         InitUpdates();
+        InitShelf();
     }
 
     private async Task OnLoadedAsync()
@@ -249,7 +250,8 @@ public partial class MainWindow : Window
     internal string DescribeForKeyTest() =>
         $"tabs={_tabs.Count} focus={Keyboard.FocusedElement?.GetType().Name ?? "none"}"
         + (Keyboard.FocusedElement is FrameworkElement { Name: { Length: > 0 } name } ? $"({name})" : "")
-        + $" selected={ActiveItem?.Name ?? "none"}";
+        + $" selected={ActiveItem?.Name ?? "none"} shelf={App.Shelf.Count} undo={_undo.Peek?.Title ?? "none"} redo={_undo.PeekRedo?.Title ?? "none"}"
+        + $" folder={_nav.CurrentPath} items={_nav.Columns.LastOrDefault()?.Items.Count}";
 
     /// <summary>Ďalšie spustenie Findra (dvojklik na priečinok, Win+E…): nová karta a okno do popredia.</summary>
     /// <summary>Ďalšie spustenie Findra (Win+E, priečinok z plochy, „Otvoriť priečinok"): nové okno, ako v Prieskumníkovi.</summary>
@@ -1176,6 +1178,7 @@ public partial class MainWindow : Window
         menu.Items.Add(stripeBottom);
         menu.Items.Add(new Separator());
         menu.Items.Add(Item(T("Nová karta"), "Ctrl+T", () => NewTab(_nav.CurrentPath, _nav.RootPath), "\uE710"));
+        menu.Items.Add(ReopenTabItem());
         ((FrameworkElement)sender).ContextMenu = menu;
     }
 

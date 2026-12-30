@@ -14,6 +14,31 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+## libheif 1.23.5 a libde265 (súčasť aplikácie, heif.dll)
+
+https://github.com/strukturag/libheif, https://github.com/strukturag/libde265 – čítanie fotiek HEIC a obrázkov AVIF. Licencia GNU LGPL verzia 3, celé znenie je v `licenses/LGPL-3.0.txt` a `licenses/GPL-3.0.txt`. Knižnica je nezmenená, z balíka NuGet PhotoSauce.NativeCodecs.Libheif 1.23.5-preview1 (https://github.com/saucecontrol/PhotoSauce), kde sú aj odkazy na zdrojové kódy. Inú verziu možno použiť po zmene balíka v `src/Finder.Core/Finder.Core.csproj` a zostavení cez `build.cmd`.
+
+```
+License notice for vcpkg
+------------------------
+
+Copyright (c) Microsoft Corporation. All rights reserved.
+Licensed under the MIT License
+
+Available at
+https://github.com/microsoft/vcpkg/blob/master/LICENSE.txt
+
+License notice for libheif
+--------------------------
+
+Copyright (c) 2017-2020 Struktur AG
+Copyright (c) 2017-2023 Dirk Farin
+Licensed under the GNU Lesser General Public License version 3.
+
+Available at
+https://github.com/strukturag/libheif/blob/master/COPYING
+```
+
 ## Vzorky RAR v testoch (nie sú súčasťou aplikácie)
 
 `tests/Finder.Core.Tests/Archives/*.rar` pochádzajú z projektu rarfile (https://github.com/markokr/rarfile):

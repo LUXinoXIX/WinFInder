@@ -3,6 +3,7 @@
 *.ps1 text eol=crlf
 *.png binary
 *.zip binary
+*.heic binary
 *.7z binary
 *.rar binary
 *.tar binary

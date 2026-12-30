@@ -37,28 +37,79 @@ public sealed record Rotated(IReadOnlyList<string> Paths, bool Clockwise) : File
     public override string Title => Paths.Count == 1 ? F("Otočiť „{0}“", Moved.Name(Paths[0])) : Plural(Paths.Count, "Otočiť {0} položku", "Otočiť {0} položky", "Otočiť {0} položiek");
 }
 
-/// <summary>Zásobník Späť (posledných 50 operácií, len v tejto relácii, ako vo Finderi).</summary>
+/// <summary>
+/// Zásobník Späť a Opakovať (posledných 50 operácií, len v tejto relácii, ako vo Finderi).
+/// Nová operácia zahodí to, čo sa dalo opakovať.
+/// </summary>
 public sealed class UndoStack
 {
     public const int Capacity = 50;
     private readonly LinkedList<FileChange> _items = new();
+    private readonly LinkedList<FileChange> _redo = new();
 
     public int Count => _items.Count;
     public FileChange? Peek => _items.First?.Value;
 
+    /// <summary>Čo urobí Opakovať (Ctrl+Y). Null = nič.</summary>
+    public FileChange? PeekRedo => _redo.First?.Value;
+
+    /// <summary>Nová operácia používateľa.</summary>
     public void Push(FileChange change)
     {
-        if (change is Moved { Items.Count: 0 } or Created { Paths.Count: 0 } or Recycled { OriginalPaths.Count: 0 } or Rotated { Paths.Count: 0 }) return;
-        _items.AddFirst(change);
-        while (_items.Count > Capacity) _items.RemoveLast();
+        if (IsEmpty(change)) return;
+        _redo.Clear();
+        Add(_items, change);
     }
 
-    public FileChange? Pop()
+    public FileChange? Pop() => Take(_items);
+
+    public FileChange? PopRedo() => Take(_redo);
+
+    /// <summary>Operácia sa práve vrátila (Späť): dá sa zopakovať. Null = nič sa nevrátilo.</summary>
+    public void PushUndone(FileChange? change)
     {
-        var first = _items.First;
+        if (change is not null && !IsEmpty(change)) Add(_redo, change);
+    }
+
+    /// <summary>Operácia sa práve zopakovala: dá sa znova vrátiť a ostatné sa dajú ďalej opakovať.</summary>
+    public void PushRedone(FileChange? change)
+    {
+        if (change is not null && !IsEmpty(change)) Add(_items, change);
+    }
+
+    private static bool IsEmpty(FileChange change) =>
+        change is Moved { Items.Count: 0 } or Created { Paths.Count: 0 } or Recycled { OriginalPaths.Count: 0 } or Rotated { Paths.Count: 0 };
+
+    private static void Add(LinkedList<FileChange> list, FileChange change)
+    {
+        list.AddFirst(change);
+        while (list.Count > Capacity) list.RemoveLast();
+    }
+
+    private static FileChange? Take(LinkedList<FileChange> list)
+    {
+        var first = list.First;
         if (first is null) return null;
-        _items.RemoveFirst();
+        list.RemoveFirst();
         return first.Value;
+    }
+
+    /// <summary>
+    /// Časť operácie, ktorá podľa disku naozaj platí (<paramref name="applied"/>) alebo je naozaj vrátená (!applied).
+    /// Používateľ mohol vrátenie zrušiť alebo súbory medzitým zmizli: také položky sa nedajú opakovať. Null = nezostalo nič.
+    /// </summary>
+    public static FileChange? Confirm(FileChange change, bool applied, Func<string, bool> exists)
+    {
+        FileChange? result = change switch
+        {
+            Moved m => new Moved(m.Items.Where(i => exists(applied ? i.To : i.From)).ToList()),
+            Renamed r => exists(applied ? r.To : r.From) ? r : null,
+            Created c => c with { Paths = c.Paths.Where(p => exists(p) == applied).ToList() },
+            Rotated r => r with { Paths = r.Paths.Where(exists).ToList() },
+            Recycled r => new Recycled(r.OriginalPaths.Where(p => exists(p) != applied).ToList()),
+            _ => null,
+        };
+        return result is null || IsEmpty(result) ? null : result;
     }
 
     /// <summary>Opačná operácia (čo urobiť pri Späť). Pre <see cref="Recycled"/> a <see cref="Created"/> ju vykoná UI (Kôš).</summary>

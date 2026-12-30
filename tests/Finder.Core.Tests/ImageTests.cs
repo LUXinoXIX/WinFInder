@@ -71,6 +71,36 @@ public sealed class ImageTests
         Assert.Null(PdfPage.FromJpeg(data));
     }
 
+    [Theory]
+    [InlineData(null, 200, 400)]
+    [InlineData(100, 50, 100)]
+    public void Heic_photo_is_upright_and_keeps_colors(int? maxPixels, int width, int height)
+    {
+        var photo = HeifImage.Decode(Heic(), maxPixels);
+        Assert.Equal((width, height, 200, 400), (photo.Width, photo.Height, photo.OriginalWidth, photo.OriginalHeight));
+        byte[] At(double y) => photo.Bgra.AsSpan(((int)(height * y) * width + width / 2) * 4, 4).ToArray();
+        Assert.True(At(0.1) is [< 40, < 40, > 215, 255]);   // hore červená
+        Assert.True(At(0.9) is [> 215, < 40, < 40, 255]);   // dole modrá
+    }
+
+    [Fact]
+    public void Photo_details_move_from_heic_to_jpeg()
+    {
+        var exif = HeifImage.Decode(Heic()).Exif;
+        Assert.NotNull(exif);
+        var jpeg = JpegOrientation.WithExif(Jpeg, exif);
+        Assert.Equal(1, JpegOrientation.Read(jpeg));
+        Assert.True(jpeg.AsSpan().IndexOf("2024:01:02 03:04:05"u8) > 0);
+        Assert.NotNull(PdfPage.FromJpeg(jpeg));
+        Assert.Same(Jpeg, JpegOrientation.WithExif(Jpeg, new byte[70_000]));
+        Assert.Same(Jpeg, JpegOrientation.WithExif(Jpeg, new byte[20]));
+    }
+
+    [Fact]
+    public void Damaged_heic_is_a_clear_error() => Assert.Throws<InvalidDataException>(() => HeifImage.Decode(Heic()[..300]));
+
+    private static byte[] Heic() => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Images", "otocena.heic"));
+
     [Fact]
     public void Pdf_embeds_the_original_jpeg_and_has_valid_offsets()
     {

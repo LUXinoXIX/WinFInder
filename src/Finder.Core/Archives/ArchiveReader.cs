@@ -78,7 +78,7 @@ public static class ArchiveReader
         {
             switch (ArchiveFormats.ExtensionOf(path)?.ToLowerInvariant())
             {
-                case ".zip": ReadZip(path, contents, Visit); break;
+                case ".zip": ReadZip(path, password, contents, Visit); break;
                 case ".7z": ReadSevenZip(path, password, contents, Visit); break;
                 case ".rar": ReadRar(path, password, contents, Visit); break;
                 case { } extension: ReadTar(path, extension, contents, Visit); break;
@@ -107,10 +107,16 @@ public static class ArchiveReader
         return isDirectory && joined.Length > 0 ? joined + "/" : joined;
     }
 
-    private static void ReadZip(string path, bool contents, Func<ArchiveEntry, Stream?, bool> visit)
+    private static void ReadZip(string path, string? password, bool contents, Func<ArchiveEntry, Stream?, bool> visit)
     {
         using var file = OpenFile(path);
         using var zip = new ZipArchive(file, ZipArchiveMode.Read);
+        if (contents && zip.Entries.Any(e => e.IsEncrypted))
+        {
+            if (password is null) throw new ArchivePasswordException(wrongPassword: false);
+            ReadEncryptedZip(path, password, visit);
+            return;
+        }
         foreach (var entry in zip.Entries)
         {
             var directory = entry.FullName.EndsWith('/') || entry.FullName.EndsWith('\\');
@@ -118,6 +124,62 @@ public static class ArchiveReader
             using var content = contents && !directory ? entry.Open() : null;
             if (!visit(info, content)) return;
         }
+    }
+
+    /// <summary>ZIP s heslom (staré ZipCrypto aj AES z 7-Zip a WinRAR) .NET rozbaliť nevie, číta ho SharpCompress.</summary>
+    private static void ReadEncryptedZip(string path, string password, Func<ArchiveEntry, Stream?, bool> visit)
+    {
+        using var archive = SharpCompress.Archives.Zip.ZipArchive.OpenArchive(path, new ReaderOptions
+        {
+            Password = password,
+            ArchiveEncoding = new ArchiveEncoding { Default = System.Text.Encoding.UTF8 },   // názvy rovnako ako pri prezeraní
+        });
+        foreach (var entry in archive.Entries)
+        {
+            var info = Info(entry);
+            using var content = info.IsDirectory ? null : new CrcStream(entry.OpenEntryStream(), (uint)entry.Crc);
+            if (!visit(info, content)) return;
+        }
+    }
+
+    /// <summary>
+    /// Kontrolný súčet obsahu: ZipCrypto overuje heslo len jedným bajtom, takže asi každé 256. zlé heslo „prejde" a bez tejto
+    /// kontroly by vznikli súbory s nezmyselným obsahom. Nula = archív súčet neuvádza (AES má vlastné overenie).
+    /// </summary>
+    private sealed class CrcStream(Stream inner, uint expected) : Stream
+    {
+        private static readonly uint[] Table = Enumerable.Range(0, 256).Select(i =>
+        {
+            var c = (uint)i;
+            for (var bit = 0; bit < 8; bit++) c = (c & 1) != 0 ? 0xEDB88320 ^ (c >> 1) : c >> 1;
+            return c;
+        }).ToArray();
+
+        private uint _crc = uint.MaxValue;
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            var read = inner.Read(buffer, offset, count);
+            for (var i = offset; i < offset + read; i++) _crc = Table[(byte)(_crc ^ buffer[i])] ^ (_crc >> 8);
+            if (read == 0 && count > 0 && expected != 0 && ~_crc != expected) throw new InvalidDataException("CRC");
+            return read;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) inner.Dispose();
+            base.Dispose(disposing);
+        }
+
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 
     private static void ReadSevenZip(string path, string? password, bool contents, Func<ArchiveEntry, Stream?, bool> visit)

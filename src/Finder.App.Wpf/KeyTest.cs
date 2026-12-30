@@ -33,6 +33,15 @@ internal static class KeyTest
                 log.Add($"{chord}: {window.DescribeForKeyTest()}");
                 continue;
             }
+            // „click:ShelfMoveButton" = klik na pomenované tlačidlo okna
+            if (chord.StartsWith("click:", StringComparison.OrdinalIgnoreCase))
+            {
+                if (window.FindName(chord[6..]) is System.Windows.Controls.Button button)
+                    button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                await Task.Delay(2500);
+                log.Add($"{chord}: {window.DescribeForKeyTest()}");
+                continue;
+            }
             if (!Send(chord)) { log.Add($"{chord}: neznámy kláves"); continue; }
             await Task.Delay(1200);
             log.Add($"{chord}: windows={Windows()} {window.DescribeForKeyTest()}");
