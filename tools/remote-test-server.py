@@ -19,6 +19,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 from pyftpdlib.authorizers import DummyAuthorizer
 from pyftpdlib.handlers import FTPHandler, TLS_FTPHandler
+from pyftpdlib.ioloop import IOLoop
 from pyftpdlib.servers import ThreadedFTPServer
 
 HOST, USER, PASSWORD = "127.0.0.1", "skuska", "skuska"
@@ -64,7 +65,9 @@ def serve_ftp(root, port, pem=None):
     if pem:
         options.update(certfile=pem, tls_control_required=True, tls_data_required=True)
     handler = type("Handler", (base,), options)
-    threading.Thread(target=ThreadedFTPServer((HOST, port), handler).serve_forever, daemon=True).start()
+    # Vlastná slučka: predvolená je spoločná pre všetky servery a dve vlákna by si v nej kradli spojenia.
+    server = ThreadedFTPServer((HOST, port), handler, ioloop=IOLoop())
+    threading.Thread(target=server.serve_forever, daemon=True).start()
 
 
 async def main():
