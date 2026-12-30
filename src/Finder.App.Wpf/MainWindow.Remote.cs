@@ -293,8 +293,8 @@ public partial class MainWindow
         await Task.WhenAll(tabs.Select(t => RunAsync(() => t.Nav.RefreshAsync())));
     }
 
-    /// <summary>Kopírovanie alebo presun, keď je zdroj alebo cieľ na serveri.</summary>
-    private async Task TransferAsync(IReadOnlyList<string> paths, string folder, bool move)
+    /// <summary>Kopírovanie alebo presun, keď je zdroj alebo cieľ na serveri. Vráti presunuté položky (pôvodné cesty).</summary>
+    private async Task<IReadOnlyList<string>> TransferAsync(IReadOnlyList<string> paths, string folder, bool move)
     {
         var title = move ? T("Presúva sa") : RemotePath.IsRemote(folder) ? T("Kopíruje sa na server") : T("Kopíruje sa zo servera");
         var errors = new List<string>();
@@ -334,6 +334,7 @@ public partial class MainWindow
             _undo.Push(new Created(created.Select(n => Path.Combine(folder, n)).ToList(), T("Kopírovať")));
         if (errors.Count > 0)
             ShowError(T("Niektoré položky sa nepreniesli:") + "\n\n" + string.Join("\n", errors.Take(10)) + (errors.Count > 10 ? "\n…" : ""));
+        return moved.Select(m => m.From).ToList();
     }
 
     private Task<ConflictChoice> AskConflictsAsync(IReadOnlyList<string> names) => Dispatcher.InvokeAsync(() =>

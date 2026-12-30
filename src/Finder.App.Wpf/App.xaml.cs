@@ -10,6 +10,8 @@ public partial class App : Application
     public static AppOptions Options { get; private set; } = new();
     public static AppSettings Settings { get; private set; } = new();
     public static Finder.Core.Tags.TagStore Tags { get; private set; } = new();
+    /// <summary>Zásobník súborov, spoločný pre všetky okná (MainWindow.Shelf.cs).</summary>
+    public static Finder.Core.Operations.FileShelf Shelf { get; private set; } = new();
 
     /// <summary>Priečinok alebo súbor z príkazového riadka (spustenie namiesto Prieskumníka). Null = nič.</summary>
     public static Finder.Core.Integration.LaunchRequest? Launch { get; private set; }
@@ -117,6 +119,15 @@ public partial class App : Application
         if (Options.FolderSizes) Settings.CalculateFolderSizes = true;
         if (Options.IconSize is { } iconSize) Settings.ViewOptions["*"] = new ViewOptions { IconSize = iconSize };
         Tags = AppSettings.LoadTags();
+        Shelf = new Finder.Core.Operations.FileShelf(Options.Shelf.Count > 0
+            ? Options.Shelf.Select(p => System.IO.Path.GetFullPath(p, System.IO.Path.GetFullPath(Options.StartPath ?? ".")))
+                .Select(p => new Finder.Core.Operations.ShelfItem(p, System.IO.Directory.Exists(p)))
+            : Settings.Shelf);
+        Shelf.Changed += (_, _) =>
+        {
+            Settings.Shelf = Shelf.Items.ToList();
+            Settings.Save();
+        };
         if (Options.ScreenshotPath is null)
         {
             SingleInstance.Listen(args => Dispatcher.BeginInvoke(() =>

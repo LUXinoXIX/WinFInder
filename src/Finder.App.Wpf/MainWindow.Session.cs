@@ -24,6 +24,7 @@ public partial class MainWindow
         {
             if (_sessionFinal || App.Options.ScreenshotPath is not null) return;
             if (Application.Current.Windows.OfType<MainWindow>().Count(w => w.IsLoaded) <= 1) SaveSession();
+            else if (!_tabsMovedAway) _closedTabs.AddWindow(CaptureSession());
         };
     }
 
@@ -71,9 +72,18 @@ public partial class MainWindow
         {
             return new();
         }
+        return await ExistingSessionAsync(saved, servers: false);
+    }
+
+    /// <summary>Okná a karty, ktorých priečinky ešte existujú.</summary>
+    /// <param name="servers">Aj priečinky na serveroch (karta, ktorú používateľ znova otvára). Po štarte nie: Finder by sa hneď pýtal na heslo.</param>
+    private static async Task<List<WindowSession>> ExistingSessionAsync(List<WindowSession> saved, bool servers)
+    {
         // Odpojená sieťová jednotka môže odpovedať desiatky sekúnd: kontrola mimo UI vlákna a s limitom.
-        var check = Task.Run(() => SessionState.Prepare(saved, p => VirtualPlaces.IsVirtual(p) || Directory.Exists(p)));
-        return await Task.WhenAny(check, Task.Delay(3000)) == check ? await check : SessionState.Prepare(saved, p => !Finder.Core.Remote.RemotePath.IsRemote(p));
+        var check = Task.Run(() => SessionState.Prepare(saved, p => IsServer(p) ? servers : VirtualPlaces.IsVirtual(p) || FolderExists(p)));
+        return await Task.WhenAny(check, Task.Delay(3000)) == check ? await check : SessionState.Prepare(saved, p => servers || !IsServer(p));
+
+        static bool IsServer(string path) => Finder.Core.Remote.RemotePath.IsRemote(path);
     }
 
     /// <summary>Zvyšné karty okna podľa relácie (prvá karta je už otvorená) a aktívna karta.</summary>
@@ -96,11 +106,16 @@ public partial class MainWindow
         Window from = this;
         foreach (var window in windows.Skip(1))
         {
-            var first = window.Tabs[0];
-            var next = new MainWindow(new Finder.Core.Integration.LaunchRequest(first.Path, null, first.Root)) { _restoreWindow = window };
-            next.ShowCascaded(from);
-            from = next;
+            from = OpenRestoredWindow(window, from);
         }
+    }
+
+    private static MainWindow OpenRestoredWindow(WindowSession window, Window from)
+    {
+        var first = window.Tabs[0];
+        var next = new MainWindow(new Finder.Core.Integration.LaunchRequest(first.Path, null, first.Root)) { _restoreWindow = window };
+        next.ShowCascaded(from);
+        return next;
     }
 
     private void ApplyViewName(string? view)

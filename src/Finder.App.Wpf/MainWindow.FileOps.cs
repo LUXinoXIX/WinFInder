@@ -52,23 +52,56 @@ public partial class MainWindow
         _undo.Push(new Created(UndoStack.Added(folder, before, after), verb));
     }
 
-    private Task CopyIntoAsync(IReadOnlyList<string> paths, string folder) =>
-        AnyRemote(paths, folder) ? TransferAsync(paths, folder, move: false) : RecordCreatedAsync(folder, T("Kopírovať"), () => ShellOperations.CopyAsync(Hwnd, paths, folder));
-
-    private async Task MoveIntoAsync(IReadOnlyList<string> paths, string folder)
+    private async Task CopyIntoAsync(IReadOnlyList<string> paths, string folder)
     {
         if (AnyRemote(paths, folder))
         {
-            await TransferAsync(paths, folder, move: true);
+            await TransferAsync(paths, folder, move: false);
             return;
         }
-        await RunShellAsync(() => ShellOperations.MoveAsync(Hwnd, paths, folder));
-        var moved = await Task.Run(() => paths
-            .Select(p => (From: p, To: Path.Combine(folder, Path.GetFileName(p.TrimEnd('\\')))))
-            .Where(m => !Path.Exists(m.From) && Path.Exists(m.To))
-            .ToList());
-        foreach (var (from, to) in moved) App.Tags.Move(from, to);
+        var plan = HasSameNames(paths) ? await PlanAsync(paths, folder) : null;
+        await RecordCreatedAsync(folder, T("Kopírovať"), () => plan is null
+            ? ShellOperations.CopyAsync(Hwnd, paths, folder)
+            : ShellOperations.CopyAsAsync(Hwnd, plan));
+    }
+
+    /// <param name="fromShelf">Presun zo zásobníka: presunuté položky zo zásobníka zmiznú (inak v ňom ostanú s novou cestou).</param>
+    private async Task MoveIntoAsync(IReadOnlyList<string> paths, string folder, bool fromShelf = false)
+    {
+        if (AnyRemote(paths, folder))
+        {
+            var transferred = await TransferAsync(paths, folder, move: true);
+            if (fromShelf) App.Shelf.RemoveTree(transferred);
+            return;
+        }
+        var plan = HasSameNames(paths) ? await PlanAsync(paths, folder) : null;
+        await RunShellAsync(() => plan is null
+            ? ShellOperations.MoveAsync(Hwnd, paths, folder)
+            : ShellOperations.MoveAsAsync(Hwnd, plan));
+        var targets = plan?.Select(p => (From: p.Path, To: Path.Combine(folder, p.Name)))
+                      ?? paths.Select(p => (From: p, To: Path.Combine(folder, Path.GetFileName(p.TrimEnd('\\')))));
+        var moved = await Task.Run(() => targets.Where(m => !Path.Exists(m.From) && Path.Exists(m.To)).ToList());
+        if (fromShelf) App.Shelf.RemoveTree(moved.Select(m => m.From));
+        PathsMoved(moved);
         _undo.Push(new Moved(moved));
+    }
+
+    /// <summary>Rovnaký názov z rôznych priečinkov (zásobník, výsledky hľadania): v cieli by sa položky prepísali navzájom.</summary>
+    private static bool HasSameNames(IReadOnlyList<string> paths) =>
+        paths.Select(p => Path.GetFileName(p.TrimEnd('\\'))).Distinct(StringComparer.OrdinalIgnoreCase).Count() < paths.Count;
+
+    private static async Task<List<(string Path, string Folder, string Name)>> PlanAsync(IReadOnlyList<string> paths, string folder)
+    {
+        var existing = await NamesAsync(folder);
+        return await Task.Run(() => FileShelf.Plan(paths.Select(p => new ShelfItem(p, Directory.Exists(p))), folder, existing)
+            .Select(p => (p.Path, folder, p.Name)).ToList());
+    }
+
+    /// <summary>Súbory zmenili miesto alebo názov: štítky a zásobník idú s nimi.</summary>
+    private static void PathsMoved(IReadOnlyCollection<(string From, string To)> moves)
+    {
+        foreach (var (from, to) in moves) App.Tags.Move(from, to);
+        App.Shelf.Relocate(moves);
     }
 
     private async Task LinkIntoAsync(IReadOnlyList<string> paths, string folder)
@@ -89,27 +122,73 @@ public partial class MainWindow
         if (!Path.Exists(path) && !path.StartsWith(@"\\", StringComparison.Ordinal)) _undo.Push(new Recycled(new[] { path }));
     }
 
+    /// <summary>Späť a Opakovať idú po jednom: rýchle Ctrl+Z, Ctrl+Y počká, kým predchádzajúce skončí.</summary>
+    private static readonly SemaphoreSlim UndoGate = new(1, 1);
+
     /// <summary>Ctrl+Z: vráti poslednú operáciu.</summary>
     private async Task UndoAsync()
     {
-        if (_undo.Pop() is not { } change) return;
+        await UndoGate.WaitAsync();
         try
         {
-            switch (UndoStack.Inverse(change))
+            if (_undo.Pop() is not { } change) return;
+            await PerformAsync(UndoStack.Inverse(change));
+            _undo.PushUndone(await ConfirmAsync(change, applied: false));
+        }
+        finally
+        {
+            UndoGate.Release();
+        }
+    }
+
+    /// <summary>Ctrl+Y (aj Ctrl+Shift+Z ako na Macu): zopakuje naposledy vrátenú operáciu.</summary>
+    private async Task RedoAsync()
+    {
+        await UndoGate.WaitAsync();
+        try
+        {
+            if (_undo.PopRedo() is not { } change) return;
+            await PerformAsync(UndoStack.Inverse(UndoStack.Inverse(change)));
+            _undo.PushRedone(await ConfirmAsync(change, applied: true));
+        }
+        finally
+        {
+            UndoGate.Release();
+        }
+    }
+
+    /// <summary>Čo sa podľa disku naozaj vykonalo. Obnovenie z Koša môže dobehnúť o chvíľu neskôr, preto viac pokusov.</summary>
+    private static async Task<FileChange?> ConfirmAsync(FileChange change, bool applied)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            var done = await Task.Run(() => UndoStack.Confirm(change, applied, Path.Exists));
+            if (done is not null || attempt == 4) return done;
+            await Task.Delay(200);
+        }
+    }
+
+    /// <summary>Vykoná krok Späť / Opakovať: presun, premenovanie, do Koša (<see cref="Recycled"/>) alebo z Koša (<see cref="Created"/>).</summary>
+    private async Task PerformAsync(FileChange action)
+    {
+        try
+        {
+            switch (action)
             {
                 case Moved back:
                     var items = back.Items.Where(i => Path.Exists(i.From))
                         .Select(i => (i.From, Path.GetDirectoryName(i.To)!, Path.GetFileName(i.To))).ToList();
                     if (items.Count > 0) await RunShellAsync(() => ShellOperations.MoveAsAsync(Hwnd, items));
-                    foreach (var i in back.Items) App.Tags.Move(i.From, i.To);
+                    PathsMoved(back.Items.ToList());
                     break;
                 case Renamed back when Path.Exists(back.From):
                     await RunShellAsync(() => ShellOperations.RenameAsync(Hwnd, back.From, Path.GetFileName(back.To)));
-                    App.Tags.Move(back.From, back.To);
+                    PathsMoved(new[] { (back.From, back.To) });
                     break;
                 case Recycled remove:
                     var existing = remove.OriginalPaths.Where(Path.Exists).ToList();
                     if (existing.Count > 0) await RunShellAsync(() => ShellOperations.DeleteAsync(Hwnd, existing));
+                    App.Shelf.RemoveTree(await Task.Run(() => existing.Where(p => !Path.Exists(p)).ToList()));
                     break;
                 case Created restore:
                     var physical = await Task.Run(() => restore.Paths.Select(VirtualFolderProvider.FindRecycled).OfType<string>().ToList());
@@ -129,11 +208,11 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>„Späť: …" do kontextového menu (prázdne miesto), ak je čo vrátiť.</summary>
+    /// <summary>„Späť: …" a „Opakovať: …" do kontextového menu (prázdne miesto), ak je čo vrátiť alebo zopakovať.</summary>
     private void AddUndoItem(ContextMenu menu)
     {
-        if (_undo.Peek is not { } last) return;
-        menu.Items.Add(Item(F("Späť: {0}", last.Title), "Ctrl+Z", () => _ = UndoAsync(), ""));
+        if (_undo.Peek is { } last) menu.Items.Add(Item(F("Späť: {0}", last.Title), "Ctrl+Z", () => _ = UndoAsync(), ""));
+        if (_undo.PeekRedo is { } next) menu.Items.Add(Item(F("Opakovať: {0}", next.Title), "Ctrl+Y", () => _ = RedoAsync(), "\uE7A6"));
     }
 
     // ---------------------------------------------------------------- pustenie súborov (drop)
@@ -220,7 +299,7 @@ public partial class MainWindow
         var action = DropActionFor(e, target.Folder, files);
         switch (action)
         {
-            case DropAction.Move: await MoveIntoAsync(files, target.Folder); break;
+            case DropAction.Move: await MoveIntoAsync(files, target.Folder, fromShelf: e.Data.GetDataPresent(ShelfDragFormat)); break;
             case DropAction.Copy: await CopyIntoAsync(files, target.Folder); break;
             case DropAction.Link: await LinkIntoAsync(files, target.Folder); break;
         }
