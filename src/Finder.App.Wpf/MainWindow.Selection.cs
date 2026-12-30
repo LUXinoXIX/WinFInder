@@ -101,6 +101,7 @@ public partial class MainWindow
         if (gone.Count == 0) return;
         if (!gone[0].StartsWith(@"\\", StringComparison.Ordinal)) _undo.Push(new Recycled(gone));
         foreach (var path in gone) App.Tags.Remove(path);
+        App.Shelf.RemoveTree(gone);
         if (_searchActive)
             foreach (var item in items.Where(i => gone.Contains(i.FullPath)).ToList()) _searchResults.Remove(item);
     }
@@ -175,7 +176,7 @@ public partial class MainWindow
         }
 
         var done = await Task.Run(() => changes.Where(c => Path.Exists(c.To) && (!Path.Exists(c.From) || targets.Contains(c.From))).ToList());
-        foreach (var (from, to) in done) App.Tags.Move(from, to);
+        PathsMoved(done);
         _undo.Push(new Moved(done));
     }
 
@@ -221,6 +222,7 @@ public partial class MainWindow
                 })));
             if (sendTo.Items.Count == 0) sendTo.IsEnabled = false;
             foreach (var copyMove in CopyMoveSubmenus(items)) menu.Items.Add(copyMove);
+            menu.Items.Add(Item(T("Pridať do zásobníka"), "Ctrl+Shift+A", () => AddToShelf(items), "\uE7B8"));
             menu.Items.Add(sendTo);
             menu.Items.Add(new Separator());
         }

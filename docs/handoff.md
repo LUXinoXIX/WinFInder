@@ -621,7 +621,17 @@ Podľa návodu `docs/aktualizacie-github.md` (varianta **A**: repozitár je vere
 - Oprava: Obľúbené alebo naposledy použitý cieľ, ktorý je koreňom zdieľaného priečinka (`\\Mac\Home`), sa bral ako disk s písmenom (výnimka v `FavoriteLook`).
 - Screenshoty `95`–`97` (v CI sú distribúcie len zapísané v registri, WSL tam nie je). **Neoverené:** otvorenie skutočnej distribúcie, kopírovanie a mazanie v nej (treba počítač s WSL). Zmeny súborov vnútri Linuxu sa nemusia ukázať samy (sledovanie zmien cez WSL nemusí fungovať), vtedy F5.
 
-### 8.46 Servery SFTP, FTPS a FTP (30. 12. 2026)
+### 8.46 Zásobník súborov, Opakovať, znovu otvoriť zavretú kartu (30. 12. 2026)
+- **Zásobník** (`Finder.Core/Operations/FileShelf.cs`, `MainWindow.Shelf.cs`): polička naspodku ľavého panela. Prázdnu ju nevidno; ukáže sa pri ťahaní súborov nad oknom alebo keď v nej niečo je. Pridať: pretiahnuť, pravý klik › „Pridať do zásobníka", `Ctrl+Shift+A`. **Presunúť sem** / **Kopírovať sem** prenesie všetko do vybraného (inak zobrazeného) priečinka; ponuka ▾: Zabaliť sem do ZIP, Kopírovať do schránky, Vyprázdniť. Po presune sa zásobník vyprázdni, po kópii ostane. Položka sa dá vytiahnuť aj jednotlivo.
+- Zásobník drží len cesty (`settings.json`, prežije reštart, spoločný pre všetky okná). Premenovanie alebo presun vo Findri cestu upraví, zmazanie položku odoberie.
+- Rovnaké názvy z rôznych priečinkov dostanú číslo („foto (2).jpg"), aj pri ťahaní z výsledkov hľadania; pri súbore, ktorý už v cieli bol, sa pýta Windows.
+- ZIP z viacerých priečinkov robí `ZipCreator` (ZIP Windowsu vie len položky z jedného priečinka).
+- **Opakovať** `Ctrl+Y` alebo `Ctrl+Shift+Z` (predtým aj `Ctrl+Shift+Z` robilo Späť); „Opakovať: …" je aj v menu prázdneho miesta. Nová operácia zoznam Opakovať zahodí. Opakuje sa len to, čo sa podľa disku naozaj vrátilo. Kópia na sieťovom disku nemá Kôš, preto sa po Späť zopakovať nedá.
+- **Ctrl+Shift+T** otvorí naposledy zavretú kartu na jej mieste, prípadne celé zavreté okno (posledných 20, len do zavretia Findra); je aj v menu karty a pruhu kariet.
+- Screenshoty `120`–`127`; `125`–`127` skúšajú presun, Späť, Opakovať a karty skutočnými klávesmi (výsledok v logu CI, riadky `keys:`).
+- **Neoverené v CI:** ťahanie myšou do zásobníka a z neho (aj z Prieskumníka).
+
+### 8.47 Servery SFTP, FTPS a FTP (30. 12. 2026)
 - **Pripojenie:** Ctrl+K, pravý klik na Sieť / Počítače v sieti / Tento počítač → „Pripojiť sa k serveru…", alebo adresa `sftp://meno@server/priečinok` do adresného riadka. Do poľa Server sa dá vložiť celá adresa. SFTP vie heslo aj súkromný kľúč (OpenSSH, PEM, PPK), FTP aj anonymne. Tlačidlo Server v druhom riadku lišty volá `ShowConnectDialog()` (zapojí ho vetva s lištou).
 - **Cesty:** vnútri `sftp:\meno@server\priečinok` (jedno `\`, aby cestu nepokazil `Path.GetDirectoryName`), používateľ vidí `sftp://…` (`RemotePath.Display`). Rozlišuje sa cez `RemotePath.IsRemote`.
 - **Jadro** `Finder.Core/Remote`: `RemoteConnections` (najviac 3 pripojenia na server, heslo a totožnosť servera), `RemoteFolderProvider` (stĺpce, zoznam, hľadanie), `FileTransfer` (kopírovanie, presun, premenovanie, mazanie), `LocalFileStore`. **Klienti** `Finder.Remote`: SSH.NET, FluentFTP (obe MIT, `docs/licencie-kniznic.md`).

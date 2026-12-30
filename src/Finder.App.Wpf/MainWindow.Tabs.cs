@@ -11,7 +11,7 @@ using Finder.Shell;
 namespace FinderApp;
 
 /// <summary>
-/// Karty ako vo Finderi: Ctrl+T nová karta (s rovnakým priečinkom), Ctrl+W zavrie kartu, Ctrl+Tab / Ctrl+Shift+Tab
+/// Karty ako vo Finderi: Ctrl+T nová karta (s rovnakým priečinkom), Ctrl+W zavrie kartu, Ctrl+Shift+T ju znovu otvorí, Ctrl+Tab / Ctrl+Shift+Tab
 /// prepína, stredné tlačidlo myši na karte ju zavrie, na priečinku ho otvorí na novej karte.
 /// Každá karta má vlastný ColumnNavigator (stĺpce, výber, história) a vlastné zobrazenie.
 /// </summary>
@@ -55,16 +55,41 @@ public partial class MainWindow
     private void OnNewTabClick(object sender, RoutedEventArgs e) => NewTab(_nav.CurrentPath, _nav.RootPath);
 
     /// <summary>Nová karta za aktívnou. Bez cesty otvorí rovnaké miesto ako aktívna karta (Finder: nová karta = rovnaký priečinok).</summary>
-    private void NewTab(string? path, string? root = null)
+    private void NewTab(string? path, string? root = null, int? index = null)
     {
         SaveTabState();
-        var tab = _tabs.Add(CreateTab());
+        var tab = index is { } place ? _tabs.Insert(place, CreateTab()) : _tabs.Add(CreateTab());
         ActivateTab(tab);
         var target = path ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         Navigate(() => tab.Nav.OpenAsync(target, root));
     }
 
-    private void CloseTab(int index)
+    /// <summary>Naposledy zavreté karty a okná, spoločné pre všetky okná (Ctrl+Shift+T).</summary>
+    private static readonly ClosedTabs _closedTabs = new();
+
+    /// <summary>Karty okna prešli do iného okna (zlúčenie): okno sa nezapisuje ako zavreté.</summary>
+    private bool _tabsMovedAway;
+
+    /// <summary>Ctrl+Shift+T: znovu otvorí naposledy zavretú kartu (na jej mieste) alebo okno. Zmazané priečinky preskočí.</summary>
+    private async Task ReopenClosedTabAsync()
+    {
+        while (_closedTabs.Take() is { } closed)
+        {
+            if (await ExistingSessionAsync(new() { closed.Session }, servers: true) is not [var window, ..]) continue;
+            if (closed.Index is { } index)
+            {
+                NewTab(window.Tabs[0].Path, window.Tabs[0].Root, index);
+                ApplyViewName(window.Tabs[0].View);
+            }
+            else
+            {
+                OpenRestoredWindow(window, this);
+            }
+            return;
+        }
+    }
+
+    private void CloseTab(int index, bool remember = true)
     {
         if (_tabs.Count == 1)
         {
@@ -73,6 +98,8 @@ public partial class MainWindow
         }
         var closingActive = index == _tabs.ActiveIndex;
         if (closingActive) SaveTabState();
+        if (remember && index >= 0 && index < _tabs.Count && _tabs.Tabs[index] is { Nav.CurrentPath: { } path } tab)
+            _closedTabs.AddTab(new TabSession(path, tab.Nav.RootPath, tab.View.ToString()), index);
         _tabs.Close(index);
         if (closingActive) ActivateTab(_tabs.Active!);
         else UpdateTabStrip();
@@ -280,7 +307,7 @@ public partial class MainWindow
         var index = _tabs.IndexOf(tab);
         if (index < 0 || _tabs.Count < 2) return;
         var request = new Finder.Core.Integration.LaunchRequest(tab.Nav.CurrentPath, null, tab.Nav.RootPath);
-        CloseTab(index);
+        CloseTab(index, remember: false);
         var cursor = PointToScreen(Mouse.GetPosition(this));
         var dpi = VisualTreeHelper.GetDpi(this);
         var window = new MainWindow(request)
@@ -320,6 +347,7 @@ public partial class MainWindow
             if (local.X < 0 || local.Y < -8 || local.X > other.ActualWidth || local.Y > other.TabArea.ActualHeight + 8) continue;
             other.NewTab(_nav.CurrentPath, _nav.RootPath);
             other.Activate();
+            _tabsMovedAway = true;
             Close();
             return;
         }
@@ -336,6 +364,7 @@ public partial class MainWindow
             other.SaveTabState();
             foreach (var tab in other._tabs.Tabs.ToList())
                 if (tab.Nav.CurrentPath is { } path) NewTab(path, tab.Nav.RootPath);
+            other._tabsMovedAway = true;
             other.Close();
         }
         SelectTab(keep);
@@ -353,6 +382,7 @@ public partial class MainWindow
         var merge = Item(T("Zlúčiť všetky okná"), null, MergeAllWindows, "\uE8A9");
         merge.IsEnabled = Application.Current.Windows.OfType<MainWindow>().Count() > 1;
         menu.Items.Add(merge);
+        menu.Items.Add(ReopenTabItem());
         menu.Items.Add(new Separator());
         var closeOthers = Item(T("Zavrieť ostatné karty"), null, () =>
         {
@@ -365,12 +395,19 @@ public partial class MainWindow
         return menu;
     }
 
+    private MenuItem ReopenTabItem()
+    {
+        var item = Item(T("Znovu otvoriť zavretú kartu"), "Ctrl+Shift+T", () => _ = ReopenClosedTabAsync(), "\uE7A7");
+        item.IsEnabled = _closedTabs.Count > 0;
+        return item;
+    }
+
     private void TearOffTabToNewWindow(TabState tab)
     {
         var index = _tabs.IndexOf(tab);
         if (index < 0 || _tabs.Count < 2) return;
         var request = new Finder.Core.Integration.LaunchRequest(tab.Nav.CurrentPath, null, tab.Nav.RootPath);
-        CloseTab(index);
+        CloseTab(index, remember: false);
         OpenWindow(request, this);
     }
 
@@ -387,6 +424,9 @@ public partial class MainWindow
         if (!ctrl) return false;
         switch (key)
         {
+            case Key.T when shift:
+                _ = ReopenClosedTabAsync();
+                return true;
             case Key.T:
                 NewTab(_nav.CurrentPath, _nav.RootPath);
                 return true;
