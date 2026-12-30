@@ -86,6 +86,9 @@ public sealed class AppOptions
     public IReadOnlyList<string> Favorites { get; init; } = Array.Empty<string>();
     public IReadOnlyList<(string Path, string Tag)> Tags { get; init; } = Array.Empty<(string, string)>();
 
+    /// <summary>--shelf "a.txt|Fotky": položky v zásobníku súborov, relatívne k --open (screenshot).</summary>
+    public IReadOnlyList<string> Shelf { get; init; } = Array.Empty<string>();
+
     public static AppOptions Parse(string[] args)
     {
         string? Get(string name)
@@ -105,6 +108,7 @@ public sealed class AppOptions
             NoAddressBar = args.Any(a => a.Equals("--no-address", StringComparison.OrdinalIgnoreCase)),
             SidebarAccent = args.Any(a => a.Equals("--sidebar-accent", StringComparison.OrdinalIgnoreCase)),
             Search = Get("--search"),
+            Shelf = Get("--shelf")?.Split('|', StringSplitOptions.RemoveEmptyEntries) ?? Array.Empty<string>(),
             Info = args.Any(a => a.Equals("--info", StringComparison.OrdinalIgnoreCase)),
             ContextMenu = Get("--context-menu"),
             SectionOrder = Get("--section-order"),
