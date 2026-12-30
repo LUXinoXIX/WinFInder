@@ -22,11 +22,27 @@ public partial class MainWindow
     // ---------------------------------------------------------------- Rýchle akcie
 
     /// <summary>Podmenu „Rýchle akcie", ak sú všetky vybrané položky obrázky na disku; inak null.</summary>
-    private MenuItem? QuickActionsSubmenu(IReadOnlyList<FileSystemItem> items)
+    private MenuItem? QuickActionsSubmenu(IReadOnlyList<FileSystemItem> items) => Submenu(T("Rýchle akcie"), "\uE945", QuickActionItems(items));
+
+    private static MenuItem? Submenu(string title, string glyph, IReadOnlyList<Control> entries)
     {
-        if (items.Count == 0 || items.Any(i => i.IsDirectory || !ImageActions.Extensions.Contains(Path.GetExtension(i.Name)) || !IsRealFile(i))) return null;
+        if (entries.Count == 0) return null;
+        var menu = Item(title, null, null, glyph);
+        foreach (var entry in entries) menu.Items.Add(entry);
+        return menu;
+    }
+
+    /// <summary>Sú všetky vybrané položky obrázky? Len podľa názvu a cesty (volá sa pri každej zmene výberu, na disk nesiaha).</summary>
+    private static bool OffersQuickActions(IReadOnlyList<FileSystemItem> items) =>
+        items.Count > 0 && items.All(i => !i.IsDirectory && ImageActions.Extensions.Contains(Path.GetExtension(i.Name))
+            && IsRealFolderPath(i.FullPath) && !VirtualFolderProvider.IsInRecycleBin(i.FullPath));
+
+    /// <summary>Položky ponuky Rýchle akcie pre vybrané súbory (pravý klik, panel náhľadu, lišta). Prázdne, ak to nie sú obrázky na disku.</summary>
+    private IReadOnlyList<Control> QuickActionItems(IReadOnlyList<FileSystemItem> items)
+    {
+        if (!OffersQuickActions(items) || !items.All(IsRealFile)) return [];
         var paths = InDisplayOrder(items).Select(i => i.FullPath).ToList();
-        var menu = Item(T("Rýchle akcie"), null, null, "\uE945");
+        var entries = new List<Control>();
 
         if (paths.All(p => ImageActions.Rotatable.Contains(Path.GetExtension(p))))
         {
@@ -36,22 +52,30 @@ public partial class MainWindow
                 icon.RenderTransformOrigin = new Point(0.5, 0.5);
                 icon.RenderTransform = new ScaleTransform(-1, 1);
             }
-            menu.Items.Add(left);
-            menu.Items.Add(Item(T("Otočiť doprava"), null, () => _ = RotateAsync(paths, clockwise: true), "\uE7AD"));
-            menu.Items.Add(new Separator());
+            entries.Add(left);
+            entries.Add(Item(T("Otočiť doprava"), null, () => _ = RotateAsync(paths, clockwise: true), "\uE7AD"));
+            entries.Add(new Separator());
         }
 
         var toJpeg = paths.Where(p => !ImageActions.IsJpegName(p)).ToList();
         var toPng = paths.Where(p => !Path.GetExtension(p).Equals(".png", StringComparison.OrdinalIgnoreCase)).ToList();
-        if (toJpeg.Count > 0) menu.Items.Add(Item(T("Previesť na JPG"), null, () => _ = ConvertAsync(toJpeg, _ => true), "\uE91B"));
-        if (toPng.Count > 0) menu.Items.Add(Item(T("Previesť na PNG"), null, () => _ = ConvertAsync(toPng, _ => false), "\uE91B"));
+        if (toJpeg.Count > 0) entries.Add(Item(T("Previesť na JPG"), null, () => _ = ConvertAsync(toJpeg, _ => true), "\uE91B"));
+        if (toPng.Count > 0) entries.Add(Item(T("Previesť na PNG"), null, () => _ = ConvertAsync(toPng, _ => false), "\uE91B"));
         var resize = Item(T("Zmenšiť kópiu"), null, null, "\uE73F");
         foreach (var (title, side) in new[] { (T("Veľká (2048 px)"), 2048), (T("Stredná (1280 px)"), 1280), (T("Malá (640 px)"), 640) })
             resize.Items.Add(Item(title, null, () => _ = ConvertAsync(paths, KeepsJpeg, side)));
-        menu.Items.Add(resize);
-        menu.Items.Add(new Separator());
-        menu.Items.Add(Item(paths.Count == 1 ? T("Vytvoriť PDF") : F("Vytvoriť jedno PDF ({0})", ItemCount(paths.Count)), null, () => _ = CreatePdfAsync(paths), "\uEA90"));
-        return menu;
+        entries.Add(resize);
+        entries.Add(new Separator());
+        entries.Add(Item(paths.Count == 1 ? T("Vytvoriť PDF") : F("Vytvoriť jedno PDF ({0})", ItemCount(paths.Count)), null, () => _ = CreatePdfAsync(paths), "\uEA90"));
+        return entries;
+    }
+
+    /// <summary>„Rýchle akcie ▾" v paneli náhľadu: tá istá ponuka ako pri pravom kliknutí.</summary>
+    private void OnPreviewActionsClick(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu { PlacementTarget = PreviewActionsButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        foreach (var entry in QuickActionItems(SelectedItems)) menu.Items.Add(entry);
+        if (menu.Items.Count > 0) menu.IsOpen = true;
     }
 
     /// <summary>Zmenšená kópia ostane PNG, ak originál môže mať priehľadnosť; fotky (JPG, HEIC…) sú JPG.</summary>
@@ -104,15 +128,33 @@ public partial class MainWindow
     // ---------------------------------------------------------------- balenie
 
     /// <summary>„Komprimovať inak": 7z, TAR.GZ, TAR (ZIP má vlastnú položku). Null pri virtuálnych miestach.</summary>
-    private MenuItem? PackSubmenu(IReadOnlyList<FileSystemItem> items)
+    private MenuItem? PackSubmenu(IReadOnlyList<FileSystemItem> items) => Submenu(T("Komprimovať inak"), "\uF012", PackItems(items));
+
+    /// <summary>Celá ponuka Archív pre lištu: Rozbaliť sem (jeden archív), ZIP, 7z, TAR.GZ, TAR. Prázdna, ak sa nedá nič.</summary>
+    private IReadOnlyList<Control> ArchiveItems(IReadOnlyList<FileSystemItem> items)
     {
-        if (items.Count == 0 || items.Any(i => i.IsDevice || !IsRealFolderPath(i.FullPath) || Path.GetDirectoryName(i.FullPath) is null)) return null;
-        var paths = items.Select(i => i.FullPath).ToList();
-        var menu = Item(T("Komprimovať inak"), null, null, "\uF012");
-        menu.Items.Add(Item(T("7z (najmenší, pomalší)"), null, () => _ = PackAsync(items, PackFormat.SevenZip)));
-        menu.Items.Add(Item(T("TAR.GZ (Linux, Mac)"), null, () => _ = PackAsync(items, PackFormat.TarGz)));
-        menu.Items.Add(Item(T("TAR (bez kompresie)"), null, () => _ = PackAsync(items, PackFormat.Tar)));
-        return menu;
+        var pack = PackItems(items);
+        if (pack.Count == 0) return [];
+        var entries = new List<Control>();
+        if (items.Count == 1 && IsArchive(items[0]))
+        {
+            entries.Add(Item(T("Rozbaliť sem"), null, () => _ = ExtractArchiveAsync(items[0]), "\uE8B7"));
+            entries.Add(new Separator());
+        }
+        entries.Add(Item(T("Komprimovať do ZIP"), null, () => _ = CompressAsync(items), "\uF012"));
+        entries.AddRange(pack);
+        return entries;
+    }
+
+    private IReadOnlyList<Control> PackItems(IReadOnlyList<FileSystemItem> items)
+    {
+        if (items.Count == 0 || items.Any(i => i.IsDevice || !IsRealFolderPath(i.FullPath) || Path.GetDirectoryName(i.FullPath) is null)) return [];
+        return
+        [
+            Item(T("7z (najmenší, pomalší)"), null, () => _ = PackAsync(items, PackFormat.SevenZip)),
+            Item(T("TAR.GZ (Linux, Mac)"), null, () => _ = PackAsync(items, PackFormat.TarGz)),
+            Item(T("TAR (bez kompresie)"), null, () => _ = PackAsync(items, PackFormat.Tar)),
+        ];
     }
 
     private Task PackAsync(IReadOnlyList<FileSystemItem> items, PackFormat format)

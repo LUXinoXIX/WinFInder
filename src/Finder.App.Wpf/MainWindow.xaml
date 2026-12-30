@@ -636,6 +636,13 @@
               <Button Style="{StaticResource OutlineButton}" Content="{local:T 'Quick Look · Medzerník'}" Margin="0,0,0,8"
                       ToolTip="{local:T 'Veľký náhľad (medzerník)'}" Click="OnQuickLookClick"/>
             </WrapPanel>
+            <Button x:Name="PreviewActionsButton" Style="{StaticResource OutlineButton}" HorizontalAlignment="Left" Visibility="Collapsed"
+                    Click="OnPreviewActionsClick">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{local:T 'Rýchle akcie'}"/>
+                <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10" Margin="8,0,0,0" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
           </StackPanel>
         </ScrollViewer>
       </Border>
