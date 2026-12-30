@@ -246,7 +246,7 @@ Shot '103-dual-hybrid'         'light' $logo '--dual Projekty --style hybrid'
 Shot '104-dual-search'         'light' $logo '--dual Fotky --search "a"'
 # Druhý riadok lišty s ďalšími funkciami (dvojitá šípka vpravo)
 Shot '107-more-bar'            'light' $logo '--more --lang sk'
-Shot '108-more-bar-dual-dark'  'dark'  $logo '--more --dual Fotky --lang sk'
+Shot '108-more-bar-dual-dark'  'dark'  $logo '--shelf "Zoznam úloh.txt|Fotky" --more --dual Fotky --lang sk'
 Shot '109-more-bar-hybrid'     'light' $logo '--more --style hybrid'
 Shot '110-more-bar-de'         'light' $logo '--more --lang de'
 # Skutočná klávesnica a myš: zapnúť, Tab, klik do druhého panela, kopírovať, presunúť, vrátiť, vypnúť.
@@ -254,10 +254,33 @@ $dualDir = Join-Path $env:TEMP 'finder-dva-panely'
 Remove-Item $dualDir -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path (Join-Path $dualDir 'A'), (Join-Path $dualDir 'B') | Out-Null
 'a' | Set-Content (Join-Path $dualDir 'A\kopia.txt'); 'b' | Set-Content (Join-Path $dualDir 'B\presun.txt')
-Shot '105-dual-keys' 'light' 'kopia.txt' "--dual `"$(Join-Path $dualDir 'B')`" --send-keys `"pane:copy tab tab click:presun.txt pane:move`"" (Join-Path $dualDir 'A')
+Shot '105-dual-keys' 'light' 'kopia.txt' "--dual `"$(Join-Path $dualDir 'B')`" --send-keys `"pane:copy tab tab row:presun.txt pane:move`"" (Join-Path $dualDir 'A')
 $dualFiles = (Get-ChildItem $dualDir -Recurse -File | ForEach-Object { $_.FullName.Substring($dualDir.Length + 1) } | Sort-Object) -join ', '
 Write-Host "dva panely, súbory po teste (má byť A\kopia.txt, A\presun.txt, B\kopia.txt): $dualFiles"
 Shot '106-dual-toggle' 'light' $logo '--send-keys "ctrl+shift+S tab ctrl+shift+S"'
+# Zavretá karta s dvoma panelmi sa vráti aj s druhým panelom (posledný riadok keys: panes=2)
+Shot '111-dual-reopen' 'light' $logo '--send-keys "ctrl+T ctrl+shift+S ctrl+W ctrl+shift+T"'
+
+# Zásobník súborov: súbory z rôznych priečinkov naspodku ľavého panela
+$shelf = '--shelf "Zoznam úloh.txt|Fotky|Projekty\Finder pre Windows\logo.png|Projekty\Finder pre Windows\Poznámky.md"'
+Shot '120-shelf'               'light' $logo $shelf
+Shot '121-shelf-dark'          'dark'  $logo "$shelf --style hybrid"
+Shot '122-shelf-he'            'light' $logo "$shelf --lang he"
+Shot '123-shelf-de-compact'    'light' $logo "$shelf --lang de --style compact"
+Shot '124-shelf-menu-add'      'light' $logo '--context-menu "Pridať do zásobníka"'
+# Skutočný presun zo zásobníka: dva súbory s rovnakým názvom z A a B do Ciel, potom Späť a Opakovať, kópia (výsledok v logu keys)
+$shelfDir = Join-Path $env:TEMP 'finder-shelf'
+Remove-Item -Recurse -Force $shelfDir -ErrorAction SilentlyContinue
+foreach ($d in 'A', 'B', 'Ciel') { New-Item -ItemType Directory -Force -Path (Join-Path $shelfDir $d) | Out-Null }
+foreach ($d in 'A', 'B') { Set-Content -Path (Join-Path $shelfDir "$d\foto.txt") -Value $d -Encoding UTF8 }
+$shelfTest = '--shelf "A\foto.txt|B\foto.txt" --send-keys'
+Shot '125-shelf-move-undo-redo' 'light' 'Ciel' "$shelfTest `"click:ShelfMoveButton ctrl+Z ctrl+Y ctrl+Z`"" $shelfDir
+Get-ChildItem -Recurse -File $shelfDir | ForEach-Object { Write-Host "  po Späť: $($_.FullName) = $(Get-Content $_.FullName)" }
+Shot '126-shelf-copy-undo-redo' 'light' 'Ciel' "$shelfTest `"click:ShelfCopyButton ctrl+Z ctrl+Y`"" $shelfDir
+Get-ChildItem -Recurse -File $shelfDir | ForEach-Object { Write-Host "  po kópii: $($_.FullName) = $(Get-Content $_.FullName)" }
+Remove-Item -Recurse -Force $shelfDir -ErrorAction SilentlyContinue
+# Zavretá karta späť (Ctrl+Shift+T) a pridanie do zásobníka (Ctrl+Shift+A)
+Shot '127-reopen-tab-add-shelf' 'light' 'Projekty' '--send-keys "ctrl+T ctrl+W ctrl+shift+T ctrl+shift+A"'
 
 # ZIP ako priečinok (archív sa vytvorí mimo ukážkových súborov)
 $zip = Join-Path $out 'Ukážka.zip'

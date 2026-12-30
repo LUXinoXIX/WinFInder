@@ -122,6 +122,13 @@ public partial class MainWindow
             case Key.D when ctrl:
                 if (item is not null) _ = DuplicateAsync(item);
                 return true;
+            case Key.Y when ctrl && !shift:
+            case Key.Z when ctrl && shift:
+                _ = RedoAsync();
+                return true;
+            case Key.A when ctrl && shift:
+                AddToShelf(SelectedItems);
+                return true;
             case Key.Z when ctrl:
                 _ = UndoAsync();
                 return true;
@@ -364,6 +371,7 @@ public partial class MainWindow
             })));
         if (sendTo.Items.Count == 0) sendTo.IsEnabled = false;
         foreach (var copyMove in CopyMoveSubmenus(new[] { item })) menu.Items.Add(copyMove);
+        if (IsRealFolderPath(item.FullPath)) menu.Items.Add(Item(T("Pridať do zásobníka"), "Ctrl+Shift+A", () => AddToShelf(new[] { item }), "\uE7B8"));
         menu.Items.Add(sendTo);
         menu.Items.Add(new Separator());
 
@@ -546,6 +554,7 @@ public partial class MainWindow
         {
             RecordRecycled(item.FullPath);
             App.Tags.Remove(item.FullPath);
+            App.Shelf.RemoveTree(new[] { item.FullPath });
             if (_searchActive) _searchResults.Remove(item);
         }
     }

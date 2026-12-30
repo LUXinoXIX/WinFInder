@@ -621,16 +621,26 @@ Podľa návodu `docs/aktualizacie-github.md` (varianta **A**: repozitár je vere
 - Oprava: Obľúbené alebo naposledy použitý cieľ, ktorý je koreňom zdieľaného priečinka (`\\Mac\Home`), sa bral ako disk s písmenom (výnimka v `FavoriteLook`).
 - Screenshoty `95`–`97` (v CI sú distribúcie len zapísané v registri, WSL tam nie je). **Neoverené:** otvorenie skutočnej distribúcie, kopírovanie a mazanie v nej (treba počítač s WSL). Zmeny súborov vnútri Linuxu sa nemusia ukázať samy (sledovanie zmien cez WSL nemusí fungovať), vtedy F5.
 
-### 8.46 Dva panely vedľa seba (30. 12. 2026)
+### 8.46 Zásobník súborov, Opakovať, znovu otvoriť zavretú kartu (30. 12. 2026)
+- **Zásobník** (`Finder.Core/Operations/FileShelf.cs`, `MainWindow.Shelf.cs`): polička naspodku ľavého panela. Prázdnu ju nevidno; ukáže sa pri ťahaní súborov nad oknom alebo keď v nej niečo je. Pridať: pretiahnuť, pravý klik › „Pridať do zásobníka", `Ctrl+Shift+A`. **Presunúť sem** / **Kopírovať sem** prenesie všetko do vybraného (inak zobrazeného) priečinka; ponuka ▾: Zabaliť sem do ZIP, Kopírovať do schránky, Vyprázdniť. Po presune sa zásobník vyprázdni, po kópii ostane. Položka sa dá vytiahnuť aj jednotlivo.
+- Zásobník drží len cesty (`settings.json`, prežije reštart, spoločný pre všetky okná). Premenovanie alebo presun vo Findri cestu upraví, zmazanie položku odoberie.
+- Rovnaké názvy z rôznych priečinkov dostanú číslo („foto (2).jpg"), aj pri ťahaní z výsledkov hľadania; pri súbore, ktorý už v cieli bol, sa pýta Windows.
+- ZIP z viacerých priečinkov robí `ZipCreator` (ZIP Windowsu vie len položky z jedného priečinka).
+- **Opakovať** `Ctrl+Y` alebo `Ctrl+Shift+Z` (predtým aj `Ctrl+Shift+Z` robilo Späť); „Opakovať: …" je aj v menu prázdneho miesta. Nová operácia zoznam Opakovať zahodí. Opakuje sa len to, čo sa podľa disku naozaj vrátilo. Kópia na sieťovom disku nemá Kôš, preto sa po Späť zopakovať nedá.
+- **Ctrl+Shift+T** otvorí naposledy zavretú kartu na jej mieste, prípadne celé zavreté okno (posledných 20, len do zavretia Findra); je aj v menu karty a pruhu kariet.
+- Screenshoty `120`–`127`; `125`–`127` skúšajú presun, Späť, Opakovať a karty skutočnými klávesmi (výsledok v logu CI, riadky `keys:`).
+- **Neoverené v CI:** ťahanie myšou do zásobníka a z neho (aj z Prieskumníka).
+
+### 8.47 Dva panely vedľa seba (30. 12. 2026)
 - **Ctrl+Shift+S**, pravý klik na prázdne miesto alebo na aktívnu kartu › „Dva panely" / „Jeden panel". Ikonka je v skupine zobrazení za čiarou: jedna, ukazuje režim, do ktorého sa klikom prepne.
 - Karta má `Left` a nepovinný `Right` (`PaneState`: vlastný `ColumnNavigator`, aktívny stĺpec, šírky). `_nav` a `_vms` vždy ukazujú na **aktívny** panel, preto ľavý panel, Späť, cestná lišta, skratky aj ponuky fungujú bez zmeny. Všetko je v `MainWindow.DualPane.cs`.
 - Panel sa prepne kliknutím kamkoľvek do neho, klávesom Tab alebo fokusom. Aktívny má hore modrý pásik a farebný výber, druhý sivý výber.
 - Pod aktívnym panelom „Kopírovať vpravo / vľavo" a „Presunúť vpravo / vľavo" (`TransferToOtherPaneAsync` → `CopyIntoAsync` / `MoveIntoAsync`, takže funguje Ctrl+Z). Pravidlá v `Finder.Core/Operations/PaneTransfer.cs` s testami; pri hebrejčine a arabčine sa smer otočí.
 - Pri dvoch paneloch: náhľad je skrytý (Quick Look medzerníkom funguje), zobrazenie sú vždy stĺpce, adresu ukazuje hlavička panela. Hľadanie zaberie celú plochu. Po vypnutí ostane panel, v ktorom sa pracovalo; druhý sa pamätá, kým je karta otvorená.
 - Obnovenie po reštarte: `TabSession.Second`, `SecondRoot`, `SecondActive`. Druhý panel prejde aj s kartou do iného okna.
-- Screenshoty `100`–`106` (`--dual <priečinok>`, `--dual-select <cesta>`). `105` je skutočný test: Tab, klik myšou do druhého panela, kopírovanie a presun; výsledok súborov je v logu CI. `--send-keys` vie navyše `click:<názov>`, `pane:copy`, `pane:move`.
+- Screenshoty `100`–`106` (`--dual <priečinok>`, `--dual-select <cesta>`). `105` je skutočný test: Tab, klik myšou do druhého panela, kopírovanie a presun; výsledok súborov je v logu CI. `--send-keys` vie navyše `row:<názov>`, `pane:copy`, `pane:move`.
 
-### 8.47 Druhý riadok lišty (30. 12. 2026, schválené používateľom)
+### 8.48 Druhý riadok lišty (30. 12. 2026, schválené používateľom)
 - Dvojitá šípka úplne vpravo alebo **Ctrl+Shift+E** ukáže pod lištou riadok ikoniek s popismi. V základe je skrytý; stav si Finder pamätá (`AppSettings.MoreToolbar`). „Štítky" sa z hornej lišty presunuli sem.
-- Tlačidlá sú v `MainWindow.MoreBar.cs`, `CreateMoreTools`: nová funkcia = jeden riadok. Schválené poradie: Štítky, Plochy | Zásobník, Akcie, Archív, Premenovať | Filter, Miesto, Duplikáty, Porovnať | Server. **Pridávať len hotové funkcie**, zatiaľ sú tam Štítky a Premenovať.
+- Tlačidlá sú v `MainWindow.MoreBar.cs`, `CreateMoreTools`: nová funkcia = jeden riadok. Schválené poradie: Štítky, Plochy | Zásobník, Akcie, Archív, Premenovať | Filter, Miesto, Duplikáty, Porovnať | Server. **Pridávať len hotové funkcie**, zatiaľ sú tam Štítky, Zásobník (s počtom) a Premenovať.
 - Pravidlo používateľa: nové ikonky najprv ukázať na návrhu, základná lišta ostáva malá. Screenshoty `107`–`110` (`--more`).

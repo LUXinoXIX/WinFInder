@@ -50,7 +50,7 @@ public partial class MainWindow
         Resources["IconTileHeight"] = icon + 12 + (text - 1) * 3 + 6 + extra;
         Resources["IconCellWidth"] = tileWidth + 8;
         Resources["IconCellHeight"] = icon + 12 + (text - 1) * 3 + 14 + extra;
-        foreach (var list in new Control[] { ColumnsScroll, DetailsList, IconsList, SearchList })
+        foreach (var list in new Control[] { ColumnsScroll, ColumnsScroll2, DetailsList, IconsList, SearchList })
             list.FontSize = text;
         if (changedIcon && _view == ViewMode.Icons)
         {

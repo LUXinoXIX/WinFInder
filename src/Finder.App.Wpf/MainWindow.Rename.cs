@@ -168,7 +168,7 @@ public partial class MainWindow
         }
         if (!done) return;
         RecordRenamed(item.FullPath, Path.Combine(folder, name));
-        App.Tags.Move(item.FullPath, Path.Combine(folder, name));
+        PathsMoved(new[] { (item.FullPath, Path.Combine(folder, name)) });
         if (_searchActive)
         {
             var index = _searchResults.IndexOf(item);
