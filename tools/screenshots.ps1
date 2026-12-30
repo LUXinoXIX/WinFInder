@@ -238,6 +238,27 @@ Shot '92-update-button'       'light' $logo '--update-demo 1.0.999'
 Shot '93-update-about'        'light' $logo '--update-demo 1.0.999 --about'
 Shot '94-update-about-dark'   'dark'  $logo '--update-demo 1.0.999 --about --lang en'
 
+# Zásobník súborov: súbory z rôznych priečinkov naspodku ľavého panela
+$shelf = '--shelf "Zoznam úloh.txt|Fotky|Projekty\Finder pre Windows\logo.png|Projekty\Finder pre Windows\Poznámky.md"'
+Shot '120-shelf'               'light' $logo $shelf
+Shot '121-shelf-dark'          'dark'  $logo "$shelf --style hybrid"
+Shot '122-shelf-he'            'light' $logo "$shelf --lang he"
+Shot '123-shelf-de-compact'    'light' $logo "$shelf --lang de --style compact"
+Shot '124-shelf-menu-add'      'light' $logo '--context-menu "Pridať do zásobníka"'
+# Skutočný presun zo zásobníka: dva súbory s rovnakým názvom z A a B do Ciel, potom Späť a Opakovať, kópia (výsledok v logu keys)
+$shelfDir = Join-Path $env:TEMP 'finder-shelf'
+Remove-Item -Recurse -Force $shelfDir -ErrorAction SilentlyContinue
+foreach ($d in 'A', 'B', 'Ciel') { New-Item -ItemType Directory -Force -Path (Join-Path $shelfDir $d) | Out-Null }
+foreach ($d in 'A', 'B') { Set-Content -Path (Join-Path $shelfDir "$d\foto.txt") -Value $d -Encoding UTF8 }
+$shelfTest = '--shelf "A\foto.txt|B\foto.txt" --send-keys'
+Shot '125-shelf-move-undo-redo' 'light' 'Ciel' "$shelfTest `"click:ShelfMoveButton ctrl+Z ctrl+Y ctrl+Z`"" $shelfDir
+Get-ChildItem -Recurse -File $shelfDir | ForEach-Object { Write-Host "  po Späť: $($_.FullName) = $(Get-Content $_.FullName)" }
+Shot '126-shelf-copy-undo-redo' 'light' 'Ciel' "$shelfTest `"click:ShelfCopyButton ctrl+Z ctrl+Y`"" $shelfDir
+Get-ChildItem -Recurse -File $shelfDir | ForEach-Object { Write-Host "  po kópii: $($_.FullName) = $(Get-Content $_.FullName)" }
+Remove-Item -Recurse -Force $shelfDir -ErrorAction SilentlyContinue
+# Zavretá karta späť (Ctrl+Shift+T) a pridanie do zásobníka (Ctrl+Shift+A)
+Shot '127-reopen-tab-add-shelf' 'light' 'Projekty' '--send-keys "ctrl+T ctrl+W ctrl+shift+T ctrl+shift+A"'
+
 # ZIP ako priečinok (archív sa vytvorí mimo ukážkových súborov)
 $zip = Join-Path $out 'Ukážka.zip'
 Compress-Archive -Path (Join-Path $folder 'Projekty') -DestinationPath $zip -Force
@@ -259,7 +280,10 @@ Remove-Item $archives -Recurse
 # Rýchle akcie s obrázkami: test kodekov Windows (výsledok v logu „images: …" a 101-*.images.txt) a ponuka
 $images = Join-Path $env:TEMP 'Obrázky'
 New-Item -ItemType Directory -Force -Path $images | Out-Null
+Copy-Item (Join-Path $root 'tests/Finder.Core.Tests/Images/otocena.heic') (Join-Path $images 'iPhone.heic') -Force
 Shot '101-image-test'         'light' '' "--view icons --image-test `"$images`"" $images
 Shot '102-menu-quick-actions' 'light' 'Pláž.jpg' '--context-menu "Rýchle akcie"' $images
 Shot '103-menu-quick-multi'   'dark'  'Diagram.png|Pláž.jpg' '--context-menu "Rýchle akcie"' $images
+Shot '104-heic-preview'       'light' 'iPhone.heic' '' $images
+Shot '105-heic-quicklook'     'dark'  'iPhone.heic' '--quicklook' $images
 Remove-Item $images -Recurse

@@ -9,5 +9,7 @@
   <ItemGroup>
     <!-- Archívy 7z, RAR a TAR.BZ2/XZ/ZST (MIT, čisté C#; RAR len čítanie). Verzia 1.0.0 na NuGet je omylom zverejnená, nepoužívať. -->
     <PackageReference Include="SharpCompress" Version="0.50.12" />
+    <!-- Len natívna knižnica libheif (HEIC, AVIF; LGPL): volá ju Images/HeifImage.cs, obal PhotoSauce sa nepoužíva. -->
+    <PackageReference Include="PhotoSauce.NativeCodecs.Libheif" Version="1.23.5-preview1" IncludeAssets="native" />
   </ItemGroup>
 </Project>

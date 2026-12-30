@@ -15,7 +15,7 @@ public static class ImageActions
 {
     public static readonly HashSet<string> Extensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".jpg", ".jpeg", ".jfif", ".png", ".bmp", ".gif", ".tif", ".tiff", ".webp", ".heic", ".heif", ".avif",
+        ".jpg", ".jpeg", ".jfif", ".png", ".bmp", ".gif", ".tif", ".tiff", ".webp", ".heic", ".heif", ".hif", ".avif",
     };
 
     /// <summary>Formáty, ktoré vie Windows aj zapísať, takže sa dajú otočiť na mieste.</summary>
@@ -77,30 +77,67 @@ public static class ImageActions
     /// </summary>
     public static Task<string?> ConvertAsync(string path, bool jpeg, int? maxSide = null, CancellationToken token = default) => Task.Run(() => Guard(path, async () =>
     {
+        if (HeifImage.IsHeifName(path) && await DecodeHeifAsync(path) is { } photo)
+        {
+            if (maxSide is { } side && Math.Max(photo.Width, photo.Height) <= side) return null;
+            token.ThrowIfCancellationRequested();
+            var data = await EncodeAsync((photo.Bgra, photo.Width, photo.Height), jpeg, null, maxSide);
+            return Save(path, jpeg && photo.Exif is { } exif ? JpegOrientation.WithExif(data, exif) : data, jpeg, maxSide, token);
+        }
         using var file = OpenRead(path);
         using var source = file.AsRandomAccessStream();
         var decoder = await BitmapDecoder.CreateAsync(source);
         if (maxSide is { } limit && Math.Max(decoder.PixelWidth, decoder.PixelHeight) <= limit) return null;
         var pixels = await DecodeAsync(decoder, maxSide);
         token.ThrowIfCancellationRequested();
-        if (jpeg) OnWhite(pixels.Bgra);
+        return Save(path, await EncodeAsync(pixels, jpeg, decoder), jpeg, maxSide, token);
+    }), token);
 
+    /// <summary>HEIC a AVIF cez libheif; ak ho nezvládne (neobvyklý formát), null = skúsi to kodek Windows.</summary>
+    private static async Task<HeifImage?> DecodeHeifAsync(string path)
+    {
+        var data = await File.ReadAllBytesAsync(path);
+        try
+        {
+            return HeifImage.Decode(data);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or DllNotFoundException or EntryPointNotFoundException)
+        {
+            return null;
+        }
+    }
+
+    private static async Task<byte[]> EncodeAsync((byte[] Bgra, int Width, int Height) pixels, bool jpeg, BitmapDecoder? properties, int? maxSide = null)
+    {
+        if (jpeg) OnWhite(pixels.Bgra);
         using var result = new InMemoryRandomAccessStream();
         var options = new BitmapPropertySet();
         if (jpeg) options.Add("ImageQuality", new BitmapTypedValue(0.92f, PropertyType.Single));
         var encoder = await BitmapEncoder.CreateAsync(jpeg ? BitmapEncoder.JpegEncoderId : BitmapEncoder.PngEncoderId, result, options);
         encoder.SetPixelData(BitmapPixelFormat.Bgra8, jpeg ? BitmapAlphaMode.Ignore : BitmapAlphaMode.Straight,
             (uint)pixels.Width, (uint)pixels.Height, 96, 96, pixels.Bgra);
-        if (jpeg) await CopyPhotoPropertiesAsync(decoder, encoder);
+        if (maxSide is { } limit)
+        {
+            var scale = Math.Min(1, (double)limit / Math.Max(pixels.Width, pixels.Height));
+            encoder.BitmapTransform.ScaledWidth = Math.Max(1, (uint)Math.Round(pixels.Width * scale));
+            encoder.BitmapTransform.ScaledHeight = Math.Max(1, (uint)Math.Round(pixels.Height * scale));
+            encoder.BitmapTransform.InterpolationMode = BitmapInterpolationMode.Fant;
+        }
+        if (jpeg && properties is not null) await CopyPhotoPropertiesAsync(properties, encoder);
         await encoder.FlushAsync();
-        token.ThrowIfCancellationRequested();
+        return await ToBytesAsync(result);
+    }
 
+    /// <summary>Uloží kópiu vedľa originálu; existujúci súbor neprepíše.</summary>
+    private static string Save(string path, byte[] content, bool jpeg, int? maxSide, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
         var name = Path.GetFileNameWithoutExtension(path) + (maxSide is null ? "" : $" {maxSide} px");
         var target = ArchivePacker.UniqueFile(Path.GetDirectoryName(path)!, name, jpeg ? ".jpg" : ".png");
-        await using (var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write))
-            await output.WriteAsync(await ToBytesAsync(result));
+        using var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write);
+        output.Write(content);
         return target;
-    }), token);
+    }
 
     /// <summary>Dátum fotenia a fotoaparát prenesie do kópie; ak sa to nedá, kópia vznikne bez nich.</summary>
     private static async Task CopyPhotoPropertiesAsync(BitmapDecoder decoder, BitmapEncoder encoder)
@@ -151,6 +188,9 @@ public static class ImageActions
     private static async Task<PdfPage> PageAsync(string path)
     {
         if (IsJpegName(path) && PdfPage.FromJpeg(await File.ReadAllBytesAsync(path)) is { } page) return page;
+        // Fotka z iPhonu ako JPEG: bezstratovo by mala v PDF desiatky MB.
+        if (HeifImage.IsHeifName(path) && await DecodeHeifAsync(path) is { } photo
+            && PdfPage.FromJpeg(await EncodeAsync((photo.Bgra, photo.Width, photo.Height), jpeg: true, null)) is { } photoPage) return photoPage;
         using var file = OpenRead(path);
         using var source = file.AsRandomAccessStream();
         var pixels = await DecodeAsync(await BitmapDecoder.CreateAsync(source), null);

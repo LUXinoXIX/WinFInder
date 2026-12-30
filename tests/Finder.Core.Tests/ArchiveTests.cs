@@ -102,6 +102,8 @@ public sealed class ArchiveTests : IDisposable
 
     [Theory]
     [InlineData("password.7z", "tajne")]
+    [InlineData("password-aes.zip", "tajne")]
+    [InlineData("password-zipcrypto.zip", "tajne")]
     [InlineData("password-header.7z", "tajne")]
     [InlineData("rar5-psw.rar", "password")]
     [InlineData("rar5-hpsw.rar", "password")]
@@ -120,6 +122,29 @@ public sealed class ArchiveTests : IDisposable
     [InlineData("rar3-symlink-unix.rar", "data.txt|data_link")]
     public void Rar_links_become_copies(string sample, string expected) =>
         Assert.Equal(expected.Split('|'), Tree(ZipExtractor.Extract(Sample(sample))));
+
+    [Fact]
+    public void Wrong_zip_password_never_produces_garbage()
+    {
+        var path = Sample("password-stored.zip");   // uložené bez kompresie: chybu neodhalí ani rozbalenie
+        for (var i = 0; i < 1500; i++)
+            Assert.Throws<ArchivePasswordException>(() => ArchiveReader.Read(path, "x" + i, (_, content) =>
+            {
+                content?.CopyTo(Stream.Null);
+                return true;
+            }));
+        Assert.Equal(new[] { "s.txt" }, Tree(ZipExtractor.Extract(path, "tajne")));
+    }
+
+    [Fact]
+    public async Task Protected_zip_can_be_browsed_and_keeps_names()
+    {
+        var path = Sample("password-aes.zip");
+        Assert.Contains(ArchiveReader.List(path), e => e.Name == "Fotky/čítaj.txt" && e.Size == 4);
+        Assert.Contains("Fotky/čítaj.txt", Tree(ZipExtractor.Extract(path, "tajne")));
+        var file = await ZipFolderProvider.ExtractAsync(path + @"\Fotky\leto\more.txt", Path.Combine(_dir, "tmp"), null, "tajne");
+        Assert.Equal("more", File.ReadAllText(file));
+    }
 
     [Fact]
     public void Rar_link_out_of_the_archive_is_not_followed()

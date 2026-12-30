@@ -49,6 +49,27 @@ public static class JpegOrientation
         return AddTag(jpeg, exif, orientation, little) ?? throw new InvalidDataException("EXIF");
     }
 
+    /// <summary>
+    /// Vloží do JPEG údaje o fotení (hlavička TIFF z inej fotky, napr. HEIC) s normálnou orientáciou. Ak sú priveľké alebo
+    /// poškodené, vráti JPEG bez nich.
+    /// </summary>
+    public static byte[] WithExif(byte[] jpeg, byte[] tiff)
+    {
+        var length = 2 + 6 + tiff.Length;
+        if (!IsJpeg(jpeg) || FindExif(jpeg) is not null || length > ushort.MaxValue - 64) return jpeg;
+        var position = jpeg[3] == 0xE0 ? 4 + BinaryPrimitives.ReadUInt16BigEndian(jpeg.AsSpan(4)) : 2;
+        byte[] result = [.. jpeg.AsSpan(0, position), 0xFF, 0xE1, (byte)(length >> 8), (byte)length, .. ExifHeader, .. tiff, .. jpeg.AsSpan(position)];
+        if (FindExif(result) is null) return jpeg;
+        try
+        {
+            return With(result, 1);
+        }
+        catch (InvalidDataException)
+        {
+            return jpeg;
+        }
+    }
+
     /// <summary>Segment EXIF: <c>Marker</c> = 0xFF, <c>Tiff</c> = začiatok hlavičky TIFF, <c>End</c> = koniec segmentu.</summary>
     private readonly record struct Exif(int Marker, int Tiff, int End);
 

@@ -76,6 +76,9 @@ public sealed class AppSettings
     /// <summary>Uložené hľadania (inteligentné priečinky) v ľavom paneli pod Obľúbenými.</summary>
     public List<SavedSearch> SavedSearches { get; set; } = new();
 
+    /// <summary>Zásobník súborov (cesty), aby prežil reštart.</summary>
+    public List<Finder.Core.Operations.ShelfItem> Shelf { get; set; } = new();
+
     /// <summary>Zbalené sekcie ľavého panela (Obľúbené, Cloud, Miesta, Štítky).</summary>
     public List<string> CollapsedSections { get; set; } = new();
 

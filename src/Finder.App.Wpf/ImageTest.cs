@@ -70,6 +70,23 @@ internal static class ImageTest
             var copy = await ImageActions.ConvertAsync(clear, jpeg: true);
             Check("priehľadný PNG na JPG je biely", copy is not null && Look(copy) is (100, 50, 'W', 'W'), $"{Look(copy!)}");
         });
+        // Fotka z iPhonu (vzorka z testov, screenshots.ps1 ju skopíruje do priečinka). CI nemá kodek HEVC, takže ju číta priložená knižnica.
+        var heic = Path.Combine(folder, "iPhone.heic");
+        await Step("HEIC", async () =>
+        {
+            var copy = await ImageActions.ConvertAsync(heic, jpeg: true);
+            Check("HEIC na JPG", copy is not null && Look(copy) is (200, 400, 'R', 'B'), $"{Path.GetFileName(copy)} {Look(copy!)}");
+            Check("HEIC na JPG: dátum fotenia", File.ReadAllBytes(copy!).AsSpan().IndexOf("2024:01:02 03:04:05"u8) > 0);
+            var small = await ImageActions.ConvertAsync(heic, jpeg: true, maxSide: 100);
+            Check("HEIC zmenšenie", small is not null && Look(small) is (50, 100, 'R', 'B'), $"{Look(small!)}");
+            File.Delete(small!);
+            var pdf = await ImageActions.CreatePdfAsync([heic]);
+            Check("HEIC do PDF", new FileInfo(pdf).Length > 500, Path.GetFileName(pdf));
+            File.Delete(pdf);
+            var item = new Finder.Core.Models.FileSystemItem("iPhone.heic", heic, false, new FileInfo(heic).Length, DateTimeOffset.Now);
+            var preview = await PreviewLoader.LoadAsync(item, 480, 100, CancellationToken.None);
+            Check("HEIC náhľad", preview is { IsPhoto: true, PixelWidth: 200, PixelHeight: 400 });
+        });
         await Step("PDF", async () =>
         {
             var pdf = await ImageActions.CreatePdfAsync([jpg, png]);
