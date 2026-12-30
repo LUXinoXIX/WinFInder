@@ -260,20 +260,20 @@ Remove-Item -Recurse -Force $shelfDir -ErrorAction SilentlyContinue
 Shot '127-reopen-tab-add-shelf' 'light' 'Projekty' '--send-keys "ctrl+T ctrl+W ctrl+shift+T ctrl+shift+A"'
 
 # Servery SFTP / FTPS / FTP: okná, ľavý panel (vymyslené servery) a skutočné priečinky zo skúšobného servera v CI
-Shot '100-server-connect'      'light' $logo '--remote-dialog connect'
-Shot '101-server-connect-he'   'dark'  $logo '--remote-dialog connect --lang he'
-Shot '102-server-login'        'light' $logo '--remote-dialog login'
-Shot '103-server-transfer'     'dark'  $logo '--remote-dialog transfer'
-Shot '104-server-sidebar-menu' 'light' 'Fotky' '--demo-drives --context-menu "sidebar:Firemný web"'
+Shot '140-server-connect'      'light' $logo '--remote-dialog connect'
+Shot '141-server-connect-he'   'dark'  $logo '--remote-dialog connect --lang he'
+Shot '142-server-login'        'light' $logo '--remote-dialog login'
+Shot '143-server-transfer'     'dark'  $logo '--remote-dialog transfer'
+Shot '144-server-sidebar-menu' 'light' 'Fotky' '--demo-drives --context-menu "sidebar:Firemný web"'
 if ($env:FINDER_TEST_REMOTE) {
     $env:FINDER_REMOTE_PASSWORD = 'skuska'
     $port = [int]$env:FINDER_TEST_REMOTE
-    Shot '105-sftp-columns'    'light' $logo '' "sftp://skuska@127.0.0.1:$port/"
-    Shot '106-ftps-list'       'dark'  'Projekty' '--view list' "ftps://skuska@127.0.0.1:$($port + 2)/"
-    Shot '107-ftp-menu'        'light' 'Zoznam úloh.txt' '--context-menu "Kopírovať do"' "ftp://skuska@127.0.0.1:$($port + 1)/"
+    Shot '145-sftp-columns'    'light' $logo '' "sftp://skuska@127.0.0.1:$port/"
+    Shot '146-ftps-list'       'dark'  'Projekty' '--view list' "ftps://skuska@127.0.0.1:$($port + 2)/"
+    Shot '147-ftp-menu'        'light' 'Zoznam úloh.txt' '--context-menu "Kopírovať do"' "ftp://skuska@127.0.0.1:$($port + 1)/"
     # Skutočné klávesy: kópia súboru vedľa originálu, potom nový priečinok s premenovaním. Mení súbory na serveri, preto posledné.
-    Shot '108-sftp-copy-paste' 'light' 'Zoznam úloh.txt' '--send-keys "ctrl+C ctrl+V"' "sftp://skuska@127.0.0.1:$port/"
-    Shot '109-sftp-new-folder' 'light' 'Zoznam úloh.txt' '--send-keys "ctrl+shift+N type:web enter"' "sftp://skuska@127.0.0.1:$port/"
+    Shot '148-sftp-copy-paste' 'light' 'Zoznam úloh.txt' '--send-keys "ctrl+C ctrl+V"' "sftp://skuska@127.0.0.1:$port/"
+    Shot '149-sftp-new-folder' 'light' 'Zoznam úloh.txt' '--send-keys "ctrl+shift+N type:web enter"' "sftp://skuska@127.0.0.1:$port/"
 }
 
 # ZIP ako priečinok (archív sa vytvorí mimo ukážkových súborov)
@@ -281,3 +281,26 @@ $zip = Join-Path $out 'Ukážka.zip'
 Compress-Archive -Path (Join-Path $folder 'Projekty') -DestinationPath $zip -Force
 Shot '20-zip-folder'          'light' 'Projekty\Finder pre Windows\logo.png' '--view columns' $zip
 Remove-Item $zip
+
+# Archívy 7z, RAR a TAR ako priečinok (skutočné vzorky z testov) a ponuka Komprimovať inak
+$samples = Join-Path $root 'tests/Finder.Core.Tests/Archives'
+$archives = Join-Path $env:TEMP 'Archívy'
+New-Item -ItemType Directory -Force -Path $archives | Out-Null
+Copy-Item (Join-Path $samples 'plain.7z') (Join-Path $archives 'Fotky z leta.7z') -Force
+Copy-Item (Join-Path $samples 'rar5-subdirs.rar') (Join-Path $archives 'Podklady.rar') -Force
+Copy-Item (Join-Path $samples 'plain.tar.gz') (Join-Path $archives 'Záloha.tar.gz') -Force
+Shot '98-archive-7z'          'light' 'Fotky\čítaj.txt' '' (Join-Path $archives 'Fotky z leta.7z')
+Shot '99-archive-rar'         'dark'  'sub\dir1\file1.txt' '' (Join-Path $archives 'Podklady.rar')
+Shot '100-menu-pack'          'light' 'Záloha.tar.gz' '--context-menu "Komprimovať inak"' $archives
+Remove-Item $archives -Recurse
+
+# Rýchle akcie s obrázkami: test kodekov Windows (výsledok v logu „images: …" a 101-*.images.txt) a ponuka
+$images = Join-Path $env:TEMP 'Obrázky'
+New-Item -ItemType Directory -Force -Path $images | Out-Null
+Copy-Item (Join-Path $root 'tests/Finder.Core.Tests/Images/otocena.heic') (Join-Path $images 'iPhone.heic') -Force
+Shot '101-image-test'         'light' '' "--view icons --image-test `"$images`"" $images
+Shot '102-menu-quick-actions' 'light' 'Pláž.jpg' '--context-menu "Rýchle akcie"' $images
+Shot '103-menu-quick-multi'   'dark'  'Diagram.png|Pláž.jpg' '--context-menu "Rýchle akcie"' $images
+Shot '104-heic-preview'       'light' 'iPhone.heic' '' $images
+Shot '105-heic-quicklook'     'dark'  'iPhone.heic' '--quicklook' $images
+Remove-Item $images -Recurse

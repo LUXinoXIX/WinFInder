@@ -38,7 +38,7 @@ public static class FileKinds
         Add(FileKind.Presentation, ".ppt", ".pptx", ".pptm", ".odp", ".key");
         Add(FileKind.Text, ".txt", ".md", ".log", ".json", ".xml", ".yml", ".yaml", ".ini", ".cfg", ".config", ".html", ".htm",
             ".css", ".js", ".ts", ".cs", ".py", ".ps1", ".cmd", ".bat", ".sh", ".sql", ".c", ".cpp", ".h", ".java", ".toml");
-        Add(FileKind.Archive, ".zip", ".7z", ".rar", ".tar", ".gz", ".tgz", ".bz2", ".xz", ".iso", ".cab");
+        Add(FileKind.Archive, ".zip", ".7z", ".rar", ".tar", ".gz", ".tgz", ".tbz2", ".tbz", ".txz", ".tzst", ".bz2", ".xz", ".zst", ".iso", ".cab");
         Add(FileKind.Application, ".exe", ".msi", ".msix", ".appx", ".lnk", ".bat", ".cmd", ".com");
         // .bat / .cmd: skript je text (obsah sa dá hľadať), nie aplikácia
         map[".bat"] = FileKind.Text;

@@ -38,7 +38,7 @@ jobs:
       - name: Build
         run: dotnet build src/Finder.App.Wpf/Finder.App.Wpf.csproj -c Release
 
-      # Skúšobné servery SFTP, FTP a FTPS (len 127.0.0.1) nad kópiou ukážkových súborov: testy RemoteServerTests a screenshoty 100+.
+      # Skúšobné servery SFTP, FTP a FTPS (len 127.0.0.1) nad kópiou ukážkových súborov: testy RemoteServerTests a screenshoty 140+.
       # Server sa spúšťa v kroku, ktorý ho potrebuje: proces z predchádzajúceho kroku runner na Windowse ukončí.
       - name: Prepare test servers
         shell: pwsh

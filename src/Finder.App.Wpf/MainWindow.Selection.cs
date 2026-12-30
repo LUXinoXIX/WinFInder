@@ -211,7 +211,9 @@ public partial class MainWindow
         if (!inBin)
         {
             menu.Items.Add(Item(F("Premenovať {0}…", count), "F2", () => _ = RenameManyAsync(items), ""));
+            if (QuickActionsSubmenu(items) is { } quick) menu.Items.Add(quick);
             menu.Items.Add(Item(F("Komprimovať {0}", count), null, () => _ = CompressAsync(items), ""));
+            if (PackSubmenu(items) is { } pack) menu.Items.Add(pack);
             var sendTo = Item(T("Odoslať na"), null, null, "");
             var paths = items.Select(i => i.FullPath).ToList();
             foreach (var target in ShellOperations.GetSendToTargets())
