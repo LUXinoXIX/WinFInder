@@ -105,6 +105,13 @@ public partial class MainWindow
                     var existing = remove.OriginalPaths.Where(Path.Exists).ToList();
                     if (existing.Count > 0) await RunShellAsync(() => ShellOperations.DeleteAsync(Hwnd, existing));
                     break;
+                case Rotated back:
+                    await RunShellAsync(async () =>
+                    {
+                        foreach (var path in back.Paths.Where(File.Exists)) await ImageActions.RotateAsync(path, back.Clockwise);
+                        return true;
+                    });
+                    break;
                 case Created restore:
                     var physical = await Task.Run(() => restore.Paths.Select(VirtualFolderProvider.FindRecycled).OfType<string>().ToList());
                     if (physical.Count == 0)
