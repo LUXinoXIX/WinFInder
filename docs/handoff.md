@@ -620,3 +620,12 @@ Podľa návodu `docs/aktualizacie-github.md` (varianta **A**: repozitár je vere
 - **Distribúcia sa nespúšťa zbytočne**: už `Directory.Exists` na `\\wsl.localhost\…` ju spustí, preto ľavý panel, ponuka ikony na paneli úloh a ponuka pri dialógoch používajú `MainWindow.FolderExists` (cesty WSL neoveruje). Spustí ju až otvorenie používateľom.
 - Oprava: Obľúbené alebo naposledy použitý cieľ, ktorý je koreňom zdieľaného priečinka (`\\Mac\Home`), sa bral ako disk s písmenom (výnimka v `FavoriteLook`).
 - Screenshoty `95`–`97` (v CI sú distribúcie len zapísané v registri, WSL tam nie je). **Neoverené:** otvorenie skutočnej distribúcie, kopírovanie a mazanie v nej (treba počítač s WSL). Zmeny súborov vnútri Linuxu sa nemusia ukázať samy (sledovanie zmien cez WSL nemusí fungovať), vtedy F5.
+
+### 8.46 Dva panely vedľa seba (30. 12. 2026)
+- **Ctrl+Shift+S**, pravý klik na prázdne miesto alebo na aktívnu kartu › „Dva panely" / „Jeden panel". Ikonka v lište zatiaľ nie je: čaká na schválenie návrhu lišty (základ ako dnes, ďalšie ikonky až po kliknutí).
+- Karta má `Left` a nepovinný `Right` (`PaneState`: vlastný `ColumnNavigator`, aktívny stĺpec, šírky). `_nav` a `_vms` vždy ukazujú na **aktívny** panel, preto ľavý panel, Späť, cestná lišta, skratky aj ponuky fungujú bez zmeny. Všetko je v `MainWindow.DualPane.cs`.
+- Panel sa prepne kliknutím kamkoľvek do neho, klávesom Tab alebo fokusom. Aktívny má hore modrý pásik a farebný výber, druhý sivý výber.
+- Pod aktívnym panelom „Kopírovať vpravo / vľavo" a „Presunúť vpravo / vľavo" (`TransferToOtherPaneAsync` → `CopyIntoAsync` / `MoveIntoAsync`, takže funguje Ctrl+Z). Pravidlá v `Finder.Core/Operations/PaneTransfer.cs` s testami; pri hebrejčine a arabčine sa smer otočí.
+- Pri dvoch paneloch: náhľad je skrytý (Quick Look medzerníkom funguje), zobrazenie sú vždy stĺpce, adresu ukazuje hlavička panela. Hľadanie zaberie celú plochu. Po vypnutí ostane panel, v ktorom sa pracovalo; druhý sa pamätá, kým je karta otvorená.
+- Obnovenie po reštarte: `TabSession.Second`, `SecondRoot`, `SecondActive`. Druhý panel prejde aj s kartou do iného okna.
+- Screenshoty `100`–`106` (`--dual <priečinok>`, `--dual-select <cesta>`). `105` je skutočný test: Tab, klik myšou do druhého panela, kopírovanie a presun; výsledok súborov je v logu CI. `--send-keys` vie navyše `click:<názov>`, `pane:copy`, `pane:move`.

@@ -460,5 +460,12 @@
  "Automaticky kontrolovať a sťahovať aktualizácie": "Automaticky kontrolovat a stahovat aktualizace",
  "Nová verzia sa stiahne z GitHubu na pozadí; nainštaluje sa až po kliknutí na Aktualizovať. O vás sa nikam nič neposiela.": "Nová verze se stáhne z GitHubu na pozadí; nainstaluje se až po kliknutí na Aktualizovat. O vás se nikam nic neposílá.",
  "Súbory distribúcií Linuxu (WSL)": "Soubory distribucí Linuxu (WSL)",
- "Distribúcia Linuxu (WSL)": "Distribuce Linuxu (WSL)"
+ "Distribúcia Linuxu (WSL)": "Distribuce Linuxu (WSL)",
+ "Dva panely": "Dva panely",
+ "Jeden panel": "Jeden panel",
+ "Kopírovať vpravo": "Kopírovat vpravo",
+ "Kopírovať vľavo": "Kopírovat vlevo",
+ "Presunúť vpravo": "Přesunout vpravo",
+ "Presunúť vľavo": "Přesunout vlevo",
+ "Do priečinka „{0}“": "Do složky „{0}“"
 }

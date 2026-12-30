@@ -69,7 +69,7 @@ public partial class MainWindow
         {
             StaysOpen = false,
             AllowsTransparency = true,
-            PlacementTarget = placement ?? (UIElement)ColumnsHost,
+            PlacementTarget = placement ?? ActivePane.Host,
             Placement = placement is not null ? System.Windows.Controls.Primitives.PlacementMode.Bottom : System.Windows.Controls.Primitives.PlacementMode.MousePoint,
             FlowDirection = FlowDirection,
         };

@@ -238,6 +238,22 @@ Shot '92-update-button'       'light' $logo '--update-demo 1.0.999'
 Shot '93-update-about'        'light' $logo '--update-demo 1.0.999 --about'
 Shot '94-update-about-dark'   'dark'  $logo '--update-demo 1.0.999 --about --lang en'
 
+# Dva panely vedľa seba (Ctrl+Shift+S)
+Shot '100-dual'                'light' $logo '--dual Fotky'
+Shot '101-dual-dark'           'dark'  $logo '--dual . --dual-select "Zoznam úloh.txt"'
+Shot '102-dual-he'             'light' $logo '--dual Fotky --lang he'
+Shot '103-dual-hybrid'         'light' $logo '--dual Projekty --style hybrid'
+Shot '104-dual-search'         'light' $logo '--dual Fotky --search "a"'
+# Skutočná klávesnica a myš: zapnúť, Tab, klik do druhého panela, kopírovať, presunúť, vrátiť, vypnúť.
+$dualDir = Join-Path $env:TEMP 'finder-dva-panely'
+Remove-Item $dualDir -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force -Path (Join-Path $dualDir 'A'), (Join-Path $dualDir 'B') | Out-Null
+'a' | Set-Content (Join-Path $dualDir 'A\kopia.txt'); 'b' | Set-Content (Join-Path $dualDir 'B\presun.txt')
+Shot '105-dual-keys' 'light' 'kopia.txt' "--dual `"$(Join-Path $dualDir 'B')`" --send-keys `"pane:copy tab tab click:presun.txt pane:move`"" (Join-Path $dualDir 'A')
+$dualFiles = (Get-ChildItem $dualDir -Recurse -File | ForEach-Object { $_.FullName.Substring($dualDir.Length + 1) } | Sort-Object) -join ', '
+Write-Host "dva panely, súbory po teste (má byť A\kopia.txt, A\presun.txt, B\kopia.txt): $dualFiles"
+Shot '106-dual-toggle' 'light' $logo '--send-keys "ctrl+shift+S tab ctrl+shift+S"'
+
 # ZIP ako priečinok (archív sa vytvorí mimo ukážkových súborov)
 $zip = Join-Path $out 'Ukážka.zip'
 Compress-Archive -Path (Join-Path $folder 'Projekty') -DestinationPath $zip -Force

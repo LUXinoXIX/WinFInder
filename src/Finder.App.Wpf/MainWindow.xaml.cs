@@ -29,7 +29,9 @@ public partial class MainWindow : Window
 
     /// <summary>Navigátor aktívnej karty (každá karta má vlastný, pozri MainWindow.Tabs.cs).</summary>
     private ColumnNavigator _nav = null!;
-    private readonly ObservableCollection<ColumnVM> _vms = new();
+
+    /// <summary>Stĺpce aktívneho panela (pri dvoch paneloch ľavého alebo pravého, pozri MainWindow.DualPane.cs).</summary>
+    private ObservableCollection<ColumnVM> _vms => ActivePane.Vms;
 
     /// <summary>Výber nastavuje kód (z modelu), nie používateľ: SelectionChanged sa ignoruje.</summary>
     private bool _syncingSelection;
@@ -81,7 +83,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         if (Loc.IsRightToLeft) FlowDirection = FlowDirection.RightToLeft;
-        ColumnsHost.ItemsSource = _vms;
+        InitPanes();
         InitTabs();
         ApplyStyleLayout();
         InitSearch();
@@ -181,6 +183,7 @@ public partial class MainWindow : Window
             RestoreOtherWindows(session);
             Activate();
         }
+        if (options.Dual is { } dual) await OpenDualForOptionsAsync(dual, options.DualSelect);
 
         for (var i = 1; i < options.Tabs; i++)
         {
@@ -244,7 +247,7 @@ public partial class MainWindow : Window
     internal string DescribeForKeyTest() =>
         $"tabs={_tabs.Count} focus={Keyboard.FocusedElement?.GetType().Name ?? "none"}"
         + (Keyboard.FocusedElement is FrameworkElement { Name: { Length: > 0 } name } ? $"({name})" : "")
-        + $" selected={ActiveItem?.Name ?? "none"}";
+        + $" selected={ActiveItem?.Name ?? "none"}" + DescribePanes();
 
     /// <summary>Ďalšie spustenie Findra (dvojklik na priečinok, Win+E…): nová karta a okno do popredia.</summary>
     /// <summary>Ďalšie spustenie Findra (Win+E, priečinok z plochy, „Otvoriť priečinok"): nové okno, ako v Prieskumníkovi.</summary>
@@ -345,6 +348,7 @@ public partial class MainWindow : Window
         UpdateSidebarSelection();
         UpdateStatus();
         UpdatePlaceToolbar();
+        UpdatePaneChrome();
         ScheduleFolderHistory(path);
 
         if (_focusActiveAfterChange)
@@ -352,18 +356,23 @@ public partial class MainWindow : Window
             _focusActiveAfterChange = false;
             FocusColumn(_activeIndex);
         }
-        Dispatcher.BeginInvoke((Action)(() => ColumnsScroll.ScrollToRightEnd()), DispatcherPriority.Loaded);
+        if (_keepPaneScroll) return;   // klik do druhého panela: obsah sa pod myšou nesmie posunúť
+        var scroll = ActivePane.Scroll;
+        Dispatcher.BeginInvoke((Action)(() => scroll.ScrollToRightEnd()), DispatcherPriority.Loaded);
     }
 
     /// <summary>Zosúladí stĺpce v UI s modelom. Nezmenené stĺpce ostanú (zachová sa posun), výber sa nastaví z modelu.</summary>
-    private void SyncColumns()
+    private void SyncColumns() => SyncColumns(_tab.Active);
+
+    private void SyncColumns(PaneState pane)
     {
-        var columns = _nav.Columns;
+        var columns = pane.Nav.Columns;
+        var vms = ViewOf(pane).Vms;
         var same = 0;
-        while (same < _vms.Count && same < columns.Count && ReferenceEquals(_vms[same].Column, columns[same])) same++;
-        while (_vms.Count > same) _vms.RemoveAt(_vms.Count - 1);
-        for (var i = same; i < columns.Count; i++) _vms.Add(new ColumnVM(columns[i], i, WidthFor(i)) { Title = DisplayName(PathSegments.Split(columns[i].Path)[^1]) });
-        foreach (var vm in _vms)
+        while (same < vms.Count && same < columns.Count && ReferenceEquals(vms[same].Column, columns[same])) same++;
+        while (vms.Count > same) vms.RemoveAt(vms.Count - 1);
+        for (var i = same; i < columns.Count; i++) vms.Add(new ColumnVM(columns[i], i, WidthFor(pane, i)) { Title = DisplayName(PathSegments.Split(columns[i].Path)[^1]) });
+        foreach (var vm in vms)
         {
             if (vm.List is { } list) DateGrouping.SetItems(list, vm.Items, GroupFor(vm.Column.Path), SortFor(vm.Column.Path).Descending);
             ApplySelection(vm);
@@ -390,9 +399,11 @@ public partial class MainWindow : Window
 
     private void SetActiveColumn(int index)
     {
+        var changed = _activeIndex != index;
         _activeIndex = index;
         foreach (var vm in _vms) vm.IsActive = vm.Index == index;
         SyncFolderSort();
+        if (changed) UpdatePaneChrome();   // lišta medzi panelmi ukazuje výber aktívneho stĺpca
     }
 
     private void OnBackClick(object sender, RoutedEventArgs e) => Navigate(() => _nav.GoBackAsync());
@@ -419,7 +430,7 @@ public partial class MainWindow : Window
             StartSearch();
             return;
         }
-        _ = RunAsync(() => _nav.RefreshAsync());
+        _ = RunAsync(RefreshPanesAsync);
     }
 
     /// <summary>Navigácia, po ktorej je aktívny posledný stĺpec (späť, dopredu, hore, ľavý panel, cesta).</summary>
@@ -433,12 +444,11 @@ public partial class MainWindow : Window
 
     private void OnHiddenToggleClick(object sender, RoutedEventArgs e)
     {
-        foreach (var tab in _tabs.Tabs)
+        foreach (var pane in _tabs.Tabs.SelectMany(t => t.Panes))
         {
-            tab.Nav.IncludeHidden = HiddenToggle.IsChecked == true;
-            if (!ReferenceEquals(tab, _tab)) _ = RunAsync(() => tab.Nav.RefreshAsync());
+            pane.Nav.IncludeHidden = HiddenToggle.IsChecked == true;
+            _ = RunAsync(() => pane.Nav.RefreshAsync());
         }
-        _ = RunAsync(() => _nav.RefreshAsync());
     }
 
     private void OnThemeClick(object sender, RoutedEventArgs e)
@@ -561,7 +571,7 @@ public partial class MainWindow : Window
         vm.List = list;
         DateGrouping.SetItems(list, vm.Items, GroupFor(vm.Column.Path), SortFor(vm.Column.Path).Descending);
         ApplySelection(vm);
-        if (vm.Index == _activeIndex && _vms.Count > 0 && list.IsKeyboardFocusWithin == false && IsActive)
+        if (vm.Index == _activeIndex && _vms.Contains(vm) && list.IsKeyboardFocusWithin == false && IsActive)
             FocusColumn(vm.Index);
     }
 
@@ -648,7 +658,7 @@ public partial class MainWindow : Window
         return key switch
         {
             Key.T or Key.N or Key.W or Key.Tab or Key.J or Key.L or Key.F => true,
-            Key.M or Key.G => shift,
+            Key.M or Key.G or Key.S => shift,
             >= Key.D1 and <= Key.D9 => !shift,
             _ => false,
         };
