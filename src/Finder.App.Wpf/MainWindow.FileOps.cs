@@ -113,7 +113,7 @@ public partial class MainWindow
                         break;
                     }
                     await VirtualFolderProvider.RecycleBinVerbAsync(Hwnd, physical, "undelete");
-                    await RunAsync(() => _nav.RefreshAsync());
+                    await RunAsync(RefreshPanesAsync);
                     break;
             }
         }
@@ -134,7 +134,7 @@ public partial class MainWindow
 
     private void InitDropTargets()
     {
-        foreach (var target in new UIElement[] { ColumnsScroll, DetailsList, IconsList })
+        foreach (var target in new UIElement[] { ColumnsScroll, ColumnsScroll2, DetailsList, IconsList })
         {
             target.AllowDrop = true;
             target.DragOver += OnItemsDragOver;
@@ -250,7 +250,7 @@ public partial class MainWindow
             timer.Stop();
             if (_springRow is not { DataContext: FileSystemItem item } row) return;
             if (ItemsControl.ItemsControlFromItemContainer(row) is ListBox { Tag: ColumnVM vm })
-                _ = RunAsync(() => _nav.SelectAsync(vm.Index, item));
+                _ = RunAsync(() => NavOf(vm).SelectAsync(vm.Index, item));
         };
         return timer;
     }

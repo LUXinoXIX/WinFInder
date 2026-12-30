@@ -21,6 +21,15 @@ public partial class MainWindow
 
     private void UpdatePreview()
     {
+        if (PreviewPane.Visibility != Visibility.Visible)
+        {
+            // Dva panely: náhľad je skrytý, nič nenačítavať (medzerník = Quick Look funguje ďalej).
+            _previewItem = null;
+            _previewCts?.Cancel();
+            ClearPreviewHandler();
+            PreviewContent.Visibility = Visibility.Collapsed;
+            return;
+        }
         var single = SelectedItems.Count < 2 ? CurrentItem : null;
         if (SameFile(_previewItem, single) && PreviewContent.Visibility == Visibility.Visible) return;
         _previewItem = null;
