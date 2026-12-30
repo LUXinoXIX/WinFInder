@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Finder.Remote</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Finder.Core\Finder.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- SFTP (SSH) a FTP / FTPS: obe knižnice majú licenciu MIT. -->
+    <PackageReference Include="SSH.NET" Version="2026.0.1" />
+    <PackageReference Include="FluentFTP" Version="55.1.0" />
+  </ItemGroup>
+</Project>
