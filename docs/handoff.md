@@ -631,7 +631,19 @@ Podľa návodu `docs/aktualizacie-github.md` (varianta **A**: repozitár je vere
 - Screenshoty `120`–`127`; `125`–`127` skúšajú presun, Späť, Opakovať a karty skutočnými klávesmi (výsledok v logu CI, riadky `keys:`).
 - **Neoverené v CI:** ťahanie myšou do zásobníka a z neho (aj z Prieskumníka).
 
-### 8.47 Dva panely vedľa seba (30. 12. 2026)
+### 8.47 Archívy 7z, RAR, TAR a rýchle akcie s obrázkami (30. 12. 2026)
+- **Archívy:** 7z, RAR (4 aj 5, viacdielne `.part1.rar`), TAR, TAR.GZ/BZ2/XZ/ZST (aj `.tgz`, `.tbz2`, `.txz`, `.tzst`) sa správajú ako ZIP: dvojklik rozbalí vedľa archívu, ponuka má „Rozbaliť sem" a „Prezrieť obsah bez rozbalenia", súbor vnútri sa otvorí z dočasnej kópie. Ak má prípona priradený iný program (7-Zip, WinRAR), dvojklik otvorí ten (`ShellInfo.ArchiveOpensInExplorer`).
+- `ArchiveFormats` (prípony), `ArchiveReader` (jednotné čítanie: ZIP a TAR číta .NET, ostatné SharpCompress 0.50.12, MIT; výpis sa pamätá, lebo `.tar.gz` treba prečítať celý), `ArchivePacker` (7z, TAR.GZ, TAR). Triedy `ZipExtractor` a `ZipFolderProvider` si nechali názov, ale platia pre všetky archívy.
+- Heslo: ZIP (ZipCrypto aj AES), 7z a RAR sa naň spýtajú (`PasswordDialog`). ZipCrypto overuje heslo jedným bajtom, preto sa kontroluje aj CRC obsahu. Archív so zašifrovaným zoznamom súborov sa dá len rozbaliť, nie prezerať.
+- Odkazy (Linux, Mac) vnútri archívu sa nahradia kópiou súboru; vedúce mimo archívu alebo na priečinok sa vynechajú a používateľ dostane počet. Znaky nepovolené vo Windows sa menia na „_".
+- „Komprimovať inak ▸" 7z, TAR.GZ, TAR; „Komprimovať do ZIP" ostáva cez Windows. RAR sa vytvárať nedá (licencia). Zápis 7z je čisto v C#, merané 1,7 MB/s, preto má okno s postupom a Zrušiť (`ProgressDialog`, ukáže sa po 0,7 s). LZMA2 zapisovač v knižnici komprimuje zle, používa sa LZMA.
+- **Rýchle akcie ▸** (pravý klik na obrázky, aj viac naraz): Otočiť doľava/doprava, Previesť na JPG/PNG, Zmenšiť kópiu (2048/1280/640 px), Vytvoriť PDF (z viacerých obrázkov jedno, strana A4, poradie ako v okne). `Finder.Shell/ImageActions` (kodeky Windows cez WinRT; WebP ak je kodek), `Finder.Core/Images` (EXIF orientácia, zápis PDF).
+- Otočenie JPG mení len údaj EXIF, obraz sa neprekóduje. Náhľad a miniatúry Findra dovtedy EXIF orientáciu ignorovali (fotky z mobilu ležali na boku); opravené v `PreviewLoader.Oriented`. Ctrl+Z vráti otočenie aj nové súbory.
+- Panel náhľadu má pri obrázkoch tlačidlo „Rýchle akcie ▾" (schválené v návrhu lišty). Tlačidlá Akcie a Archív v druhom riadku lišty (`MainWindow.MoreBar.cs`) používajú `QuickActionItems(items)` a `ArchiveItems(items)`.
+- Testy: `ArchiveTests` (skutočné archívy v `tests/Finder.Core.Tests/Archives`), `ImageTests`; akcie s kodekmi Windows overuje `--image-test` v CI (`101-image-test.images.txt`). Screenshoty `98`–`103`. **Neoverené:** veľmi veľké archívy.
+- **HEIC, HEIF, AVIF:** `Finder.Core/Images/HeifImage` cez priloženú `heif.dll` (libheif 1.23.5, LGPL, z balíka PhotoSauce.NativeCodecs.Libheif), takže netreba platené rozšírenie HEVC. Náhľad, Quick Look, ikonky (vložená miniatúra), prevod, zmenšenie, PDF. Otočenie zo súboru, farby Display P3 → sRGB, EXIF (dátum, GPS) sa prenesie do JPG. Overené na skutočných fotkách z iPhonu 12 Mpx (asi 0,7 s na Linuxe). Otočiť HEIC na mieste sa nedá. Knižnicu treba aktualizovať (číta cudzie súbory). Screenshoty `104`, `105`.
+
+### 8.48 Dva panely vedľa seba (30. 12. 2026)
 - **Ctrl+Shift+S**, pravý klik na prázdne miesto alebo na aktívnu kartu › „Dva panely" / „Jeden panel". Ikonka je v skupine zobrazení za čiarou: jedna, ukazuje režim, do ktorého sa klikom prepne.
 - Karta má `Left` a nepovinný `Right` (`PaneState`: vlastný `ColumnNavigator`, aktívny stĺpec, šírky). `_nav` a `_vms` vždy ukazujú na **aktívny** panel, preto ľavý panel, Späť, cestná lišta, skratky aj ponuky fungujú bez zmeny. Všetko je v `MainWindow.DualPane.cs`.
 - Panel sa prepne kliknutím kamkoľvek do neho, klávesom Tab alebo fokusom. Aktívny má hore modrý pásik a farebný výber, druhý sivý výber.
@@ -640,12 +652,12 @@ Podľa návodu `docs/aktualizacie-github.md` (varianta **A**: repozitár je vere
 - Obnovenie po reštarte: `TabSession.Second`, `SecondRoot`, `SecondActive`. Druhý panel prejde aj s kartou do iného okna.
 - Screenshoty `100`–`106` (`--dual <priečinok>`, `--dual-select <cesta>`). `105` je skutočný test: Tab, klik myšou do druhého panela, kopírovanie a presun; výsledok súborov je v logu CI. `--send-keys` vie navyše `row:<názov>`, `pane:copy`, `pane:move`.
 
-### 8.48 Druhý riadok lišty (30. 12. 2026, schválené používateľom)
+### 8.49 Druhý riadok lišty (30. 12. 2026, schválené používateľom)
 - Dvojitá šípka úplne vpravo alebo **Ctrl+Shift+E** ukáže pod lištou riadok ikoniek s popismi. V základe je skrytý; stav si Finder pamätá (`AppSettings.MoreToolbar`). „Štítky" sa z hornej lišty presunuli sem.
-- Tlačidlá sú v `MainWindow.MoreBar.cs`, `CreateMoreTools`: nová funkcia = jeden riadok. Schválené poradie: Štítky, Plochy | Zásobník, Akcie, Archív, Premenovať | Filter, Miesto, Duplikáty, Porovnať | Server. **Pridávať len hotové funkcie**, zatiaľ sú tam Štítky, Zásobník (s počtom), Premenovať a Filter.
+- Tlačidlá sú v `MainWindow.MoreBar.cs`, `CreateMoreTools`: nová funkcia = jeden riadok. Schválené poradie: Štítky, Plochy | Zásobník, Akcie, Archív, Premenovať | Filter, Miesto, Duplikáty, Porovnať | Server. **Pridávať len hotové funkcie**, zatiaľ sú tam Štítky, Zásobník (s počtom), Akcie, Archív, Premenovať a Filter.
 - Pravidlo používateľa: nové ikonky najprv ukázať na návrhu, základná lišta ostáva malá. Screenshoty `107`–`110` (`--more`).
 
-### 8.49 Filter v priečinku (30. 12. 2026)
+### 8.50 Filter v priečinku (30. 12. 2026)
 - **Ctrl+Shift+F**, tlačidlo Filter v druhom riadku lišty alebo pravý klik na prázdne miesto: nad obsahom je riadok, v ktorom sa píše časť názvu. Viac slov = musia sedieť všetky, `*.pdf` = maska, diakritika a veľkosť písmen sa nerozlišujú. Enter alebo šípka dole prejde do zoznamu, Esc filter zruší.
 - Core: `NameFilter`, `ColumnNavigator.SetFilter/FilterPath/FilterText`, `Column.AllItems`. Filter patrí jednému priečinku, prežije obnovenie, zruší sa pri odchode. Položka skrytá filtrom prestane byť vybraná, aby sa nedala omylom zmazať. UI je v `MainWindow.Filter.cs`, každý panel má vlastný riadok.
 - Screenshoty `112`–`115` (`--filter text`).

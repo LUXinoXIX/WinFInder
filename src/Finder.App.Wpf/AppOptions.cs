@@ -43,6 +43,8 @@ public sealed class AppOptions
     public string? Session { get; init; }
     /// <summary>--dialog-test: nájde dialóg súborov iného procesu, ukáže ponuku a prepne ho do priečinka Findra (test v CI).</summary>
     public bool DialogTest { get; init; }
+    /// <summary>--image-test priečinok: test rýchlych akcií s obrázkami (CI, ImageTest).</summary>
+    public string? ImageTest { get; init; }
     /// <summary>--icon-size N: veľkosť ikon v zobrazení Ikony (screenshot).</summary>
     public double? IconSize { get; init; }
     /// <summary>--group Kind|Size|Date|None (screenshot).</summary>
@@ -124,6 +126,7 @@ public sealed class AppOptions
             ToolTipText = Get("--tooltip"),
             DemoRoot = Get("--demo-root"),
             Session = Get("--session"),
+            ImageTest = Get("--image-test"),
             DialogTest = args.Any(a => a.Equals("--dialog-test", StringComparison.OrdinalIgnoreCase)),
             IconSize = double.TryParse(Get("--icon-size"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var iconSize) ? iconSize : null,
             GroupBy = Get("--group"),

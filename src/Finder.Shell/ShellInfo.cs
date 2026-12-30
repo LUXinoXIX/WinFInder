@@ -50,12 +50,14 @@ public static class ShellInfo
     }
 
     /// <summary>
-    /// ZIP otvára vstavaný „Komprimovaný priečinok" Windowsu (nie 7-Zip, WinRAR…)? Vtedy ho Finder otvorí ako priečinok.
+    /// Archív otvára Prieskumník (vstavaný „Komprimovaný priečinok", vo Windows 11 aj pre 7z, RAR a TAR) alebo nič, nie
+    /// 7-Zip, WinRAR…? Vtedy ho dvojklik rozbalí vo Findri.
     /// </summary>
-    public static bool ZipOpensInExplorer()
+    public static bool ArchiveOpensInExplorer(string extension)
     {
-        var progId = GetProgId(".zip");
-        return progId is null || progId.Equals("CompressedFolder", StringComparison.OrdinalIgnoreCase);
+        var progId = GetProgId(extension);
+        return progId is null || progId.Equals("CompressedFolder", StringComparison.OrdinalIgnoreCase)
+               || progId.Equals("ArchiveFolder", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Typ súboru podľa prípony (bez čítania súboru). Null, ak ho systém nevie.</summary>

@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using Finder.Shell;
 
 namespace FinderApp;
 
@@ -32,12 +33,41 @@ public partial class MainWindow
         yield return new(T("Zásobník"), T("Pridať vybrané položky do zásobníka (Ctrl+Shift+A)"),
             "M2,9.5 V12.5 H14 V9.5 M2,9.5 H5.5 L6.5,11 H9.5 L10.5,9.5 H14 M4,7 H12 M5,4.5 H11",
             _ => AddToShelf(SelectedItems), () => ActiveItem is not null, () => App.Shelf.Count, StartsGroup: true);
+        yield return new(T("Akcie"), T("Rýchle akcie s vybranými obrázkami"), "M9,1.5 L3.5,9 H8 L7,14.5 L12.5,7 H8 Z",
+            button => ShowToolMenu(button, QuickActionItems(SelectedItems)), () => OffersQuickActions(SelectedItems));
+        yield return new(T("Archív"), T("Komprimovať alebo rozbaliť vybrané položky"), "M2,3 H14 V6 H2 Z M3,6 V13.5 H13 V6 M6.5,8.5 H9.5",
+            button => ShowToolMenu(button, ArchiveItems(SelectedItems)),
+            () => SelectedItems is { Count: > 0 } items && items.All(i => IsRealFolderPath(i.FullPath) && !VirtualFolderProvider.IsInRecycleBin(i.FullPath)));
         yield return new(T("Premenovať"), T("Premenovať vybrané položky (F2)"),
             "M2,13.5 L2.7,10.5 L10.5,2.7 L12.8,5 L5,12.8 Z M9,4.2 L11.3,6.5 M9,13.5 H14",
             _ => RenameSelection(), () => ActiveItem is not null);
         yield return new(T("Filter"), T("Ukázať v priečinku len položky s daným textom v názve (Ctrl+Shift+F)"),
             "M2,3 H14 L9.5,8.5 V13 L6.5,11.5 V8.5 Z",
             _ => ToggleFilter(), () => _nav.CurrentPath is not null && !_searchActive, StartsGroup: true);
+    }
+
+    private ContextMenu? _toolMenu;
+
+    private void ShowToolMenu(Button button, IReadOnlyList<Control> entries)
+    {
+        if (entries.Count == 0) return;
+        var menu = new ContextMenu { PlacementTarget = button, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, FlowDirection = button.FlowDirection };
+        foreach (var entry in entries) menu.Items.Add(entry);
+        menu.IsOpen = true;
+        _toolMenu = menu;
+    }
+
+    /// <summary>Test v CI: klik na tlačidlo druhého riadka; vráti stav tlačidla a položky otvorenej ponuky.</summary>
+    internal string ClickToolForKeyTest(string name)
+    {
+        var button = _moreButtons.FirstOrDefault(b => b.Tool.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).Button;
+        if (button is null) return "missing";
+        if (!button.IsEnabled) return "disabled";
+        _toolMenu = null;
+        button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        var entries = _toolMenu?.Items.OfType<MenuItem>().Select(i => i.Header?.ToString()) ?? [];
+        if (_toolMenu is not null) _toolMenu.IsOpen = false;
+        return "clicked menu=[" + string.Join(", ", entries) + "]";
     }
 
     private void InitMoreBar()

@@ -74,6 +74,7 @@ public sealed class UndoStackTests
         var moved = new Moved(new[] { (@"C:\a\x", @"D:\x") });
         Assert.Equal(new[] { (@"D:\x", @"C:\a\x") }, ((Moved)UndoStack.Inverse(moved)).Items);
         Assert.Equal(new Renamed("b", "a"), UndoStack.Inverse(new Renamed("a", "b")));
+        Assert.False(((Rotated)UndoStack.Inverse(new Rotated(new[] { @"C:\a.jpg" }, Clockwise: true))).Clockwise);
         Assert.IsType<Recycled>(UndoStack.Inverse(new Created(new[] { @"C:\k" }, "Kopírovať")));
     }
 
