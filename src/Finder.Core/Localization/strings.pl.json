@@ -631,5 +631,19 @@
  "Rýchle akcie s vybranými obrázkami": "Szybkie akcje na zaznaczonych obrazach",
  "Komprimovať alebo rozbaliť vybrané položky": "Skompresuj lub rozpakuj zaznaczone elementy",
   "Server": "Serwer",
-  "Pripojiť sa k serveru (Ctrl+K)": "Połącz z serwerem (Ctrl+K)"
+  "Pripojiť sa k serveru (Ctrl+K)": "Połącz z serwerem (Ctrl+K)",
+ "Miesto": "Miejsce",
+ "Čo zaberá miesto": "Co zajmuje miejsce",
+ "Čo zaberá miesto v priečinku alebo na disku": "Co zajmuje miejsce w folderze lub na dysku",
+ "Podľa priečinkov": "Według folderów",
+ "Najväčšie súbory": "Największe pliki",
+ "Ostatné menšie súbory": "Pozostałe mniejsze pliki",
+ "Počítanie sa zrušilo.": "Obliczanie anulowano.",
+ "Spočítať znova": "Oblicz ponownie",
+ "Dvojklik na priečinok ukáže, čo je v ňom.": "Kliknij folder dwukrotnie, aby zobaczyć jego zawartość.",
+ "{0} súbor je len online a miesto nezaberá.": "{0} plik jest tylko online i nie zajmuje miejsca.",
+ "{0} súbory sú len online a miesto nezaberajú.": "{0} pliki są tylko online i nie zajmują miejsca.",
+ "{0} súborov je len online a miesto nezaberá.": "{0} plików jest tylko online i nie zajmuje miejsca.",
+ "Do {0} priečinka sa nedalo pozrieť.": "Nie udało się odczytać {0} folderu.",
+ "Do {0} priečinkov sa nedalo pozrieť.": "Nie udało się odczytać {0} folderów."
 }
