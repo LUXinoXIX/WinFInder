@@ -541,5 +541,19 @@
  "Ukázať v priečinku len položky s daným textom v názve (Ctrl+Shift+F)": "Показати в папці лише елементи з указаним текстом у назві (Ctrl+Shift+F)",
  "Akcie": "Дії",
  "Rýchle akcie s vybranými obrázkami": "Швидкі дії з вибраними зображеннями",
- "Komprimovať alebo rozbaliť vybrané položky": "Стиснути або розпакувати вибрані елементи"
+ "Komprimovať alebo rozbaliť vybrané položky": "Стиснути або розпакувати вибрані елементи",
+ "Miesto": "Місце",
+ "Čo zaberá miesto": "Що займає місце",
+ "Čo zaberá miesto v priečinku alebo na disku": "Що займає місце в папці або на диску",
+ "Podľa priečinkov": "За папками",
+ "Najväčšie súbory": "Найбільші файли",
+ "Ostatné menšie súbory": "Інші менші файли",
+ "Počítanie sa zrušilo.": "Обчислення скасовано.",
+ "Spočítať znova": "Обчислити знову",
+ "Dvojklik na priečinok ukáže, čo je v ňom.": "Двічі клацніть папку, щоб побачити її вміст.",
+ "{0} súbor je len online a miesto nezaberá.": "{0} файл лише онлайн і не займає місця.",
+ "{0} súbory sú len online a miesto nezaberajú.": "{0} файли лише онлайн і не займають місця.",
+ "{0} súborov je len online a miesto nezaberá.": "{0} файлів лише онлайн і не займають місця.",
+ "Do {0} priečinka sa nedalo pozrieť.": "Не вдалося прочитати {0} папку.",
+ "Do {0} priečinkov sa nedalo pozrieť.": "Не вдалося прочитати {0} папок."
 }

@@ -254,6 +254,18 @@ Shot '113-filter-dual-dark'    'dark'  $logo '--dual Fotky --filter nic-take --l
 Shot '114-filter-list-he'      'light' $logo '--view list --filter *.p* --lang he'
 Shot '115-filter-keys'         'light' $logo '--send-keys "ctrl+shift+F type:poz enter esc"'
 Shot '116-more-tools'          'light' $logo '--more --send-keys "tool:Actions tool:Archive tool:Shelf row:Zmluvy tool:Actions tool:Filter"'
+# Čo zaberá miesto: súbory s veľkosťou, ale bez zápisu dát (SetLength)
+$usage = Join-Path $env:TEMP 'finder-miesto\Projekty'
+foreach ($f in @(@('Video\prezentacia.mp4', 1850MB), @('Video\Archiv\rozhovor.mov', 940MB), @('Fotky\Dovolenka\pano.tif', 310MB), @('Fotky\portret.png', 24MB),
+                 @('Zalohy\zaloha-2026.zip', 1200MB), @('Dokumenty\Zmluva.pdf', 3MB), @('Dokumenty\Rozpocet.xlsx', 1MB), @('instalator.exe', 96MB), @('poznamky.txt', 4KB))) {
+    $file = Join-Path $usage $f[0]
+    New-Item -ItemType Directory -Force (Split-Path $file) | Out-Null
+    $stream = [System.IO.File]::Create($file); $stream.SetLength([long]$f[1]); $stream.Dispose()
+}
+Shot '117-usage'            'light' '' '--usage folders --lang sk' $usage
+Shot '118-usage-files-dark' 'dark'  '' '--usage files --lang sk' $usage
+Shot '119-usage-he'         'light' '' '--usage folders --lang he' $usage
+Remove-Item -Recurse -Force (Split-Path $usage)
 Shot '110-more-bar-de'         'light' $logo '--more --lang de'
 # Skutočná klávesnica a myš: zapnúť, Tab, klik do druhého panela, kopírovať, presunúť, vrátiť, vypnúť.
 $dualDir = Join-Path $env:TEMP 'finder-dva-panely'

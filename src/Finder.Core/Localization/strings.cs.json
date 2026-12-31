@@ -541,5 +541,19 @@
  "Ukázať v priečinku len položky s daným textom v názve (Ctrl+Shift+F)": "Zobrazit ve složce jen položky s daným textem v názvu (Ctrl+Shift+F)",
  "Akcie": "Akce",
  "Rýchle akcie s vybranými obrázkami": "Rychlé akce s vybranými obrázky",
- "Komprimovať alebo rozbaliť vybrané položky": "Komprimovat nebo rozbalit vybrané položky"
+ "Komprimovať alebo rozbaliť vybrané položky": "Komprimovat nebo rozbalit vybrané položky",
+ "Miesto": "Místo",
+ "Čo zaberá miesto": "Co zabírá místo",
+ "Čo zaberá miesto v priečinku alebo na disku": "Co zabírá místo ve složce nebo na disku",
+ "Podľa priečinkov": "Podle složek",
+ "Najväčšie súbory": "Největší soubory",
+ "Ostatné menšie súbory": "Ostatní menší soubory",
+ "Počítanie sa zrušilo.": "Počítání bylo zrušeno.",
+ "Spočítať znova": "Spočítat znovu",
+ "Dvojklik na priečinok ukáže, čo je v ňom.": "Dvojklik na složku ukáže, co je v ní.",
+ "{0} súbor je len online a miesto nezaberá.": "{0} soubor je jen online a místo nezabírá.",
+ "{0} súbory sú len online a miesto nezaberajú.": "{0} soubory jsou jen online a místo nezabírají.",
+ "{0} súborov je len online a miesto nezaberá.": "{0} souborů je jen online a místo nezabírá.",
+ "Do {0} priečinka sa nedalo pozrieť.": "Do {0} složky se nedalo podívat.",
+ "Do {0} priečinkov sa nedalo pozrieť.": "Do {0} složek se nedalo podívat."
 }

@@ -654,10 +654,15 @@ Podľa návodu `docs/aktualizacie-github.md` (varianta **A**: repozitár je vere
 
 ### 8.49 Druhý riadok lišty (30. 12. 2026, schválené používateľom)
 - Dvojitá šípka úplne vpravo alebo **Ctrl+Shift+E** ukáže pod lištou riadok ikoniek s popismi. V základe je skrytý; stav si Finder pamätá (`AppSettings.MoreToolbar`). „Štítky" sa z hornej lišty presunuli sem.
-- Tlačidlá sú v `MainWindow.MoreBar.cs`, `CreateMoreTools`: nová funkcia = jeden riadok. Schválené poradie: Štítky, Plochy | Zásobník, Akcie, Archív, Premenovať | Filter, Miesto, Duplikáty, Porovnať | Server. **Pridávať len hotové funkcie**, zatiaľ sú tam Štítky, Zásobník (s počtom), Akcie, Archív, Premenovať a Filter.
+- Tlačidlá sú v `MainWindow.MoreBar.cs`, `CreateMoreTools`: nová funkcia = jeden riadok. Schválené poradie: Štítky, Plochy | Zásobník, Akcie, Archív, Premenovať | Filter, Miesto, Duplikáty, Porovnať | Server. **Pridávať len hotové funkcie**, zatiaľ sú tam Štítky, Zásobník (s počtom), Akcie, Archív, Premenovať, Filter a Miesto.
 - Pravidlo používateľa: nové ikonky najprv ukázať na návrhu, základná lišta ostáva malá. Screenshoty `107`–`110` (`--more`).
 
 ### 8.50 Filter v priečinku (30. 12. 2026)
 - **Ctrl+Shift+F**, tlačidlo Filter v druhom riadku lišty alebo pravý klik na prázdne miesto: nad obsahom je riadok, v ktorom sa píše časť názvu. Viac slov = musia sedieť všetky, `*.pdf` = maska, diakritika a veľkosť písmen sa nerozlišujú. Enter alebo šípka dole prejde do zoznamu, Esc filter zruší.
 - Core: `NameFilter`, `ColumnNavigator.SetFilter/FilterPath/FilterText`, `Column.AllItems`. Filter patrí jednému priečinku, prežije obnovenie, zruší sa pri odchode. Položka skrytá filtrom prestane byť vybraná, aby sa nedala omylom zmazať. UI je v `MainWindow.Filter.cs`, každý panel má vlastný riadok.
 - Screenshoty `112`–`115` (`--filter text`).
+
+### 8.51 Čo zaberá miesto (31. 12. 2026)
+- Tlačidlo **Miesto** v druhom riadku lišty alebo pravý klik na prázdne miesto: okno s obsahom vybraného (inak otvoreného) priečinka alebo disku od najväčšieho, s pásikom a podielom. Dvojklik, Enter alebo → vojde dovnútra, Backspace alebo ← späť. Záložka „Najväčšie súbory" ukáže 200 najväčších v celom strome. Okno nič nemaže, „Zobraziť v priečinku" ukáže položku vo Findri.
+- `Finder.Core/Storage/DiskUsage` prejde strom raz na pozadí (dá sa zrušiť), číta len výpisy. Junction a symlink sa neprechádzajú, súbory len online z OneDrive majú 0, neprístupné priečinky sa spočítajú do poznámky. V priečinku sa pamätá 100 najväčších súborov, ostatné sú „Ostatné menšie súbory".
+- Obmedzenie: ráta sa veľkosť súboru, nie obsadené bloky; hardlinky (WinSxS) sa rátajú viackrát. Screenshoty `117`–`119` (`--usage folders|files`).
