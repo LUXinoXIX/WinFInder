@@ -1,4 +1,5 @@
 using System.Windows;
+using Finder.Core.Appearance;
 using Microsoft.Win32;
 
 namespace FinderApp;
@@ -9,6 +10,11 @@ public partial class App : Application
     public static AppOptions Options { get; private set; } = new();
     public static AppSettings Settings { get; private set; } = new();
     public static Finder.Core.Tags.TagStore Tags { get; private set; } = new();
+
+    /// <summary>Farby a symboly priečinkov (pravý klik na priečinok).</summary>
+    public static Finder.Core.Appearance.FolderStyles FolderStyles { get; private set; } = new();
+    /// <summary>Zásobník súborov, spoločný pre všetky okná (MainWindow.Shelf.cs).</summary>
+    public static Finder.Core.Operations.FileShelf Shelf { get; private set; } = new();
 
     /// <summary>Priečinok alebo súbor z príkazového riadka (spustenie namiesto Prieskumníka). Null = nič.</summary>
     public static Finder.Core.Integration.LaunchRequest? Launch { get; private set; }
@@ -111,10 +117,26 @@ public partial class App : Application
             if (tabs == "both-bottom") Settings.TabStripeBottom = true;
         }
         if (Options.TabStripe is { } stripe) Settings.TabStripeBottom = stripe == "bottom";
+        if (Options.Style is { } appearance) Settings.AppearanceStyle = AppearanceStyles.Get(appearance).Id;
         if (Options.GroupBy is { } group) Settings.GroupBy = group;
         if (Options.FolderSizes) Settings.CalculateFolderSizes = true;
         if (Options.IconSize is { } iconSize) Settings.ViewOptions["*"] = new ViewOptions { IconSize = iconSize };
         Tags = AppSettings.LoadTags();
+        FolderStyles = new(Settings.FolderStyles);
+        FolderStyles.Changed += (_, _) =>
+        {
+            Settings.FolderStyles = new(FolderStyles.Items);
+            Settings.Save();
+        };
+        Shelf = new Finder.Core.Operations.FileShelf(Options.Shelf.Count > 0
+            ? Options.Shelf.Select(p => System.IO.Path.GetFullPath(p, System.IO.Path.GetFullPath(Options.StartPath ?? ".")))
+                .Select(p => new Finder.Core.Operations.ShelfItem(p, System.IO.Directory.Exists(p)))
+            : Settings.Shelf);
+        Shelf.Changed += (_, _) =>
+        {
+            Settings.Shelf = Shelf.Items.ToList();
+            Settings.Save();
+        };
         if (Options.ScreenshotPath is null)
         {
             SingleInstance.Listen(args => Dispatcher.BeginInvoke(() =>
@@ -124,9 +146,12 @@ public partial class App : Application
                 FinderApp.MainWindow.OpenFromOtherInstance(args, from);
             }));
             KeepExplorerIntegration();
+            Exit += (_, _) => RemoteFiles.CleanUp();
+            _ = System.Threading.Tasks.Task.Run(RemoteFiles.DeleteOld);
             TaskbarJumpList.Schedule();   // ponuka ikony na paneli úloh: Pripnuté, Často používané
             DialogSwitcher.Apply();       // Ctrl+G a tlačidlo pri dialógoch Otvoriť / Uložiť ako iných aplikácií
         }
+        Updater.Start();                  // aktualizácie z GitHub Release: prvá kontrola o 60 s, potom každé 4 h
         // Sieť doplní počítače aj zo zdieľaných priečinkov v Obľúbených (\\Mac\Home → \\Mac).
         Finder.Shell.VirtualFolderProvider.KnownUncPaths = () => Settings.Favorites?.ToArray() ?? Array.Empty<string>();
         foreach (var (path, tag) in Options.Tags) Tags.Toggle(System.IO.Path.GetFullPath(path, System.IO.Path.GetFullPath(Options.StartPath ?? ".")), tag);
@@ -188,7 +213,24 @@ public partial class App : Application
         var merged = Current.Resources.MergedDictionaries;
         merged.Clear();
         merged.Add(dictionary);
+        // Štýl vzhľadu: vlastné farby ako ďalší slovník nad témou (posledný zlúčený slovník má prednosť).
+        var style = AppearanceStyles.Get(Settings.AppearanceStyle);
+        if (style.HasOverlay)
+        {
+            var name = char.ToUpperInvariant(style.Id[0]) + style.Id[1..];
+            merged.Add(new ResourceDictionary
+            {
+                Source = new Uri($"Themes/Styles/{name}.{(dark ? "Dark" : "Light")}.xaml", UriKind.Relative),
+            });
+        }
         ApplyAppearance();
+    }
+
+    /// <summary>Prepne štýl vzhľadu (Klasický, Fluent Mica, Finder hybrid, Kompaktný) za behu.</summary>
+    public static void SetAppearanceStyle(string? id)
+    {
+        Settings.AppearanceStyle = AppearanceStyles.Get(id).Id;
+        SetTheme(IsDark);
     }
 
     /// <summary>
@@ -210,18 +252,47 @@ public partial class App : Application
 
     public static void ApplyAppearance()
     {
-        var theme = Current.Resources.MergedDictionaries[0];
+        var merged = Current.Resources.MergedDictionaries;
+        var theme = merged[0];
+        var overlay = merged.Count > 1 ? merged[^1] : null;
+        // Kľúč zo slovníka štýlu, inak z témy. Štýl s vlastným panelom / pruhom kariet má prednosť pred voľbami nižšie.
+        object Res(string key) => overlay is not null && overlay.Contains(key) ? overlay[key] : theme[key];
+        object Pick(string fixedKey, string fallbackKey) => overlay is not null && overlay.Contains(fixedKey) ? overlay[fixedKey] : Res(fallbackKey);
+
         var sidebar = Settings.EffectiveSidebarStyle;
-        Current.Resources["FinderSidebarPanelBrush"] = theme[sidebar == "blue" ? "FinderSidebarBlueBrush" : "FinderSidebarBrush"];
-        Current.Resources["FinderSidebarSelectionBrush"] = theme[sidebar switch
+        Current.Resources["FinderSidebarPanelBrush"] = Pick("FinderSidebarPanelBrush", sidebar == "blue" ? "FinderSidebarBlueBrush" : "FinderSidebarBrush");
+        Current.Resources["FinderSidebarSelectionBrush"] = Pick("FinderSidebarSelectionBrush", sidebar switch
         {
             "blue" => "FinderSidebarBlueSelectionBrush",
             "gray-blue" => "FinderSelectionActiveBrush",
             _ => "FinderSelectionInactiveBrush",
-        }];
-        Current.Resources["FinderSidebarIconBrush"] = theme[sidebar == "blue" ? "FinderSidebarBlueIconBrush" : "FinderAccentBrush"];
+        });
+        Current.Resources["FinderSidebarIconBrush"] = Pick("FinderSidebarIconBrush", sidebar == "blue" ? "FinderSidebarBlueIconBrush" : "FinderAccentBrush");
         var tabs = Settings.EffectiveTabStyle;
-        Current.Resources["FinderTabBarBrush"] = theme[tabs is "dark" or "both" ? "FinderTitleBarDarkBrush" : "FinderTitleBarBrush"];
+        Current.Resources["FinderTabBarBrush"] = Pick("FinderTabBarBrush", tabs is "dark" or "both" ? "FinderTitleBarDarkBrush" : "FinderTitleBarBrush");
+        ApplyMetrics(AppearanceStyles.Get(Settings.AppearanceStyle));
+    }
+
+    /// <summary>Rozmery štýlu (Finder.Core.Appearance) ako zdroje pre DynamicResource v App.xaml a MainWindow.xaml.</summary>
+    private static void ApplyMetrics(AppearanceStyle style)
+    {
+        var r = Current.Resources;
+        r["FinderRowHeight"] = style.RowHeight;
+        r["FinderListRowHeight"] = style.ListRowHeight;
+        r["FinderSidebarRowHeight"] = style.SidebarRowHeight;
+        r["FinderControlRadius"] = new CornerRadius(style.ControlRadius);
+        r["FinderRowRadius"] = new CornerRadius(style.RowRadius);
+        r["FinderFieldRadius"] = new CornerRadius(style.FieldRadius);
+        r["FinderFieldRadiusSmall"] = new CornerRadius(Math.Min(style.FieldRadius, style.ControlRadius + 2));
+        r["FinderSelectionPillOpacity"] = style.SelectionPill ? 1.0 : 0.0;
+        var floating = style.SidebarInset > 0;
+        r["FinderSidebarMargin"] = floating ? new Thickness(style.SidebarInset, 0, style.SidebarInset, style.SidebarInset) : new Thickness(0);
+        r["FinderSidebarCornerRadius"] = new CornerRadius(style.SidebarRadius);
+        // Priliehajúci panel má čiaru hore; plávajúci a panel na spoločnom pozadí (Fluent) nie.
+        r["FinderSidebarBorderThickness"] = floating || style.ContentRadius > 0 ? new Thickness(0) : new Thickness(0, 1, 0, 0);
+        r["FinderContentCornerRadius"] = new CornerRadius(style.ContentRadius, 0, 0, 0);
+        r["FinderColumnHeaderVisibility"] = style.ColumnHeaders ? Visibility.Visible : Visibility.Collapsed;
+        r["FinderRowDetailsVisibility"] = style.RowDetails ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private static bool IsSystemDark()

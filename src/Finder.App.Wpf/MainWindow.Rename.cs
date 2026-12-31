@@ -149,7 +149,15 @@ public partial class MainWindow
     private async Task CommitRenameAsync(FileSystemItem item, string name)
     {
         var folder = Path.GetDirectoryName(item.FullPath)!;
+        if (Finder.Core.Remote.RemotePath.IsRemote(folder))
+        {
+            if (await RenameRemoteAsync(folder, new[] { (item.Name, name) }) && !_searchActive) await SelectByNameAsync(folder, name, rename: false);
+            return;
+        }
         bool done;
+        // Premenovanie priečinka so sledovaným podpriečinkom by Windows odmietol: sledovanie uvoľniť (pozri RunShellAsync).
+        var windows = Application.Current.Windows.OfType<MainWindow>().ToList();
+        foreach (var window in windows) window.ReleaseFileHandles();
         try
         {
             done = await ShellOperations.RenameAsync(Hwnd, item.FullPath, name);
@@ -159,9 +167,13 @@ public partial class MainWindow
             ShowError(ex.Message);
             return;
         }
+        finally
+        {
+            foreach (var window in windows) window.WatchColumns();
+        }
         if (!done) return;
         RecordRenamed(item.FullPath, Path.Combine(folder, name));
-        App.Tags.Move(item.FullPath, Path.Combine(folder, name));
+        PathsMoved(new[] { (item.FullPath, Path.Combine(folder, name)) });
         if (_searchActive)
         {
             var index = _searchResults.IndexOf(item);
@@ -174,12 +186,17 @@ public partial class MainWindow
     /// <summary>Obnoví stĺpce a vyberie položku podľa názvu v priečinku (po vytvorení / premenovaní). Voliteľne hneď premenovanie.</summary>
     private async Task SelectByNameAsync(string folder, string name, bool rename)
     {
-        await RunAsync(() => _nav.RefreshAsync());
+        await RunAsync(RefreshPanesAsync);
         var index = -1;
         for (var i = 0; i < _nav.Columns.Count; i++)
             if (SamePath(_nav.Columns[i].Path, folder)) index = i;
         if (index < 0) return;
-        var match = _nav.Columns[index].Items.FirstOrDefault(i => i.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        var match = Find();
+        if (match is null && _nav.FilterPath is not null)
+        {
+            _nav.SetFilter(null);   // nová položka nesmie ostať skrytá filtrom
+            match = Find();
+        }
         if (match is null) return;
 
         SetActiveColumn(index);
@@ -193,6 +210,13 @@ public partial class MainWindow
         if (selected is null) return;
         ItemsControl? list = _view == ViewMode.Columns ? _vms.ElementAtOrDefault(index)?.List : AltList;
         if (list is not null) BeginInlineRename(list, selected);
+
+        // Na serveri môžu byť vedľa seba „Readme" aj „readme": najprv presná zhoda.
+        FileSystemItem? Find()
+        {
+            var names = _nav.Columns.ElementAtOrDefault(index)?.Items;
+            return names?.FirstOrDefault(i => i.Name == name) ?? names?.FirstOrDefault(i => i.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        }
     }
 
     private static T? FindNamed<T>(DependencyObject root, string name) where T : FrameworkElement
@@ -209,8 +233,8 @@ public partial class MainWindow
 
     // ---------------------------------------------------------------- šírka stĺpcov
 
-    private double WidthFor(int index) =>
-        index < _tab.ColumnWidths.Count && _tab.ColumnWidths[index] > 0 ? _tab.ColumnWidths[index] : _defaultColumnWidth;
+    private double WidthFor(PaneState pane, int index) =>
+        index < pane.ColumnWidths.Count && pane.ColumnWidths[index] > 0 ? pane.ColumnWidths[index] : _defaultColumnWidth;
 
     private void RememberWidth(int index, double width)
     {

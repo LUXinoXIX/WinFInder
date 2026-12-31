@@ -5,7 +5,9 @@ public static class GoToPath
 {
     public static string Expand(string input, string home)
     {
-        var text = input.Trim().Trim('"').Replace('/', '\\');
+        var text = input.Trim().Trim('"');
+        if (Remote.RemotePath.IsRemote(text)) return Remote.RemotePath.Normalize(text);   // sftp://meno@server/priečinok
+        text = text.Replace('/', '\\');
         if (text == "~") return home;
         if (text.StartsWith("~\\", StringComparison.Ordinal)) return home.TrimEnd('\\') + text[1..];
         return text;

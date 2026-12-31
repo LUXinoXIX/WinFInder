@@ -9,6 +9,8 @@ public enum NetworkDevice
     Printer,
     Media,
     Phone,
+    /// <summary>Distribúcia WSL v mieste Linux (nezisťuje sa podľa názvu).</summary>
+    Linux,
 }
 
 /// <summary>

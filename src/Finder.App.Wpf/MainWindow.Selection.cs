@@ -1,10 +1,10 @@
-using System.Collections.Specialized;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using Finder.Core.Models;
 using Finder.Core.Operations;
+using Finder.Core.Remote;
 using Finder.Shell;
 using Path = System.IO.Path;
 
@@ -66,17 +66,14 @@ public partial class MainWindow
     private static void SetClipboard(IReadOnlyList<FileSystemItem> items, bool cut)
     {
         if (items.Count == 0) return;
-        var data = new DataObject();
-        var list = new StringCollection();
-        foreach (var item in items) list.Add(item.FullPath);
-        data.SetFileDropList(list);
+        var data = FileData(items.Select(i => i.FullPath).ToList());
         data.SetData("Preferred DropEffect", new MemoryStream(BitConverter.GetBytes(cut ? 2 : 5)));
         Clipboard.SetDataObject(data, copy: true);
     }
 
     private static void CopyAsPath(IReadOnlyList<FileSystemItem> items)
     {
-        if (items.Count > 0) Clipboard.SetText(string.Join(Environment.NewLine, items.Select(i => $"\"{i.FullPath}\"")));
+        if (items.Count > 0) Clipboard.SetText(string.Join(Environment.NewLine, items.Select(i => PathForClipboard(i.FullPath))));
     }
 
     private async Task DeleteAsync(IReadOnlyList<FileSystemItem> items)
@@ -87,6 +84,11 @@ public partial class MainWindow
             return;
         }
         if (items.Count == 0) return;
+        if (AnyRemote(items.Select(i => i.FullPath)))
+        {
+            await DeleteRemoteAsync(items);
+            return;
+        }
         if (items.Any(i => VirtualFolderProvider.IsInRecycleBin(i.FullPath)))
         {
             foreach (var item in items) await RecycleBinVerbAsync(item, "delete");
@@ -98,7 +100,12 @@ public partial class MainWindow
         var gone = await Task.Run(() => paths.Where(p => !Path.Exists(p)).ToList());
         if (gone.Count == 0) return;
         if (!gone[0].StartsWith(@"\\", StringComparison.Ordinal)) _undo.Push(new Recycled(gone));
-        foreach (var path in gone) App.Tags.Remove(path);
+        foreach (var path in gone)
+        {
+            App.Tags.Remove(path);
+            App.FolderStyles.Remove(path);
+        }
+        App.Shelf.RemoveTree(gone);
         if (_searchActive)
             foreach (var item in items.Where(i => gone.Contains(i.FullPath)).ToList()) _searchResults.Remove(item);
     }
@@ -106,6 +113,7 @@ public partial class MainWindow
     /// <summary>Komprimovať výber do jedného ZIP (cez „Komprimovaný priečinok" Windowsu, ako Prieskumník).</summary>
     private Task CompressAsync(IReadOnlyList<FileSystemItem> items)
     {
+        if (items.Any(i => NotOnServer(i.FullPath))) return Task.CompletedTask;
         if (items.Count == 1) return CompressAsync(items[0]);
         var zipTarget = ShellOperations.GetSendToTargets()
             .FirstOrDefault(t => t.Path.EndsWith(".ZFSendToTarget", StringComparison.OrdinalIgnoreCase));
@@ -131,6 +139,18 @@ public partial class MainWindow
     }
 
     /// <summary>F2 alebo menu pri viacerých položkách: Premenovať N položiek… (ako Finder).</summary>
+    private static async Task<IReadOnlyList<DateTime>> RenameDatesAsync(IReadOnlyList<FileSystemItem> items)
+    {
+        var dates = new List<DateTime>(items.Count);
+        foreach (var item in items)
+        {
+            var photo = !item.IsDirectory && IsRealFolderPath(item.FullPath) && Finder.Core.Models.FileKinds.Of(item) == Finder.Core.Models.FileKind.Image
+                ? await ShellProperties.PhotoDateAsync(item.FullPath) : null;
+            dates.Add(photo ?? item.Modified.LocalDateTime);
+        }
+        return dates;
+    }
+
     private async Task RenameManyAsync(IReadOnlyList<FileSystemItem> items)
     {
         if (items.Count == 0) return;
@@ -140,15 +160,20 @@ public partial class MainWindow
 
         var names = items.Select(i => i.Name).ToList();
         var dirs = items.Select(i => i.IsDirectory).ToList();
-        var siblings = _nav.Columns.FirstOrDefault(c => SamePath(c.Path, folder))?.Items.Select(i => i.Name).ToList()
+        var siblings = _nav.Columns.FirstOrDefault(c => SamePath(c.Path, folder))?.AllItems.Select(i => i.Name).ToList()
                        ?? new List<string>();
-        if (BatchRenameDialog.Ask(this, names, dirs, siblings) is not { } newNames) return;
+        if (BatchRenameDialog.Ask(this, names, dirs, siblings, () => RenameDatesAsync(items)) is not { } newNames) return;
 
         var changes = items.Zip(newNames)
             .Where(p => p.First.Name != p.Second)
             .Select(p => (From: p.First.FullPath, To: Path.Combine(folder, p.Second)))
             .ToList();
         if (changes.Count == 0) return;
+        if (RemotePath.IsRemote(folder))
+        {
+            await RenameRemoteAsync(folder, items.Zip(newNames).Where(p => p.First.Name != p.Second).Select(p => (p.First.Name, p.Second)).ToList());
+            return;
+        }
 
         // Výmena názvov medzi vybranými (A→B, B→A): najprv dočasné názvy, potom cieľové.
         var targets = new HashSet<string>(changes.Select(c => c.To), StringComparer.OrdinalIgnoreCase);
@@ -167,13 +192,14 @@ public partial class MainWindow
         }
 
         var done = await Task.Run(() => changes.Where(c => Path.Exists(c.To) && (!Path.Exists(c.From) || targets.Contains(c.From))).ToList());
-        foreach (var (from, to) in done) App.Tags.Move(from, to);
+        PathsMoved(done);
         _undo.Push(new Moved(done));
     }
 
     /// <summary>Kontextové menu pre viac vybraných položiek.</summary>
     private ContextMenu BuildMultiMenu(IReadOnlyList<FileSystemItem> items)
     {
+        if (AnyRemote(items.Select(i => i.FullPath))) return BuildRemoteMenu(items);
         var menu = new ContextMenu();
         var count = ItemCount(items.Count);
         var inBin = items.Any(i => VirtualFolderProvider.IsInRecycleBin(i.FullPath));
@@ -201,7 +227,10 @@ public partial class MainWindow
         if (!inBin)
         {
             menu.Items.Add(Item(F("Premenovať {0}…", count), "F2", () => _ = RenameManyAsync(items), ""));
+            if (QuickActionsSubmenu(items) is { } quick) menu.Items.Add(quick);
+            if (FolderStyleSubmenu(menu, items) is { } folderStyle) menu.Items.Add(folderStyle);
             menu.Items.Add(Item(F("Komprimovať {0}", count), null, () => _ = CompressAsync(items), ""));
+            if (PackSubmenu(items) is { } pack) menu.Items.Add(pack);
             var sendTo = Item(T("Odoslať na"), null, null, "");
             var paths = items.Select(i => i.FullPath).ToList();
             foreach (var target in ShellOperations.GetSendToTargets())
@@ -212,6 +241,7 @@ public partial class MainWindow
                 })));
             if (sendTo.Items.Count == 0) sendTo.IsEnabled = false;
             foreach (var copyMove in CopyMoveSubmenus(items)) menu.Items.Add(copyMove);
+            menu.Items.Add(Item(T("Pridať do zásobníka"), "Ctrl+Shift+A", () => AddToShelf(items), "\uE7B8"));
             menu.Items.Add(sendTo);
             menu.Items.Add(new Separator());
         }
@@ -266,6 +296,7 @@ public partial class MainWindow
         PreviewImage.Visibility = Visibility.Collapsed;
         PreviewText.Visibility = Visibility.Collapsed;
         PreviewFileIcon.Visibility = Visibility.Collapsed;
+        PreviewCloudHint.Visibility = Visibility.Collapsed;
         PreviewFolderIcon.Visibility = Visibility.Visible;
         PreviewFolderIcon.Item = null;
         PreviewRows.Children.Clear();
@@ -291,6 +322,7 @@ public partial class MainWindow
     /// <summary>Okno Informácie pre každú vybranú položku (najviac 10), kaskádovito vedľa hlavného okna.</summary>
     private void ShowInfoWindows(IReadOnlyList<FileSystemItem> items)
     {
+        if (items.Count > 0 && NotOnServer(items[0].FullPath)) return;
         var offset = 0;
         foreach (var item in items.Take(10))
         {

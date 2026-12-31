@@ -27,7 +27,7 @@ internal static class AboutDialog
 
         var card = new Border
         {
-            Width = 340,
+            Width = 380,
             CornerRadius = new CornerRadius(8),
             BorderThickness = new Thickness(1),
             HorizontalAlignment = HorizontalAlignment.Center,
@@ -39,7 +39,8 @@ internal static class AboutDialog
         card.MouseDown += (_, e) => e.Handled = true;   // klik na kartu ju nezavrie
 
         var panel = new StackPanel { Margin = new Thickness(24, 22, 24, 20) };
-        card.Child = panel;
+        card.Child = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        if (host.ActualHeight > 0) card.MaxHeight = Math.Max(320, host.ActualHeight - 40);
 
         // Hlavička: ikona vľavo, názov a verzia vpravo (kompaktne).
         var header = new DockPanel { LastChildFill = true };
@@ -58,9 +59,11 @@ internal static class AboutDialog
         if (version.Length > 0) titles.Children.Add(Text(F("Verzia {0}", version), 12, FontWeights.Normal, secondary: true, center: false));
         header.Children.Add(titles);
         panel.Children.Add(header);
+        if (Updater.IsAvailable) AddUpdates(panel, host);
 
         panel.Children.Add(Text(T("Autori"), 11, FontWeights.SemiBold, secondary: true, top: 18, center: false));
         panel.Children.Add(Text("viaimagia.com & Claude & Gemini", 14, FontWeights.Normal, center: false));
+        AddLegal(panel, host);
 
         var divider = new Border { Height = 1, Margin = new Thickness(0, 16, 0, 14) };
         divider.SetResourceReference(Border.BackgroundProperty, "FinderBorderBrush");
@@ -121,13 +124,96 @@ internal static class AboutDialog
         overlay.Dispatcher.BeginInvoke(() => close.Focus(), System.Windows.Threading.DispatcherPriority.Input);
     }
 
-    private const string SupportLink = "https://buymeacoffee.com/viaimagia.com";
+    /// <summary>
+    /// Licencia, nezávislosť od Apple a Microsoftu, ochranné známky a knižnice pod LGPL (tá vyžaduje zmienku všade,
+    /// kde program ukazuje autorské práva). Celé texty otvorí odkaz Licencie.
+    /// </summary>
+    private static void AddLegal(StackPanel panel, Grid host)
+    {
+        panel.Children.Add(Text(T("Licencia a nezávislosť"), 11, FontWeights.SemiBold, secondary: true, top: 14, center: false));
+        void Paragraph(string text, double top)
+        {
+            var block = Text(text, 12, FontWeights.Normal, top: top, center: false);
+            block.TextWrapping = TextWrapping.Wrap;
+            panel.Children.Add(block);
+        }
+        Paragraph(T("Nezávislý open source program pod licenciou MIT, poskytovaný bez záruky."), 2);
+        Paragraph(T("Nie je prepojený so spoločnosťami Apple a Microsoft ani s nikým iným a nikto z nich ho nevytvoril, nepodporuje, nesponzoruje ani neschválil."), 6);
+        var marks = Text(T("Finder, Mac a macOS sú ochranné známky spoločnosti Apple Inc. Windows je ochranná známka skupiny spoločností Microsoft. Ostatné názvy patria ich vlastníkom."), 11, FontWeights.Normal, secondary: true, top: 6, center: false);
+        marks.TextWrapping = TextWrapping.Wrap;
+        panel.Children.Add(marks);
+        var libraries = Text(T("Obsahuje knižnice libheif a libde265 (© Struktur AG, Dirk Farin) pod licenciou GNU LGPL 3 a ďalšie knižnice."), 11, FontWeights.Normal, secondary: true, top: 6, center: false);
+        libraries.TextWrapping = TextWrapping.Wrap;
+        panel.Children.Add(libraries);
 
-    private static void OpenSupport()
+        var links = new TextBlock { FontSize = 12, Margin = new Thickness(0, 6, 0, 0) };
+        void Link(string text, Action open)
+        {
+            var link = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run(text));
+            link.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "FinderAccentBrush");
+            link.Click += (_, _) => open();
+            if (links.Inlines.Count > 0) links.Inlines.Add(new System.Windows.Documents.Run("   "));
+            links.Inlines.Add(link);
+        }
+        Link(T("Licencie"), () => LicensesDialog.Show(host));
+        Link(T("Zdrojový kód"), () => OpenLink(SourceLink));
+        panel.Children.Add(links);
+    }
+
+    /// <summary>Stav aktualizácie a tlačidlo „Skontrolovať aktualizácie" / „Nainštalovať" (Updater.cs).</summary>
+    private static void AddUpdates(StackPanel panel, Grid host)
+    {
+        var status = Text("", 12, FontWeights.Normal, secondary: true, top: 12, center: false);
+        status.TextWrapping = TextWrapping.Wrap;
+        var button = new Button
+        {
+            MinWidth = 96,
+            Margin = new Thickness(0, 8, 0, 0),
+            Padding = new Thickness(12, 4, 12, 4),
+            HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        var auto = Text(T("Automatické aktualizácie sú vypnuté v Nastaveniach."), 11, FontWeights.Normal, secondary: true, top: 6, center: false);
+        auto.TextWrapping = TextWrapping.Wrap;
+        void Refresh()
+        {
+            var state = Updater.State;
+            status.Text = Updater.StatusText;
+            status.Visibility = status.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            var ready = state is Updater.Status.Ready or Updater.Status.Available;
+            button.Content = state switch
+            {
+                Updater.Status.Ready => T("Nainštalovať a reštartovať"),
+                Updater.Status.Available => T("Stiahnuť"),
+                _ => T("Skontrolovať aktualizácie"),
+            };
+            button.Style = (Style)host.FindResource(ready ? "AccentButton" : "OutlineButton");
+            button.IsEnabled = state is not (Updater.Status.Checking or Updater.Status.Downloading);
+            auto.Visibility = !App.Settings.AutoUpdate && !ready ? Visibility.Visible : Visibility.Collapsed;
+        }
+        button.Click += async (_, _) =>
+        {
+            if (Updater.State is Updater.Status.Ready or Updater.Status.Available) Updater.Install();
+            else await Updater.CheckAsync(manual: true);
+        };
+        void OnChanged() => panel.Dispatcher.BeginInvoke(Refresh);
+        Updater.Changed += OnChanged;
+        panel.Unloaded += (_, _) => Updater.Changed -= OnChanged;
+        Refresh();
+        panel.Children.Add(status);
+        panel.Children.Add(button);
+        panel.Children.Add(auto);
+    }
+
+    private const string SupportLink = "https://buymeacoffee.com/viaimagia.com";
+    private const string SourceLink = "https://github.com/LUXinoXIX/WinFInder";
+
+    private static void OpenSupport() => OpenLink(SupportLink);
+
+    private static void OpenLink(string address)
     {
         try
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(SupportLink) { UseShellExecute = true });
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(address) { UseShellExecute = true });
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {

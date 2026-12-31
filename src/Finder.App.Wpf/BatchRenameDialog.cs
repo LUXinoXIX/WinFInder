@@ -7,12 +7,26 @@ namespace FinderApp;
 /// <summary>„Premenovať N položiek…" ako vo Finderi: Nahradiť text / Pridať text / Formát (názov + číslo), s ukážkou.</summary>
 internal static class BatchRenameDialog
 {
-    public static IReadOnlyList<string>? Ask(Window owner, IReadOnlyList<string> names, IReadOnlyList<bool> isDirectory, IReadOnlyList<string> siblings)
+    /// <summary>Naposledy použité nastavenie, kým Finder beží (ďalšie premenovanie začne rovnako).</summary>
+    private static BatchRenameOptions? _last;
+
+    /// <param name="dates">Dátumy položiek (odfotenia, inak zmeny); čítajú sa až pri režime Dátum.</param>
+    public static IReadOnlyList<string>? Ask(Window owner, IReadOnlyList<string> names, IReadOnlyList<bool> isDirectory, IReadOnlyList<string> siblings, Func<Task<IReadOnlyList<DateTime>>> dates)
+    {
+        var dialog = Create(owner, names, isDirectory, siblings, dates, _last, out var result);
+        if (dialog.ShowDialog() != true) return null;
+        (var plan, _last) = result();
+        return plan;
+    }
+
+    internal static Window Create(Window owner, IReadOnlyList<string> names, IReadOnlyList<bool> isDirectory, IReadOnlyList<string> siblings,
+        Func<Task<IReadOnlyList<DateTime>>> dates, BatchRenameOptions? initial, out Func<(IReadOnlyList<string> Plan, BatchRenameOptions Options)> result)
     {
         var mode = new ComboBox { Margin = new Thickness(0, 0, 0, 10), MinWidth = 200, HorizontalAlignment = HorizontalAlignment.Left };
         mode.Items.Add(T("Nahradiť text"));
         mode.Items.Add(T("Pridať text"));
         mode.Items.Add(T("Formát"));
+        mode.Items.Add(T("Dátum"));
         mode.SelectedIndex = 0;
 
         TextBox Box() => new() { Margin = new Thickness(0, 2, 0, 8), Padding = new Thickness(6, 4, 6, 4) };
@@ -26,6 +40,20 @@ internal static class BatchRenameDialog
         replacePanel.Children.Add(find);
         replacePanel.Children.Add(Label(T("Nahradiť za:")));
         replacePanel.Children.Add(replace);
+        var regex = new CheckBox { Content = T("Regulárny výraz (v náhrade $1, $2…)"), Margin = new Thickness(0, 0, 0, 8) };
+        regex.SetResourceReference(Control.ForegroundProperty, "FinderTextBrush");
+        replacePanel.Children.Add(regex);
+
+        // Dátum
+        var dateStyle = new ComboBox { Margin = new Thickness(0, 2, 0, 8), HorizontalAlignment = HorizontalAlignment.Left, MinWidth = 220 };
+        dateStyle.Items.Add(T("dátum a pôvodný názov"));
+        dateStyle.Items.Add(T("dátum a čas bez názvu"));
+        dateStyle.SelectedIndex = 0;
+        var dateNote = new TextBlock { Text = T("Pri fotkách je to dátum odfotenia, inak dátum zmeny."), TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new Thickness(0, 0, 0, 8) };
+        dateNote.SetResourceReference(TextBlock.ForegroundProperty, "FinderTextSecondaryBrush");
+        var datePanel = new StackPanel { Visibility = Visibility.Collapsed };
+        datePanel.Children.Add(dateStyle);
+        datePanel.Children.Add(dateNote);
 
         // Pridať
         var addText = Box();
@@ -79,37 +107,71 @@ internal static class BatchRenameDialog
         panel.Children.Add(replacePanel);
         panel.Children.Add(addPanel);
         panel.Children.Add(formatPanel);
+        panel.Children.Add(datePanel);
         panel.Children.Add(example);
         panel.Children.Add(error);
         panel.Children.Add(buttons);
 
+        if (initial is not null)
+        {
+            mode.SelectedIndex = (int)initial.Mode;
+            (find.Text, replace.Text, regex.IsChecked) = (initial.Find, initial.ReplaceWith, initial.Regex);
+            (addText.Text, addWhere.SelectedIndex) = (initial.Text, initial.After ? 0 : 1);
+            if (initial.BaseName.Length > 0) baseName.Text = initial.BaseName;
+            (style.SelectedIndex, where.SelectedIndex, start.Text) = (initial.NumberStyle == BatchNumberStyle.Counter ? 1 : 0, initial.NumberAfter ? 0 : 1, initial.StartAt.ToString());
+            dateStyle.SelectedIndex = initial.KeepName ? 0 : 1;
+        }
+
         IReadOnlyList<string> plan = names;
+        BatchRenameOptions? current = null;
+        IReadOnlyList<DateTime>? known = null;
+        var loading = false;
+        async void LoadDates()
+        {
+            if (loading) return;
+            loading = true;
+            known = await dates();
+            Update();
+        }
         void Update()
         {
             replacePanel.Visibility = mode.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
             addPanel.Visibility = mode.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
             formatPanel.Visibility = mode.SelectedIndex == 2 ? Visibility.Visible : Visibility.Collapsed;
-            var options = mode.SelectedIndex switch
+            datePanel.Visibility = mode.SelectedIndex == 3 ? Visibility.Visible : Visibility.Collapsed;
+            // Nastavenia všetkých režimov spolu, aby si ich ďalšie premenovanie pamätalo.
+            var options = current = new BatchRenameOptions((BatchRenameMode)mode.SelectedIndex)
             {
-                0 => new BatchRenameOptions(BatchRenameMode.Replace) { Find = find.Text, ReplaceWith = replace.Text },
-                1 => new BatchRenameOptions(BatchRenameMode.Add) { Text = addText.Text, After = addWhere.SelectedIndex == 0 },
-                _ => new BatchRenameOptions(BatchRenameMode.Format)
-                {
-                    BaseName = baseName.Text,
-                    NumberStyle = style.SelectedIndex == 1 ? BatchNumberStyle.Counter : BatchNumberStyle.Index,
-                    NumberAfter = where.SelectedIndex == 0,
-                    StartAt = int.TryParse(start.Text, out var n) && n >= 0 ? n : 1,
-                },
+                Find = find.Text,
+                ReplaceWith = replace.Text,
+                Regex = regex.IsChecked == true,
+                Text = addText.Text,
+                After = addWhere.SelectedIndex == 0,
+                BaseName = baseName.Text,
+                NumberStyle = style.SelectedIndex == 1 ? BatchNumberStyle.Counter : BatchNumberStyle.Index,
+                NumberAfter = where.SelectedIndex == 0,
+                StartAt = int.TryParse(start.Text, out var n) && n >= 0 ? n : 1,
+                KeepName = dateStyle.SelectedIndex == 0,
             };
-            plan = BatchRename.Plan(names, isDirectory, options);
+            if (options.Mode == BatchRenameMode.Date && known is null)
+            {
+                example.Text = T("Načítava sa…");
+                error.Visibility = Visibility.Collapsed;
+                ok.IsEnabled = false;
+                LoadDates();
+                return;
+            }
+            plan = BatchRename.Plan(names, isDirectory, options, known);
             example.Text = F("Príklad: {0}", plan[0]);
-            var problem = BatchRename.Validate(names, plan, siblings);
+            var problem = BatchRename.Problem(options) ?? BatchRename.Validate(names, plan, siblings);
             error.Text = problem ?? "";
             error.Visibility = problem is null ? Visibility.Collapsed : Visibility.Visible;
             ok.IsEnabled = problem is null;
         }
         foreach (var box in new[] { find, replace, addText, baseName, start }) box.TextChanged += (_, _) => Update();
-        foreach (var combo in new[] { mode, addWhere, style, where }) combo.SelectionChanged += (_, _) => Update();
+        foreach (var combo in new[] { mode, addWhere, style, where, dateStyle }) combo.SelectionChanged += (_, _) => Update();
+
+        regex.Click += (_, _) => Update();
 
         var dialog = new Window
         {
@@ -133,6 +195,7 @@ internal static class BatchRenameDialog
             Update();
             find.Focus();
         };
-        return dialog.ShowDialog() == true ? plan : null;
+        result = () => (plan, current!);
+        return dialog;
     }
 }

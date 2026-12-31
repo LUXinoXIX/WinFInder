@@ -29,7 +29,9 @@ public partial class MainWindow : Window
 
     /// <summary>Navigátor aktívnej karty (každá karta má vlastný, pozri MainWindow.Tabs.cs).</summary>
     private ColumnNavigator _nav = null!;
-    private readonly ObservableCollection<ColumnVM> _vms = new();
+
+    /// <summary>Stĺpce aktívneho panela (pri dvoch paneloch ľavého alebo pravého, pozri MainWindow.DualPane.cs).</summary>
+    private ObservableCollection<ColumnVM> _vms => ActivePane.Vms;
 
     /// <summary>Výber nastavuje kód (z modelu), nie používateľ: SelectionChanged sa ignoruje.</summary>
     private bool _syncingSelection;
@@ -81,8 +83,10 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         if (Loc.IsRightToLeft) FlowDirection = FlowDirection.RightToLeft;
-        ColumnsHost.ItemsSource = _vms;
+        InitPanes();
         InitTabs();
+        ApplyStyleLayout();
+        InitMoreBar();
         InitSearch();
         InitRename();
         PreviewMouseWheel += WheelScroll.OnPreviewMouseWheel;   // o chlp pomalšie rolovanie v zoznamoch
@@ -115,6 +119,8 @@ public partial class MainWindow : Window
         InitTypeSelect();
         InitSession();
         InitDialogSources();
+        InitUpdates();
+        InitShelf();
     }
 
     private async Task OnLoadedAsync()
@@ -150,7 +156,7 @@ public partial class MainWindow : Window
         // „Nový ›" číta registre; pripraviť vopred, aby sa kontextové menu otvorilo hneď.
         _ = ShellThread.Default.RunAsync(() => ShellNew.GetItems().Count);
         var start = options.StartPath is { } open
-            ? VirtualPlaces.IsVirtual(open) ? open : Path.GetFullPath(open)
+            ? VirtualPlaces.IsVirtual(open) ? open : Finder.Core.Remote.RemotePath.IsRemote(open) ? Finder.Core.Remote.RemotePath.Normalize(open) : Path.GetFullPath(open)
             : App.Launch?.Folder ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         // Obnovenie okien a kariet z minula (spustenie bez priečinka, ako Finder).
         var session = await SessionToRestoreAsync();
@@ -164,6 +170,7 @@ public partial class MainWindow : Window
             await RunAsync(() => RevealAsync(select));
         else if (options.StartPath is null && App.Launch?.Select is { } launchSelect)
             await RunAsync(() => RevealAsync(launchSelect));
+        if (options.SortByDateHere) ApplySort(SortField.Modified, descending: true);
 
         switch (options.View)
         {
@@ -178,6 +185,8 @@ public partial class MainWindow : Window
             RestoreOtherWindows(session);
             Activate();
         }
+        if (options.Filter is { } filter) ShowFilter(filter);
+        if (options.Dual is { } dual) await OpenDualForOptionsAsync(dual, options.DualSelect);
 
         for (var i = 1; i < options.Tabs; i++)
         {
@@ -193,8 +202,32 @@ public partial class MainWindow : Window
         }
 
         if (options.About) AboutDialog.Show(RootGrid);
+        if (options.Licenses) LicensesDialog.Show(RootGrid);
         if (options.Settings) ShowSettings();
         if (options.QuickLook) ToggleQuickLook();
+        if (options.Usage is { } usage && ShowDiskUsage(_nav.CurrentPath) is { } usageWindow)
+        {
+            await usageWindow.Loading;
+            if (usage == "files") usageWindow.ShowLargestFiles();
+        }
+        foreach (var entry in options.FolderStyles?.Split('|') ?? [])
+            if (entry.Split('=', ',') is [var folderName, var folderColor, var folderSymbol] && _nav.CurrentPath is { } styleRoot)
+                App.FolderStyles.Set([Path.Combine(_nav.RootPath ?? styleRoot, folderName)], _ => new(folderColor is "" ? null : folderColor, folderSymbol is "" ? null : folderSymbol));
+        foreach (var entry in options.Workspaces?.Split(';') ?? [])
+            if (entry.Split('=', 2) is [var workspaceName, var workspaceTabs] && Finder.Core.Tabs.SessionState.Parse(workspaceTabs) is [var workspaceWindow, ..])
+                App.Settings.Workspaces = Finder.Core.Tabs.Workspaces.Save(App.Settings.Workspaces, workspaceName, workspaceWindow);
+        if (options.Duplicates is { } duplicates && _nav.CurrentPath is { } duplicatesRoot && ShowDuplicates(duplicatesRoot) is { } duplicatesWindow)
+        {
+            await duplicatesWindow.Loading;
+            if (duplicates != "list") duplicatesWindow.SelectCopies();
+            if (duplicates == "delete") await duplicatesWindow.DeleteSelectedAsync();
+        }
+        if (options.Compare is { } compare && _nav.CurrentPath is { } compareLeft && ShowCompare(compareLeft, compare) is { } compareWindow)
+        {
+            await compareWindow.Loading;
+            compareWindow.Check(e => e.Kind == Finder.Core.Storage.CompareKind.OnlyLeft);
+            if (options.CompareCopy) await compareWindow.CopyAsync(toRight: true);
+        }
         if (options.Info) ShowInfoWindows(SelectedItems);
         if (options.SidebarEnd && SidebarPanel.Parent is ScrollViewer sidebarScroll)
         {
@@ -202,11 +235,36 @@ public partial class MainWindow : Window
             sidebarScroll.ScrollToEnd();
             sidebarScroll.UpdateLayout();
         }
+        if (options.RemoteDialog is { } remoteDialog && options.ScreenshotPath is { } dialogPng)
+        {
+            await SaveRemoteDialogScreenshotAsync(remoteDialog, dialogPng);
+            return;
+        }
+        if (options.ImageTest is { } imageFolder && options.ScreenshotPath is { } imageShot)
+        {
+            await ImageTest.RunAsync(imageFolder, imageShot);
+            await RunAsync(() => _nav.RefreshAsync());
+        }
         if (options.SendKeys is { } keys && options.ScreenshotPath is { } keysShot) await KeyTest.RunAsync(this, keys, keysShot);
         if (options.DialogTest && options.ScreenshotPath is { } dialogShot)
         {
             await Task.Delay(1500);
             await DialogSwitcher.RunTestAsync(dialogShot);
+            return;
+        }
+        if (options.ViewOptionsShot && options.ScreenshotPath is { } optionsShot)
+        {
+            try
+            {
+                await Task.Delay(2000);
+                var popup = ShowViewOptions(SortButton);
+                await Task.Delay(800);
+                await ComposeScreenshotAsync(optionsShot, popup.Child as FrameworkElement);
+            }
+            finally
+            {
+                Application.Current.Shutdown();
+            }
             return;
         }
         if (options.ToolTipText is { } tip && options.ScreenshotPath is { } tipShot)
@@ -226,7 +284,9 @@ public partial class MainWindow : Window
     internal string DescribeForKeyTest() =>
         $"tabs={_tabs.Count} focus={Keyboard.FocusedElement?.GetType().Name ?? "none"}"
         + (Keyboard.FocusedElement is FrameworkElement { Name: { Length: > 0 } name } ? $"({name})" : "")
-        + $" selected={ActiveItem?.Name ?? "none"}";
+        + $" selected={ActiveItem?.Name ?? "none"} shelf={App.Shelf.Count}({(ShelfPanel.IsVisible ? "open" : "closed")}) undo={_undo.Peek?.Title ?? "none"} redo={_undo.PeekRedo?.Title ?? "none"}"
+        + $" folder={_nav.CurrentPath} items={_nav.Columns.LastOrDefault()?.Items.Count}"
+        + (_nav.FilterPath is null ? "" : $" filter={_nav.FilterText}") + DescribePanes();
 
     /// <summary>Ďalšie spustenie Findra (dvojklik na priečinok, Win+E…): nová karta a okno do popredia.</summary>
     /// <summary>Ďalšie spustenie Findra (Win+E, priečinok z plochy, „Otvoriť priečinok"): nové okno, ako v Prieskumníkovi.</summary>
@@ -303,7 +363,6 @@ public partial class MainWindow : Window
 
     private void OnNavigatorChanged()
     {
-        SyncFolderSort();
         SyncViewOptions();
         SyncColumns();
         SetActiveColumn(Math.Clamp(_activeIndex, 0, Math.Max(0, _vms.Count - 1)));
@@ -328,6 +387,9 @@ public partial class MainWindow : Window
         UpdateSidebarSelection();
         UpdateStatus();
         UpdatePlaceToolbar();
+        UpdatePaneChrome();
+        UpdateFilterBar(_tab.Active);
+        UpdateMoreBar();
         ScheduleFolderHistory(path);
 
         if (_focusActiveAfterChange)
@@ -335,20 +397,25 @@ public partial class MainWindow : Window
             _focusActiveAfterChange = false;
             FocusColumn(_activeIndex);
         }
-        Dispatcher.BeginInvoke((Action)(() => ColumnsScroll.ScrollToRightEnd()), DispatcherPriority.Loaded);
+        if (_keepPaneScroll) return;   // klik do druhého panela: obsah sa pod myšou nesmie posunúť
+        var scroll = ActivePane.Scroll;
+        Dispatcher.BeginInvoke((Action)(() => scroll.ScrollToRightEnd()), DispatcherPriority.Loaded);
     }
 
     /// <summary>Zosúladí stĺpce v UI s modelom. Nezmenené stĺpce ostanú (zachová sa posun), výber sa nastaví z modelu.</summary>
-    private void SyncColumns()
+    private void SyncColumns() => SyncColumns(_tab.Active);
+
+    private void SyncColumns(PaneState pane)
     {
-        var columns = _nav.Columns;
+        var columns = pane.Nav.Columns;
+        var vms = ViewOf(pane).Vms;
         var same = 0;
-        while (same < _vms.Count && same < columns.Count && ReferenceEquals(_vms[same].Column, columns[same])) same++;
-        while (_vms.Count > same) _vms.RemoveAt(_vms.Count - 1);
-        for (var i = same; i < columns.Count; i++) _vms.Add(new ColumnVM(columns[i], i, WidthFor(i)));
-        foreach (var vm in _vms)
+        while (same < vms.Count && same < columns.Count && ReferenceEquals(vms[same].Column, columns[same])) same++;
+        while (vms.Count > same) vms.RemoveAt(vms.Count - 1);
+        for (var i = same; i < columns.Count; i++) vms.Add(new ColumnVM(columns[i], i, WidthFor(pane, i)) { Title = DisplayName(PathSegments.Split(columns[i].Path)[^1]) });
+        foreach (var vm in vms)
         {
-            if (vm.List is { } list) DateGrouping.SetItems(list, vm.Items, CurrentGroup, _sortDescending);
+            if (vm.List is { } list) DateGrouping.SetItems(list, vm.Items, GroupFor(vm.Column.Path), SortFor(vm.Column.Path).Descending);
             ApplySelection(vm);
         }
     }
@@ -373,8 +440,13 @@ public partial class MainWindow : Window
 
     private void SetActiveColumn(int index)
     {
+        var changed = _activeIndex != index;
         _activeIndex = index;
         foreach (var vm in _vms) vm.IsActive = vm.Index == index;
+        SyncFolderSort();
+        if (!changed) return;
+        UpdatePaneChrome();   // lišta medzi panelmi ukazuje výber aktívneho stĺpca
+        UpdateMoreBar();
     }
 
     private void OnBackClick(object sender, RoutedEventArgs e) => Navigate(() => _nav.GoBackAsync());
@@ -401,7 +473,7 @@ public partial class MainWindow : Window
             StartSearch();
             return;
         }
-        _ = RunAsync(() => _nav.RefreshAsync());
+        _ = RunAsync(RefreshPanesAsync);
     }
 
     /// <summary>Navigácia, po ktorej je aktívny posledný stĺpec (späť, dopredu, hore, ľavý panel, cesta).</summary>
@@ -415,12 +487,11 @@ public partial class MainWindow : Window
 
     private void OnHiddenToggleClick(object sender, RoutedEventArgs e)
     {
-        foreach (var tab in _tabs.Tabs)
+        foreach (var pane in _tabs.Tabs.SelectMany(t => t.Panes))
         {
-            tab.Nav.IncludeHidden = HiddenToggle.IsChecked == true;
-            if (!ReferenceEquals(tab, _tab)) _ = RunAsync(() => tab.Nav.RefreshAsync());
+            pane.Nav.IncludeHidden = HiddenToggle.IsChecked == true;
+            _ = RunAsync(() => pane.Nav.RefreshAsync());
         }
-        _ = RunAsync(() => _nav.RefreshAsync());
     }
 
     private void OnThemeClick(object sender, RoutedEventArgs e)
@@ -498,7 +569,7 @@ public partial class MainWindow : Window
         if (AddressBox.Visibility == Visibility.Visible) return;
         AddressCrumbs.Visibility = Visibility.Collapsed;
         AddressBox.Visibility = Visibility.Visible;
-        AddressBox.Text = _nav.CurrentPath ?? "";
+        AddressBox.Text = Finder.Core.Remote.RemotePath.Display(_nav.CurrentPath ?? "");
         AddressBox.Focus();
         AddressBox.SelectAll();
     }
@@ -531,7 +602,7 @@ public partial class MainWindow : Window
             FocusColumn(_activeIndex);
             EndAddressEdit();
             _focusActiveAfterChange = true;
-            Navigate(() => _nav.OpenAsync(text));
+            OpenTyped(text);
         }
     }
 
@@ -541,10 +612,14 @@ public partial class MainWindow : Window
     {
         if (sender is not ListBox { Tag: ColumnVM vm } list) return;
         vm.List = list;
-        DateGrouping.SetItems(list, vm.Items, CurrentGroup, _sortDescending);
+        DateGrouping.SetItems(list, vm.Items, GroupFor(vm.Column.Path), SortFor(vm.Column.Path).Descending);
         ApplySelection(vm);
-        if (vm.Index == _activeIndex && _vms.Count > 0 && list.IsKeyboardFocusWithin == false && IsActive)
-            FocusColumn(vm.Index);
+        if (vm.Index == _activeIndex && _vms.Contains(vm) && list.IsKeyboardFocusWithin == false && IsActive)
+            Dispatcher.BeginInvoke(() =>
+            {
+                // Pri písaní filtra (a hľadania) sa stĺpec vymení, ale fokus musí ostať v poli.
+                if (Keyboard.FocusedElement is not TextBox { IsVisible: true }) FocusColumn(vm.Index);
+            }, DispatcherPriority.Loaded);
     }
 
     private void OnColumnSelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -599,6 +674,7 @@ public partial class MainWindow : Window
         if (AboutDialog.IsOpen(RootGrid))
         {
             if (e.Key is Key.Escape or Key.Enter) AboutDialog.Close(RootGrid);
+            else if (Keyboard.FocusedElement is TextBox { Tag: LicensesDialog.TextTag }) return;   // posúvanie, výber a kopírovanie textu licencií
             e.Handled = e.Key != Key.Tab;
             return;
         }
@@ -629,8 +705,8 @@ public partial class MainWindow : Window
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         return key switch
         {
-            Key.T or Key.N or Key.W or Key.Tab or Key.J or Key.L or Key.F => true,
-            Key.M or Key.G => shift,
+            Key.T or Key.N or Key.W or Key.Tab or Key.J or Key.K or Key.L or Key.F => true,
+            Key.M or Key.G or Key.S or Key.E => shift,
             >= Key.D1 and <= Key.D9 => !shift,
             _ => false,
         };
@@ -679,10 +755,11 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Otvorí súbor ako Prieskumník (SmartScreen, UAC pri inštalátoroch, pracovný priečinok = priečinok súboru).</summary>
-    private bool OpenFile(FileSystemItem file)
+    private async Task<bool> OpenFile(FileSystemItem file)
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
-        var error = ShellLaunch.Open(Hwnd, file.FullPath);
+        // Mimo UI vlákna: SmartScreen / UAC / kontrola antivírusom trvajú aj desiatky sekúnd, okno nesmie zamrznúť.
+        var error = await ShellLaunch.OpenAsync(Hwnd, file.FullPath);
         if (error == 0) return true;
         // „Zrušené" po viac ako sekunde: používateľ zavrel SmartScreen alebo UAC. Hneď: Windows výzvu vôbec neukázal.
         if (error == ShellLaunch.ErrorCancelled && watch.ElapsedMilliseconds > 1500) return false;
@@ -857,7 +934,8 @@ public partial class MainWindow : Window
         try
         {
             return string.Join("|", DriveInfo.GetDrives().Where(d => d.IsReady).Select(d => d.Name + d.VolumeLabel + d.DriveType))
-                + "#" + NetworkLocations.Signature();   // pridané / odstránené sieťové umiestnenie
+                + "#" + NetworkLocations.Signature()   // pridané / odstránené sieťové umiestnenie
+                + "#" + string.Join("|", WslDistros.Names());   // nainštalovaná / odstránená distribúcia WSL
         }
         catch (IOException)
         {
@@ -886,10 +964,11 @@ public partial class MainWindow : Window
         };
         foreach (var id in Finder.Core.Sidebar.SidebarLists.WithDefaults(DefaultSectionOrder, App.Settings.SidebarOrder.GetValueOrDefault(GroupSections)))
             builders[id]();
-        // Kôš a pod ním Štítky vždy naspodku ľavého panela; nepresúvajú sa s ostatnými sekciami.
+        // Linux (WSL), Kôš a pod ním Štítky vždy naspodku ľavého panela; nepresúvajú sa s ostatnými sekciami.
         var bin = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };   // vlastný panel: výber v ľavom paneli hľadá tlačidlá v paneloch sekcií
         SidebarPanel.Children.Add(bin);
         _section = bin;
+        AddLinuxEntry();
         AddEntry(RecycleBinGlyph, T("Kôš"), VirtualPlaces.RecycleBin);
         AddTagsSection();
 
@@ -975,11 +1054,20 @@ public partial class MainWindow : Window
         SidebarPanel.Children.OfType<StackPanel>().SelectMany(p => p.Children.OfType<Button>());
 
     private Button? AddEntry(string glyph, string title, string? path, bool indent = false, Action? onClick = null, string? toolTip = null,
-        string? group = null, FrameworkElement? trailing = null, bool mustExist = true)
+        string? group = null, FrameworkElement? trailing = null, bool mustExist = true, string? shape = null)
     {
-        if (mustExist && path is not null && !VirtualPlaces.IsVirtual(path) && !Directory.Exists(path)) return null;
+        if (mustExist && path is not null && !VirtualPlaces.IsVirtual(path) && !FolderExists(path)) return null;
 
-        var icon = new TextBlock
+        // Ikona zo symbolov písma, alebo vektorová kresba z App.xaml (tučniak pre Linux; v písme nie je).
+        FrameworkElement icon = shape is not null ? new Path_
+        {
+            Data = (Geometry)FindResource(shape),
+            Stretch = Stretch.Uniform,
+            Height = 16,
+            Width = 18,
+            Margin = new Thickness(indent ? 18 : 0, 0, 10, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+        } : new TextBlock
         {
             Text = glyph,
             FontFamily = new FontFamily(GlyphFont),
@@ -988,7 +1076,7 @@ public partial class MainWindow : Window
             Margin = new Thickness(indent ? 18 : 0, 0, 10, 0),
             VerticalAlignment = VerticalAlignment.Center,
         };
-        icon.SetResourceReference(TextBlock.ForegroundProperty, "FinderSidebarIconBrush");
+        icon.SetResourceReference(shape is not null ? System.Windows.Shapes.Shape.FillProperty : TextBlock.ForegroundProperty, "FinderSidebarIconBrush");
 
         var content = new DockPanel { LastChildFill = true };
         if (trailing is not null)
@@ -1141,6 +1229,7 @@ public partial class MainWindow : Window
         menu.Items.Add(stripeBottom);
         menu.Items.Add(new Separator());
         menu.Items.Add(Item(T("Nová karta"), "Ctrl+T", () => NewTab(_nav.CurrentPath, _nav.RootPath), "\uE710"));
+        menu.Items.Add(ReopenTabItem());
         ((FrameworkElement)sender).ContextMenu = menu;
     }
 
@@ -1157,7 +1246,12 @@ public partial class MainWindow : Window
     internal static void RefreshAppearanceEverywhere()
     {
         App.ApplyAppearance();
-        foreach (var window in Application.Current.Windows.OfType<MainWindow>()) window.UpdateTabStrip();
+        foreach (var window in Application.Current.Windows.OfType<MainWindow>())
+        {
+            window.ApplyStyleLayout();
+            window.ApplyWindowTheme();
+            window.UpdateTabStrip();
+        }
     }
 
     // ---------------------------------------------------------------- miesta (ikona v adresnom riadku)
@@ -1178,7 +1272,7 @@ public partial class MainWindow : Window
         {
             var item = Item(title, null, () => Open(path), glyph);
             if (bold) item.FontWeight = FontWeights.SemiBold;
-            item.ToolTip = path;
+            item.ToolTip = Finder.Core.Remote.RemotePath.Display(path);
             return item;
         }
 
@@ -1219,6 +1313,7 @@ public partial class MainWindow : Window
         menu.Items.Add(new Separator());
         menu.Items.Add(pc);
         menu.Items.Add(Item(T("Sieť"), null, () => Open(VirtualPlaces.Network), "\uE968"));
+        if (WslDistros.Names().Count > 0) menu.Items.Add(Item("Linux", null, () => Open(VirtualPlaces.Linux), "\uE756"));
         menu.Items.Add(Item(T("Kôš"), null, () => Open(VirtualPlaces.RecycleBin), RecycleBinGlyph));
         menu.Items.Add(Item(T("Ovládací panel"), null, () => OpenPlace(ShellPlaces.ControlPanel), ""));
         menu.Items.Add(Item(T("Nastavenia"), null, () => OpenPlace(ShellPlaces.Settings), ""));
@@ -1241,6 +1336,12 @@ public partial class MainWindow : Window
 
     /// <summary>Položka pre náhľad, cestnú lištu a Otvoriť: výsledok hľadania, inak výber v stĺpcoch.</summary>
     private FileSystemItem? CurrentItem => _searchActive ? SearchSelection : _nav.PreviewItem;
+
+    /// <summary>
+    /// Existuje priečinok? Cesta v distribúcii WSL sa neoveruje a považuje sa za existujúcu: overenie by distribúciu
+    /// spustilo len kvôli ľavému panelu alebo ponuke. Ak už neexistuje, ukáže sa chyba pri otvorení.
+    /// </summary>
+    internal static bool FolderExists(string path) => VirtualPlaces.IsInLinux(path) || Directory.Exists(path);
 
     private static bool SamePath(string a, string b) =>
         string.Equals(a.TrimEnd('\\'), b.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
@@ -1312,6 +1413,15 @@ public partial class MainWindow : Window
                 info.Topmost = true;
                 await Task.Delay(1500);
                 SaveScreenRegion(info, path);
+                return;
+            }
+            if (OwnedWindows.OfType<ToolWindow>().FirstOrDefault() is { } usage)
+            {
+                usage.Left = 0;
+                usage.Top = 0;
+                usage.Topmost = true;
+                await Task.Delay(1500);
+                SaveScreenRegion(usage, path);
                 return;
             }
             // Vnútorný Grid (nie okno): má celý rozmer 1200 × 760, okno by ho orezalo.
@@ -1410,5 +1520,6 @@ public partial class MainWindow : Window
         DwmSetWindowAttribute(handle, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, ref dark, sizeof(int));
         var round = 2;   // DWMWCP_ROUND: zaoblené rohy okna ako vo Windows 11
         DwmSetWindowAttribute(handle, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, ref round, sizeof(int));
+        ApplyBackdrop(handle);
     }
 }

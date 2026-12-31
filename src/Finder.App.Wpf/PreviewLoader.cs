@@ -2,6 +2,7 @@ using System.IO;
 using System.Text;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Finder.Core.Images;
 using Finder.Core.Models;
 using Finder.Shell;
 using Path = System.IO.Path;
@@ -23,6 +24,7 @@ public static class PreviewLoader
     public static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".ico", ".jfif",
+        ".heic", ".heif", ".hif", ".avif",   // Finder.Core.Images.HeifImage
     };
 
     public static readonly HashSet<string> TextExtensions = new(StringComparer.OrdinalIgnoreCase)
@@ -53,7 +55,7 @@ public static class PreviewLoader
     /// <param name="maxTextChars">Koľko znakov textu načítať.</param>
     public static async Task<PreviewResult?> LoadAsync(FileSystemItem item, int maxPixels, int maxTextChars, CancellationToken token)
     {
-        if (item.IsDirectory) return null;
+        if (item.IsDirectory || Finder.Core.Remote.RemotePath.IsRemote(item.FullPath)) return null;   // zo servera sa kvôli náhľadu nesťahuje
         var online = item.Cloud == CloudState.OnlineOnly;
         var ext = Path.GetExtension(item.Name);
 
@@ -84,6 +86,7 @@ public static class PreviewLoader
     private static PreviewResult? DecodeImage(string path, int maxPixels)
     {
         var bytes = File.ReadAllBytes(path);
+        if (HeifImage.IsHeifName(path)) return DecodeHeif(bytes, maxPixels) is { } heif ? new PreviewResult(heif.Image, null, heif.Width, heif.Height) : null;
 
         int width, height;
         using (var header = new MemoryStream(bytes, writable: false))
@@ -93,6 +96,7 @@ public static class PreviewLoader
             width = decoder.Frames[0].PixelWidth;
             height = decoder.Frames[0].PixelHeight;
         }
+        var orientation = JpegOrientation.Read(bytes);
 
         var image = new BitmapImage();
         image.BeginInit();
@@ -102,12 +106,50 @@ public static class PreviewLoader
         else image.DecodePixelHeight = Math.Min(height, maxPixels);
         image.EndInit();
         image.Freeze();
-        return new PreviewResult(image, null, width, height);
+        if (JpegOrientation.SwapsSides(orientation)) (width, height) = (height, width);
+        return new PreviewResult(Oriented(image, orientation), null, width, height);
+    }
+
+    /// <summary>HEIC a AVIF: priložený dekodér, nie kodek Windows. Null = nezvládol to (skúsi sa miniatúra Shellu).</summary>
+    private static (BitmapSource Image, int Width, int Height)? DecodeHeif(byte[] bytes, int maxPixels)
+    {
+        try
+        {
+            var photo = HeifImage.Decode(bytes, maxPixels);
+            var image = BitmapSource.Create(photo.Width, photo.Height, 96, 96, PixelFormats.Bgra32, null, photo.Bgra, photo.Width * 4);
+            image.Freeze();
+            return (image, photo.OriginalWidth, photo.OriginalHeight);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or DllNotFoundException or EntryPointNotFoundException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Fotka na výšku je v súbore často uložená na šírku a otočí ju až údaj EXIF (WPF ho sám nepoužije).</summary>
+    internal static BitmapSource Oriented(BitmapSource image, int orientation)
+    {
+        var matrix = orientation switch
+        {
+            2 => new Matrix(-1, 0, 0, 1, 0, 0),
+            3 => new Matrix(-1, 0, 0, -1, 0, 0),
+            4 => new Matrix(1, 0, 0, -1, 0, 0),
+            5 => new Matrix(0, 1, 1, 0, 0, 0),
+            6 => new Matrix(0, 1, -1, 0, 0, 0),
+            7 => new Matrix(0, -1, -1, 0, 0, 0),
+            8 => new Matrix(0, -1, 1, 0, 0, 0),
+            _ => Matrix.Identity,
+        };
+        if (matrix.IsIdentity) return image;
+        var result = new TransformedBitmap(image, new MatrixTransform(matrix));
+        result.Freeze();
+        return result;
     }
 
     /// <summary>Malá miniatúra obrázka (dekóduje sa rovno do malej veľkosti, súbor sa nenačíta celý do pamäte).</summary>
     public static ImageSource? DecodeThumbnail(string path, int maxPixels)
     {
+        if (HeifImage.IsHeifName(path)) return DecodeHeif(File.ReadAllBytes(path), maxPixels)?.Image;
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         var image = new BitmapImage();
         image.BeginInit();
@@ -116,7 +158,10 @@ public static class PreviewLoader
         image.DecodePixelWidth = maxPixels;
         image.EndInit();
         image.Freeze();
-        return image;
+        stream.Position = 0;
+        var header = new byte[(int)Math.Min(stream.Length, 1 << 17)];   // EXIF je na začiatku súboru, najviac 64 kB
+        stream.ReadExactly(header);
+        return Oriented(image, JpegOrientation.Read(header));
     }
 
     private static string? ReadTextStart(string path, int maxChars)

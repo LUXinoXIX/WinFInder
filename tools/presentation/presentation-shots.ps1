@@ -121,3 +121,99 @@ Shot '36-jazyk-de'             'dark'  $logo "$drives --lang de --tabs 2"
 Shot '37-jazyk-ar'             'light' $logo "$drives --lang ar"
 Shot '38-jazyk-he-nastavenia'  'light' $logo "$drives --lang he --settings"
 Shot '39-jazyk-pl-zoznam'      'light' $logo "$drives --lang pl --view list"
+
+# ---- Funkcie pribudnuté v decembri 2026 (doplnené 31. 12.) ----
+$common = '--lang sk --user-name demo'
+$demo = 'C:\Ukazky'
+if (Test-Path $demo) { Remove-Item -Recurse -Force $demo }
+New-Item -ItemType Directory -Force -Path $demo | Out-Null
+# Vzhľad
+Shot '40-vzhlad-fluent'         'light' $logo "$drives --style fluent"
+Shot '41-vzhlad-hybrid'         'light' $logo "$drives --style hybrid"
+Shot '42-vzhlad-hybrid-tmave'   'dark'  $logo "$drives --style hybrid"
+Shot '43-vzhlad-kompaktny'      'light' 'Projekty\Finder pre Windows\Poznámky.md' "$drives --style compact"
+Shot '44-vzhlad-nastavenia'     'light' $logo "$drives --style hybrid --settings"
+# Automatické aktualizácie (ukážková nová verzia)
+Shot '45-aktualizacia'          'light' $logo "$drives --update-demo 1.0.999"
+Shot '46-aktualizacia-o-aplikacii' 'light' $logo "$drives --update-demo 1.0.999 --about"
+# Dva panely, lišta nástrojov, zásobník, filter
+Shot '47-dva-panely'            'light' $logo "$drives --dual Fotky"
+Shot '48-dva-panely-tmave'      'dark'  $logo "$drives --dual Projekty --style hybrid"
+Shot '49-nastroje'              'light' $logo "$drives --more"
+Shot '50-zasobnik'              'light' $logo "$drives --more --shelf `"Zoznam úloh.txt|Fotky\Hory.jpg|Projekty\Finder pre Windows\logo.png|Projekty\Finder pre Windows\Poznámky.md`" --shelf-open"
+Shot '51-filter'                'light' $logo "$drives --more --filter o"
+# Rýchle akcie a archívy
+Shot '52-rychle-akcie'          'light' 'Fotky\Hory.jpg' "$drives --context-menu `"Rýchle akcie`""
+$samples = Join-Path $root 'tests/Finder.Core.Tests/Archives'
+$archives = Join-Path $demo 'Archívy'
+New-Item -ItemType Directory -Force -Path $archives | Out-Null
+Copy-Item (Join-Path $samples 'plain.7z') (Join-Path $archives 'Fotky z leta.7z') -Force
+Copy-Item (Join-Path $samples 'rar5-subdirs.rar') (Join-Path $archives 'Podklady.rar') -Force
+Copy-Item (Join-Path $samples 'plain.tar.gz') (Join-Path $archives 'Záloha.tar.gz') -Force
+Shot '53-archiv-7z'             'light' 'Fotky\čítaj.txt' $drives (Join-Path $archives 'Fotky z leta.7z')
+Shot '54-komprimovat-inak'      'light' 'Záloha.tar.gz' "$drives --context-menu `"Komprimovať inak`"" $archives
+# Linux (WSL): v CI sa distribúcie len zapíšu do registra
+$lxss = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss'
+$lxssDemo = @()
+if ($env:CI) {
+    foreach ($distro in 'Ubuntu', 'Debian') {
+        $key = "$lxss\{$([guid]::NewGuid())}"
+        New-Item -Path $key -Force | Out-Null
+        New-ItemProperty -Path $key -Name DistributionName -Value $distro | Out-Null
+        New-ItemProperty -Path $key -Name State -Value 1 -PropertyType DWord | Out-Null
+        $lxssDemo += $key
+    }
+}
+Shot '55-linux-panel'           'light' 'Fotky' "$drives --sidebar-end"
+Shot '56-linux-miesto'          'light' '' "$drives --sidebar-end --view icons" '\\wsl.localhost'
+$lxssDemo | ForEach-Object { Remove-Item -Recurse -Force $_ -ErrorAction SilentlyContinue }
+# Servery: SFTP, FTP, WebDAV
+Shot '57-server-pripojenie'     'light' $logo "$drives --remote-dialog connect"
+Shot '58-server-prenos'         'dark'  $logo "$drives --remote-dialog transfer"
+Shot '59-server-v-paneli'       'light' 'Fotky' "$drives --context-menu `"sidebar:Firemný web`""
+Shot '60-webdav'                'light' $logo "$drives --remote-dialog connect-webdav"
+# Miesto na disku
+$usage = Join-Path $demo 'Miesto\Projekty'
+foreach ($f in @(@('Video\prezentacia.mp4', 1850MB), @('Video\Archiv\rozhovor.mov', 940MB), @('Fotky\Dovolenka\pano.tif', 310MB), @('Fotky\portret.png', 24MB),
+                 @('Zalohy\zaloha-2026.zip', 1200MB), @('Dokumenty\Zmluva.pdf', 3MB), @('Dokumenty\Rozpocet.xlsx', 1MB), @('instalator.exe', 96MB), @('poznamky.txt', 4KB))) {
+    $file = Join-Path $usage $f[0]
+    New-Item -ItemType Directory -Force (Split-Path $file) | Out-Null
+    $stream = [System.IO.File]::Create($file); $stream.SetLength([long]$f[1]); $stream.Dispose()
+}
+Shot '61-miesto-na-disku'       'light' '' "$drives --usage folders" $usage
+Remove-Item -Recurse -Force (Split-Path $usage)
+# Duplikáty
+$dup = Join-Path $demo 'Duplikaty\Dokumenty'
+$random = New-Object System.Random 7
+$made = Get-Date '2026-03-01'
+foreach ($set in @(@(4800KB, 'Fotky\Dovolenka\more.jpg', 'Fotky\more - kópia.jpg', 'Stiahnuté\more (1).jpg'), @(620KB, 'Zmluvy\Zmluva.pdf', 'Stiahnuté\Zmluva.pdf'), @(620KB, 'Zmluvy\Dodatok.pdf'))) {
+    $bytes = New-Object byte[] ([int]$set[0]); $random.NextBytes($bytes)
+    foreach ($f in $set[1..($set.Count - 1)]) {
+        $file = Join-Path $dup $f
+        New-Item -ItemType Directory -Force (Split-Path $file) | Out-Null
+        [System.IO.File]::WriteAllBytes($file, $bytes)
+        $made = $made.AddDays(9); $item = Get-Item $file; $item.CreationTime = $made; $item.LastWriteTime = $made
+    }
+}
+Shot '62-duplikaty'             'light' '' "$drives --duplicates select" $dup
+# Porovnať priečinky
+$cmp = Join-Path $demo 'Porovnanie'
+foreach ($f in @(@('Projekty\Navrh.txt', 'a', 1), @('Zaloha\Navrh.txt', 'a', 1), @('Projekty\Rozpocet.txt', 'novy rozpocet', 9), @('Zaloha\Rozpocet.txt', 'stary', 2),
+                 @('Projekty\Texty\Uvod.txt', 'uvod', 3), @('Zaloha\Texty\Uvod.txt', 'uvod po oprave', 7), @('Projekty\Texty\Zaver.txt', 'zaver', 5),
+                 @('Projekty\Fotky\a.txt', 'a', 4), @('Zaloha\Stare\b.txt', 'b', 2), @('Zaloha\Poznamky.txt', 'p', 6))) {
+    $file = Join-Path $cmp $f[0]
+    New-Item -ItemType Directory -Force (Split-Path $file) | Out-Null
+    Set-Content $file $f[1]; (Get-Item $file).LastWriteTime = (Get-Date '2026-05-01').AddDays($f[2])
+}
+Shot '63-porovnanie'            'light' '' "$drives --compare `"$(Join-Path $cmp 'Zaloha')`"" (Join-Path $cmp 'Projekty')
+# Plochy, farby priečinkov, paleta príkazov, premenovanie, kontrolný súčet
+$spaces = "--more --workspaces `"Domáce účty=$folder\Projekty|*$folder\Fotky|$folder\Hudba;Fotky z dovolenky=$folder\Fotky|$folder\Projekty`""
+Shot '64-plochy'                'light' $logo "$drives $spaces --context-menu tool:Plochy"
+$styles = '--folder-styles "Fotky=#E57BB0,📷|Hudba=#A077DB,🎵|Projekty=#4F9BE8,★|Školenia=#5DB56B,🎓|Účtovníctvo=,💰"'
+Shot '65-farby-priecinkov'      'light' 'Projekty' "$drives $styles"
+Shot '66-farby-priecinkov-menu' 'light' 'Projekty' "$drives $styles --context-menu `"Farba a symbol`""
+Shot '67-paleta-prikazov'       'light' $logo "$drives --remote-dialog palette"
+Shot '68-premenovanie-vyraz'    'light' $logo "$drives --remote-dialog rename-regex"
+Shot '69-kontrolny-sucet'       'light' $logo "$drives --remote-dialog checksum"
+Shot '70-licencie'              'light' $logo "$drives --licenses"
+Remove-Item -Recurse -Force $demo -ErrorAction SilentlyContinue

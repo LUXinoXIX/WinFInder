@@ -66,7 +66,7 @@ public static class ItemGroups
 
     public static string Title(GroupMode mode) => mode switch
     {
-        GroupMode.Auto => T("Automaticky (podľa dátumu pri radení podľa dátumu)"),
+        GroupMode.Auto => T("Automaticky (Dnes, Včera… pri radení podľa dátumu)"),
         GroupMode.None => T("Bez skupín"),
         GroupMode.Date => T("Dátumu zmeny"),
         GroupMode.Kind => T("Druhu"),

@@ -1,4 +1,3 @@
-using System.Collections.Specialized;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -9,6 +8,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using Finder.Core.Models;
 using Finder.Core.Navigation;
+using Finder.Core.Remote;
 using Finder.Shell;
 using Path = System.IO.Path;
 
@@ -69,6 +69,9 @@ public partial class MainWindow
 
         switch (key)
         {
+            case Key.F when ctrl && shift:
+                ToggleFilter();
+                return true;
             case Key.F when ctrl:
                 FocusSearchBox();
                 return true;
@@ -84,6 +87,9 @@ public partial class MainWindow
             case Key.Escape when _quickLook is not null:
                 _quickLook.Close();
                 return true;
+            case Key.Escape when _nav.FilterPath is not null:
+                CloseFilter();
+                return true;
             case Key.Left or Key.Right or Key.F or Key.R when _quickLook is not null && !ctrl && !alt && !shift:
                 // Pri výbere viacerých šípky listujú v Quick Look; F = celá obrazovka, R = otočiť.
                 if (_quickLook.HandleKey(key)) return true;
@@ -92,18 +98,18 @@ public partial class MainWindow
                 ShowInfoWindows(SelectedItems);
                 return true;
             case Key.Enter when alt:
-                if (item is not null) ShellOperations.ShowProperties(Hwnd, item.FullPath);
+                if (item is not null && !NotOnServer(item.FullPath)) ShellOperations.ShowProperties(Hwnd, item.FullPath);
                 return true;
             case Key.F10 when shift:
             case Key.Apps:
-                if (item is not null) ShowNativeMenu(item, atMouse: false);
+                if (item is not null && RemotePath.IsRemote(item.FullPath)) BuildRemoteMenu(SelectedItems).IsOpen = true;
+                else if (item is not null) ShowNativeMenu(item, atMouse: false);
                 return true;
             case Key.Delete:
                 if (item is not null) _ = DeleteAsync(SelectedItems);
                 return true;
             case Key.F2:
-                if (SelectedItems is { Count: > 1 } many) _ = RenameManyAsync(many);
-                else if (item is not null) Rename(item);
+                RenameSelection();
                 return true;
             case Key.F5:
                 RefreshAll();
@@ -123,14 +129,36 @@ public partial class MainWindow
             case Key.D when ctrl:
                 if (item is not null) _ = DuplicateAsync(item);
                 return true;
+            case Key.Y when ctrl && !shift:
+            case Key.Z when ctrl && shift:
+                _ = RedoAsync();
+                return true;
+            case Key.A when ctrl && shift:
+                AddToShelf(SelectedItems);
+                return true;
             case Key.Z when ctrl:
                 _ = UndoAsync();
+                return true;
+            case Key.E when ctrl && shift:
+                ToggleMoreBar();
+                return true;
+            case Key.P when ctrl && shift:
+                ShowCommandPalette();
+                return true;
+            case Key.S when ctrl && shift:
+                ToggleDualPane();
+                return true;
+            case Key.Tab when !ctrl && !alt && _tab.Right is not null && !_searchActive:
+                SwitchPane(_tab.Other!, focus: true);
                 return true;
             case Key.M when ctrl && shift:
                 MergeAllWindows();
                 return true;
             case Key.N when ctrl && !shift:
                 OpenWindow(new Finder.Core.Integration.LaunchRequest(_nav.CurrentPath is { } here && !_searchActive ? here : null, null), this);
+                return true;
+            case Key.K when ctrl && !shift:
+                ShowConnectDialog();
                 return true;
             case Key.J when ctrl:
                 ShowViewOptions();
@@ -160,10 +188,14 @@ public partial class MainWindow
         if (ActiveItem is not { } item) return;
 
         _quickLook = new QuickLookWindow { Owner = this };
+        // Náhľad Office v paneli zavrieť: dva náhľady toho istého dokumentu naraz Office nevykreslí. Po zavretí sa vráti.
+        ClearPreviewHandler();
+        _previewItem = null;
         _quickLook.Closed += (_, _) =>
         {
             _quickLook = null;
             FocusColumn(_activeIndex);
+            UpdatePreview();
         };
         _quickLook.OpenRequested += (_, target) => OpenItem(target);
         ShowInQuickLook(item);
@@ -193,7 +225,8 @@ public partial class MainWindow
         // Výber viacerých: Quick Look ostane na položke, kým je vo výbere (← → listuje sám).
         if (selected.Count > 1 && _quickLook.HasSet && _quickLook.Item is { } shown && selected.Contains(shown)
             && selected.All(_quickLook.ContainsInSet)) return;
-        if (selected.Count > 1 || _quickLook.HasSet || !Equals(_quickLook.Item, item)) ShowInQuickLook(item);
+        // Porovnať obsah, nie inštanciu: obnovenie priečinka nesmie náhľad (Office) spustiť odznova.
+        if (selected.Count > 1 || _quickLook.HasSet || !SameFile(_quickLook.Item, item) && !Equals(_quickLook.Item, item)) ShowInQuickLook(item);
     }
 
     private string Details(FileSystemItem item)
@@ -217,32 +250,39 @@ public partial class MainWindow
             Navigate(() => _nav.OpenAsync(item.FullPath));
             return;
         }
+        if (RemotePath.IsRemote(item.FullPath))
+        {
+            try
+            {
+                var local = await RemoteFiles.DownloadAsync(this, item);
+                await OpenFile(item with { FullPath = local });
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                ShowError(ex.Message);
+            }
+            return;
+        }
         // Ako na Macu: súbor v Koši sa neotvára (dá sa pozrieť cez Quick Look), najprv ho treba obnoviť.
         if (VirtualFolderProvider.IsInRecycleBin(item.FullPath))
         {
             ShowError(F("„{0}“ je v Koši. Ak ho chcete otvoriť, najprv ho obnovte (pravý klik → Obnoviť).", item.Name));
             return;
         }
-        // ZIP ako na Macu: dvojklik ho rozbalí vedľa archívu a vyberie výsledný priečinok,
+        // Archív ako na Macu: dvojklik ho rozbalí vedľa neho a vyberie výsledný priečinok,
         // ak k nemu nie je priradený iný program (7-Zip, WinRAR…). Prezrieť bez rozbalenia: kontextové menu.
-        if (IsZip(item) && ShellInfo.ZipOpensInExplorer())
+        if (IsArchive(item) && ShellInfo.ArchiveOpensInExplorer(Path.GetExtension(item.Name)))
         {
-            await ExtractZipAsync(item);
+            await ExtractArchiveAsync(item);
             return;
         }
-        // Súbor vnútri ZIP: rozbaliť do dočasného priečinka a otvoriť (len na čítanie).
+        // Súbor vnútri archívu: rozbaliť do dočasného priečinka a otvoriť (len na čítanie).
         if (!File.Exists(item.FullPath) && Finder.Core.Archives.ZipFolderProvider.Split(item.FullPath, File.Exists) is not null)
         {
-            try
-            {
-                var temp = await Finder.Core.Archives.ZipFolderProvider.ExtractAsync(item.FullPath,
-                    Path.Combine(Path.GetTempPath(), "FinderForWindows", "zip"));
-                if (OpenFile(item with { FullPath = temp })) RecordFileOpened(item.FullPath, temp);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
-            {
-                ShowError(ex.Message);
-            }
+            await OpenFromArchiveAsync(item);
             return;
         }
         if (Path.GetExtension(item.Name).Equals(".lnk", StringComparison.OrdinalIgnoreCase)
@@ -251,7 +291,7 @@ public partial class MainWindow
             Navigate(() => _nav.OpenAsync(target));
             return;
         }
-        if (OpenFile(item)) RecordFileOpened(item.FullPath);
+        if (await OpenFile(item)) RecordFileOpened(item.FullPath);
     }
 
     // ---------------------------------------------------------------- kontextové menu
@@ -281,6 +321,7 @@ public partial class MainWindow
     private ContextMenu BuildItemMenu(FileSystemItem item, string folder)
     {
         if (VirtualFolderProvider.IsInRecycleBin(item.FullPath)) return BuildRecycleBinMenu(item);
+        if (RemotePath.IsRemote(item.FullPath)) return BuildRemoteMenu(new[] { item });
         var menu = new ContextMenu();
         var canPaste = item.IsDirectory && ClipboardHasFiles();
 
@@ -299,9 +340,9 @@ public partial class MainWindow
         if (item.IsDirectory) menu.Items.Add(Item(T("Otvoriť na novej karte"), null, () => NewTab(item.FullPath), "\uE8A7"));
         if (item.IsDirectory) menu.Items.Add(Item(T("Otvoriť v novom okne"), null,
             () => OpenWindow(new Finder.Core.Integration.LaunchRequest(item.FullPath, null), this), "\uE737"));
-        if (IsZip(item))
+        if (IsArchive(item))
         {
-            menu.Items.Add(Item(T("Rozbaliť sem"), null, () => _ = ExtractZipAsync(item), "\uE8B7"));
+            menu.Items.Add(Item(T("Rozbaliť sem"), null, () => _ = ExtractArchiveAsync(item), "\uE8B7"));
             menu.Items.Add(Item(T("Prezrieť obsah bez rozbalenia"), null, () => Navigate(() => _nav.OpenAsync(item.FullPath)), "\uE8A1"));
         }
         if (_searchActive) menu.Items.Add(Item(T("Zobraziť v priečinku"), "Ctrl+R", () => RevealInFolder(item), "\uE838"));
@@ -324,6 +365,7 @@ public partial class MainWindow
             menu.Items.Add(EjectItem(() => _ = EjectDriveAsync(item.FullPath)));
         else if (item.Drive == DriveGroup.Network && item.FullPath.TrimEnd('\\').Length == 2)
             menu.Items.Add(Item(T("Odpojiť sieťovú jednotku"), null, () => _ = DisconnectDriveAsync(item.FullPath), "\uE8CD"));
+        if (QuickActionsSubmenu(new[] { item }) is { } quick) menu.Items.Add(quick);
         menu.Items.Add(Item(T("Informácie"), "Ctrl+I", () => ShowInfoWindows(new[] { item }), ""));
         menu.Items.Add(Item(T("Duplikovať"), "Ctrl+D", () => _ = DuplicateAsync(item), ""));
         if (CloudFiles.IsInSyncRoot(item.FullPath) && !VirtualFolderProvider.IsInRecycleBin(item.FullPath))
@@ -336,6 +378,7 @@ public partial class MainWindow
                 menu.Items.Add(Item(T("Uvoľniť miesto"), null, () => _ = SetPinnedAsync(item, keep: false), "\uE753"));
         }
         menu.Items.Add(Item(T("Komprimovať do ZIP"), null, () => _ = CompressAsync(item), ""));
+        if (PackSubmenu(new[] { item }) is { } pack) menu.Items.Add(pack);
         menu.Items.Add(Item(T("Vytvoriť odkaz"), null, () => _ = RecordCreatedAsync(Path.GetDirectoryName(item.FullPath)!, T("Vytvoriť odkaz"), async () =>
         {
             await ShellOperations.CreateShortcutAsync(item.FullPath);
@@ -351,12 +394,14 @@ public partial class MainWindow
             })));
         if (sendTo.Items.Count == 0) sendTo.IsEnabled = false;
         foreach (var copyMove in CopyMoveSubmenus(new[] { item })) menu.Items.Add(copyMove);
+        if (IsRealFolderPath(item.FullPath)) menu.Items.Add(Item(T("Pridať do zásobníka"), "Ctrl+Shift+A", () => AddToShelf(new[] { item }), "\uE7B8"));
         menu.Items.Add(sendTo);
         menu.Items.Add(new Separator());
 
         menu.Items.Add(Item(T("Kopírovať ako cestu"), "Ctrl+Shift+C", () => CopyAsPath(item), ""));
         menu.Items.Add(new Separator());
         menu.Items.Add(TagRow(menu, item));
+        if (FolderStyleSubmenu(menu, new[] { item }) is { } folderStyle) menu.Items.Add(folderStyle);
         menu.Items.Add(new Separator());
         menu.Items.Add(Item(T("Vlastnosti"), "Alt+Enter", () => ShellOperations.ShowProperties(Hwnd, item.FullPath), "\uE946"));   // pôvodné okno Windowsu
         menu.Items.Add(Item(T("Zobraziť ďalšie možnosti"), "Shift+F10", () => ShowNativeMenu(item, atMouse: true), ""));
@@ -366,12 +411,19 @@ public partial class MainWindow
     /// <summary>Pravý klik na prázdne miesto v stĺpci (zatiaľ nenavrhnuté v dizajne): základné akcie priečinka.</summary>
     private ContextMenu BuildBackgroundMenu(string folder)
     {
+        if (RemotePath.IsRemote(folder)) return BuildRemoteBackgroundMenu(folder);
         var menu = new ContextMenu();
         if (folder is VirtualPlaces.ThisPc or VirtualPlaces.Network)
         {
             // Tento počítač / Sieť: nedá sa v nich tvoriť priečinok, ale dá sa pripojiť sieťová jednotka.
             menu.Items.Add(Item(T("Pripojiť sieťovú jednotku…"), null, ConnectNetworkDrive, "\uE8CE"));
+            menu.Items.Add(ConnectItem());
             menu.Items.Add(Item(T("Obnoviť"), "F5", RefreshAll, "\uE72C"));
+            return menu;
+        }
+        if (VirtualPlaces.Is(folder, VirtualPlaces.Linux))
+        {
+            menu.Items.Add(Item(T("Obnoviť"), "F5", RefreshAll, "\uE72C"));   // zoznam distribúcií: nič sa v ňom nevytvára
             return menu;
         }
         menu.Items.Add(Item(T("Nový priečinok"), "Ctrl+Shift+N", () => _ = NewFolderAsync(folder), ""));
@@ -387,6 +439,9 @@ public partial class MainWindow
         menu.Items.Add(Item(T("Kopírovať ako cestu"), null, () => Clipboard.SetText($"\"{folder}\""), ""));
         menu.Items.Add(Item(T("Vlastnosti"), null, () => ShellOperations.ShowProperties(Hwnd, folder), ""));
         menu.Items.Add(Item(T("Možnosti zobrazenia…"), "Ctrl+J", () => ShowViewOptions(), "\uE771"));
+        menu.Items.Add(DualPaneItem());
+        menu.Items.Add(Item(T("Filtrovať v priečinku"), "Ctrl+Shift+F", ToggleFilter));
+        if (IsRealFolderPath(folder) && !VirtualFolderProvider.IsInRecycleBin(folder)) menu.Items.Add(Item(T("Čo zaberá miesto"), null, () => ShowDiskUsage(folder)));
         return menu;
     }
 
@@ -438,7 +493,7 @@ public partial class MainWindow
             {
                 ShowError(ex.Message);
             }
-            _ = RunAsync(() => _nav.RefreshAsync());
+            _ = RunAsync(RefreshPanesAsync);
         }, System.Windows.Threading.DispatcherPriority.Input);
     }
 
@@ -454,13 +509,13 @@ public partial class MainWindow
 
     // ---------------------------------------------------------------- akcie
 
-    private static void CopyAsPath(FileSystemItem item) => Clipboard.SetText($"\"{item.FullPath}\"");
+    private static void CopyAsPath(FileSystemItem item) => Clipboard.SetText(PathForClipboard(item.FullPath));
 
     private static bool ClipboardHasFiles()
     {
         try
         {
-            return Clipboard.ContainsFileDropList();
+            return Clipboard.ContainsFileDropList() || Clipboard.ContainsData(RemotePathsFormat);
         }
         catch (COMException)
         {
@@ -469,13 +524,7 @@ public partial class MainWindow
     }
 
     /// <summary>Do schránky ako v Prieskumníkovi (zoznam súborov + Preferred DropEffect), takže Vložiť funguje aj tam.</summary>
-    private static void SetClipboard(FileSystemItem item, bool cut)
-    {
-        var data = new DataObject();
-        data.SetFileDropList(new StringCollection { item.FullPath });
-        data.SetData("Preferred DropEffect", new MemoryStream(BitConverter.GetBytes(cut ? 2 : 5)));
-        Clipboard.SetDataObject(data, copy: true);
-    }
+    private static void SetClipboard(FileSystemItem item, bool cut) => SetClipboard(new[] { item }, cut);
 
     /// <summary>
     /// Kam vloží Ctrl+V: stojím na priečinku → do neho; na súbore → vedľa neho. Pri výbere viacerých položiek
@@ -487,17 +536,8 @@ public partial class MainWindow
         {
             if (SelectedItems.Count > 1) return ActiveFolder;
             if (ActiveItem is not { IsDirectory: true } folder) return ActiveFolder;
-            if (ClipboardHasFiles())
-            {
-                try
-                {
-                    if (Clipboard.GetFileDropList().Cast<string>().Any(p => SamePath(p, folder.FullPath)))
-                        return Path.GetDirectoryName(folder.FullPath.TrimEnd('\\')) ?? ActiveFolder;
-                }
-                catch (COMException)
-                {
-                }
-            }
+            if (ClipboardPaths().Any(p => SamePath(p, folder.FullPath)))
+                return Path.GetDirectoryName(folder.FullPath.TrimEnd('\\')) ?? ActiveFolder;
             return folder.FullPath;
         }
     }
@@ -505,8 +545,8 @@ public partial class MainWindow
     private async Task PasteAsync(string folder)
     {
         if (InArchive(folder, isFolder: true)) return;
-        if (!ClipboardHasFiles()) return;
-        var files = Clipboard.GetFileDropList().Cast<string>().ToList();
+        var files = ClipboardPaths();
+        if (files.Count == 0) return;
         var move = Clipboard.GetData("Preferred DropEffect") is MemoryStream effect && effect.Length >= 4
                    && (BitConverter.ToInt32(effect.ToArray(), 0) & 2) != 0;
         if (move) await MoveIntoAsync(files, folder);
@@ -521,12 +561,19 @@ public partial class MainWindow
             await RecycleBinVerbAsync(item, "delete");   // v Koši = zmazať natrvalo (Windows sa opýta)
             return;
         }
+        if (RemotePath.IsRemote(item.FullPath))
+        {
+            await DeleteRemoteAsync(new[] { item });
+            return;
+        }
         if (InArchive(item.FullPath, isFolder: false)) return;
         await RunShellAsync(() => ShellOperations.DeleteAsync(Hwnd, new[] { item.FullPath }));
         if (!Path.Exists(item.FullPath))
         {
             RecordRecycled(item.FullPath);
             App.Tags.Remove(item.FullPath);
+            App.FolderStyles.Remove(item.FullPath);
+            App.Shelf.RemoveTree(new[] { item.FullPath });
             if (_searchActive) _searchResults.Remove(item);
         }
     }
@@ -569,6 +616,11 @@ public partial class MainWindow
     private async Task NewFolderAsync(string folder)
     {
         if (InArchive(folder, isFolder: true)) return;
+        if (RemotePath.IsRemote(folder))
+        {
+            await NewRemoteFolderAsync(folder);
+            return;
+        }
         var name = ShellNew.UniqueName(folder, T("Nový priečinok"), "");
         await RecordCreatedAsync(folder, T("Nový priečinok"), () => ShellOperations.NewFolderAsync(Hwnd, folder, name));
         await SelectByNameAsync(folder, name, rename: true);
@@ -675,6 +727,11 @@ public partial class MainWindow
     /// <summary>Spustí operáciu Shellu, chybu ukáže, potom obnoví stĺpce (watcher by to urobil tiež, ale s oneskorením).</summary>
     private async Task RunShellAsync(Func<Task<bool>> operation)
     {
+        // Sledovanie zmien (FileSystemWatcher) drží priečinky zobrazených stĺpcov otvorené: Windows potom nedovolí
+        // presunúť ani zmazať priečinok, v ktorom je sledovaný podpriečinok („budete potrebovať povolenie správcu").
+        // Pred operáciou ho uvoľniť vo všetkých oknách (aj náhľad Office), potom obnoviť.
+        var windows = Application.Current.Windows.OfType<MainWindow>().ToList();
+        foreach (var window in windows) window.ReleaseFileHandles();
         try
         {
             await operation();
@@ -683,7 +740,19 @@ public partial class MainWindow
         {
             ShowError(ex.Message);
         }
-        await RunAsync(() => _nav.RefreshAsync());
+        finally
+        {
+            foreach (var window in windows) window.WatchColumns();
+        }
+        await RunAsync(RefreshPanesAsync);
+    }
+
+    /// <summary>Zavrie všetko, čím Finder drží priečinky a súbory otvorené (sledovanie zmien, náhľad Office).</summary>
+    private void ReleaseFileHandles()
+    {
+        DisposeWatchers();
+        ClearPreviewHandler();
+        _previewItem = null;
     }
 
     /// <summary>OneDrive: Vždy ponechať / Uvoľniť miesto (Cloud Files API), potom obnoviť stav ikoniek.</summary>
@@ -697,40 +766,16 @@ public partial class MainWindow
         {
             ShowError(F("Nepodarilo sa zmeniť: {0}", ex.Message));
         }
-        await RunAsync(() => _nav.RefreshAsync());
+        await RunAsync(RefreshPanesAsync);
     }
 
-    private Task DuplicateAsync(FileSystemItem item) =>
-        RecordCreatedAsync(Path.GetDirectoryName(item.FullPath)!, T("Duplikovať"), () => ShellOperations.DuplicateAsync(Hwnd, item.FullPath));
-
-    private static bool IsZip(FileSystemItem item) =>
-        !item.IsDirectory && Path.GetExtension(item.Name).Equals(".zip", StringComparison.OrdinalIgnoreCase) && File.Exists(item.FullPath);
-
-    /// <summary>Rozbalí ZIP vedľa archívu (mimo UI vlákna) a vyberie nový priečinok, ako Archive Utility na Macu.</summary>
-    private async Task ExtractZipAsync(FileSystemItem item)
-    {
-        var parent = Path.GetDirectoryName(item.FullPath)!;
-        Mouse.OverrideCursor = Cursors.AppStarting;
-        string folder;
-        try
-        {
-            folder = await Finder.Core.Archives.ZipExtractor.ExtractAsync(item.FullPath);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
-        {
-            ShowError(F("„{0}“ sa nepodarilo rozbaliť: {1}", item.Name, ex.Message));
-            return;
-        }
-        finally
-        {
-            Mouse.OverrideCursor = null;
-        }
-        await SelectByNameAsync(parent, Path.GetFileName(folder), rename: false);
-    }
+    private Task DuplicateAsync(FileSystemItem item) => RemotePath.IsRemote(item.FullPath)
+        ? CopyIntoAsync(new[] { item.FullPath }, Path.GetDirectoryName(item.FullPath)!)
+        : RecordCreatedAsync(Path.GetDirectoryName(item.FullPath)!, T("Duplikovať"), () => ShellOperations.DuplicateAsync(Hwnd, item.FullPath));
 
     /// <summary>
-    /// Je cesta vnútri ZIP archívu (len na čítanie)? Vtedy ukáže hlásenie, aby zmena neskončila nezrozumiteľnou chybou Shellu.
-    /// <paramref name="isFolder"/>: cieľový priečinok (aj samotný .zip otvorený ako priečinok); inak položka (samotný .zip sa meniť dá).
+    /// Je cesta vnútri archívu (len na čítanie)? Vtedy ukáže hlásenie, aby zmena neskončila nezrozumiteľnou chybou Shellu.
+    /// <paramref name="isFolder"/>: cieľový priečinok (aj samotný archív otvorený ako priečinok); inak položka (samotný archív sa meniť dá).
     /// </summary>
     private bool InArchive(string path, bool isFolder, bool quiet = false)
     {
@@ -739,10 +784,10 @@ public partial class MainWindow
             if (!quiet) ShowError(reason);
             return true;
         }
-        if (Directory.Exists(path)) return false;
+        if (RemotePath.IsRemote(path) || Directory.Exists(path)) return false;
         if (!isFolder && File.Exists(path)) return false;
         if (Finder.Core.Archives.ZipFolderProvider.Split(path, File.Exists) is null) return false;
-        if (!quiet) ShowError(T("ZIP archív sa dá zatiaľ len prezerať. Ak v ňom chcete niečo meniť, rozbaľte ho."));
+        if (!quiet) ShowError(T("Archív sa dá zatiaľ len prezerať. Ak v ňom chcete niečo meniť, rozbaľte ho."));
         return true;
     }
 
@@ -774,7 +819,8 @@ public partial class MainWindow
         menu.Items.Add(new Separator());
         var group = Item(T("Zoskupiť podľa"), null, null, "\uF168");
         var chosen = Enum.TryParse<GroupMode>(App.Settings.GroupBy, out var g) ? g : GroupMode.Auto;
-        foreach (var mode in Enum.GetValues<GroupMode>())
+        // Drive (Tento počítač) je pevné zoskupenie diskov, nie voľba: v menu nemá byť (bola tam prázdna položka).
+        foreach (var mode in UserGroupModes)
         {
             var m = mode;
             group.Items.Add(Item(ItemGroups.Title(mode), null, () => ApplyGroup(m), chosen == mode ? "\uE73E" : null));
@@ -786,23 +832,28 @@ public partial class MainWindow
             App.Settings.Save();
             FolderSizeText.Refresh();
         }, App.Settings.CalculateFolderSizes ? "\uE73E" : null));
-        menu.Items.Add(Item(T("Možnosti zobrazenia…"), "Ctrl+J", () => ShowViewOptions(), "\uE771"));
+        menu.Items.Add(Item(T("Možnosti zobrazenia…"), "Ctrl+J", () => ShowViewOptions(SortButton), "\uE771"));
         menu.IsOpen = true;
     }
 
-    /// <summary>Ručná zmena radenia: platí pre aktuálnu kartu a zapamätá sa pre jej priečinok (ako vo Finderi).</summary>
+    /// <summary>
+    /// Ručná zmena radenia: platí len pre priečinok, v ktorom používateľ práve je (aktívny stĺpec),
+    /// a zapamätá sa preň (ako vo Finderi). Ostatné stĺpce cesty si nechajú svoje radenie.
+    /// </summary>
     private void ApplySort(SortField field, bool descending)
     {
         _sortField = field;
         _sortDescending = descending;
-        if (SortFolder is { } folder)
+        if (SortTarget is { } folder)
         {
             Finder.Core.Navigation.FolderSort.Remember(App.Settings.FolderSort, folder, new SortChoice(field, descending), NewestFirstFolders);
             App.Settings.Save();
         }
-        _nav.Comparer = new ItemComparer(field, descending);
-        _ = RunAsync(() => _nav.RefreshAsync());
+        _ = RunAsync(RefreshPanesAsync);
     }
+
+    /// <summary>Zoskupenia, ktoré si používateľ môže zvoliť (bez pevného Drive).</summary>
+    private static readonly GroupMode[] UserGroupModes = { GroupMode.Auto, GroupMode.None, GroupMode.Date, GroupMode.Kind, GroupMode.Size };
 
     private void ApplyGroup(GroupMode mode)
     {
@@ -812,25 +863,40 @@ public partial class MainWindow
         UpdateAltView();
     }
 
-    /// <summary>Priečinok, podľa ktorého sa riadi radenie: koreň zobrazenia (prvý stĺpec).</summary>
+    /// <summary>Priečinok, podľa ktorého sa riadia možnosti zobrazenia: koreň zobrazenia (prvý stĺpec).</summary>
     private string? SortFolder => _nav.RootPath ?? _nav.CurrentPath;
+
+    /// <summary>Priečinok, ktorého radenie sa mení v menu Zoradiť: aktívny stĺpec (kde používateľ práve je).</summary>
+    private string? SortTarget =>
+        _activeIndex >= 0 && _activeIndex < _vms.Count ? _vms[_activeIndex].Column.Path : _nav.CurrentPath;
 
     /// <summary>Priečinky radené predvolene od najnovších: Stiahnuté a Nedávne.</summary>
     private static string?[] NewestFirstFolders =>
         new[] { KnownFolders.GetPath(KnownFolders.Downloads), KnownFolders.GetPath(KnownFolders.Recent), Environment.GetFolderPath(Environment.SpecialFolder.Recent) };
 
-    /// <summary>
-    /// Po zmene priečinka nastaví radenie podľa neho: Stiahnuté a Nedávne od najnovších, ostatné podľa abecedy, alebo zapamätané.
-    /// Ak sa radenie zmenilo, stĺpce sa znova zoradia (obnovenie).
-    /// </summary>
+    /// <summary>Radenie daného priečinka: zapamätané, inak Stiahnuté a Nedávne od najnovších, ostatné podľa abecedy.</summary>
+    private static SortChoice SortFor(string? folder) =>
+        Finder.Core.Navigation.FolderSort.For(folder, App.Settings.FolderSort, NewestFirstFolders);
+
+    /// <summary>Porovnávač pre stĺpec daného priečinka (každý stĺpec sa radí podľa svojho priečinka).</summary>
+    private static IComparer<FileSystemItem> ComparerFor(string folder)
+    {
+        var choice = SortFor(folder);
+        return new ItemComparer(choice.Field, choice.Descending);
+    }
+
+    /// <summary>Zoskupenie pre stĺpec daného priečinka (Auto = podľa dátumu, keď sa ten priečinok radí podľa dátumu).</summary>
+    private Finder.Core.Navigation.GroupMode GroupFor(string? folder) =>
+        Finder.Core.Navigation.ItemGroups.Effective(
+            Enum.TryParse<Finder.Core.Navigation.GroupMode>(App.Settings.GroupBy, out var mode) ? mode : Finder.Core.Navigation.GroupMode.Auto,
+            SortFor(folder).Field);
+
+    /// <summary>Nastaví zobrazené radenie (menu Zoradiť, hlavičky Zoznamu) podľa aktívneho stĺpca.</summary>
     private void SyncFolderSort()
     {
-        var wanted = Finder.Core.Navigation.FolderSort.For(SortFolder, App.Settings.FolderSort, NewestFirstFolders);
+        var wanted = SortFor(SortTarget);
         _sortField = wanted.Field;
         _sortDescending = wanted.Descending;
-        if (_nav.Comparer is ItemComparer current && current.Field == wanted.Field && current.Descending == wanted.Descending) return;
-        _nav.Comparer = new ItemComparer(wanted.Field, wanted.Descending);
-        _ = RunAsync(() => _nav.RefreshAsync());
     }
 
     /// <summary>Štítky ▾: štítky vybranej položky (✓), klik pridá / odoberie. Bez výberu ukáže položky so štítkom.</summary>
@@ -876,6 +942,7 @@ public partial class MainWindow
             ShowError(T("Vyberte položku, ktorú chcete zdieľať."));
             return;
         }
+        if (NotOnServer(item.FullPath)) return;
         var menu = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
         var header = Item(item.Name, null, null);
         header.IsEnabled = false;
@@ -975,7 +1042,7 @@ public partial class MainWindow
     /// <summary>Sleduje priečinky zobrazených stĺpcov. Pri zmene (nový súbor, premenovanie…) sa stĺpce obnovia.</summary>
     private void WatchColumns()
     {
-        var paths = _nav.Columns.Select(c => c.Path).ToList();
+        var paths = _tab.Panes.SelectMany(p => p.Nav.Columns).Select(c => c.Path).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (_watchers.Count == paths.Count && _watchers.Select(w => w.Path).SequenceEqual(paths, StringComparer.OrdinalIgnoreCase)) return;
 
         DisposeWatchers();
@@ -1011,13 +1078,13 @@ public partial class MainWindow
 
     private void OnWatchedFolderChanged()
     {
-        if (_nav.IsBusy)
+        if (_tab.Panes.Any(p => p.Nav.IsBusy))
         {
             _refreshTimer?.Restart();   // používateľ práve naviguje: obnoviť až potom
             return;
         }
-        _focusActiveAfterChange = ColumnsHost.IsKeyboardFocusWithin;
-        _ = RunAsync(() => _nav.RefreshAsync());
+        _focusActiveAfterChange = ActivePane.Host.IsKeyboardFocusWithin;
+        _ = RunAsync(RefreshPanesAsync);
     }
 
     private void DisposeWatchers()

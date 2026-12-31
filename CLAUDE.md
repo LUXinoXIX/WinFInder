@@ -30,6 +30,7 @@ Moje hypotézy (nepotvrdené):
 
 ## Architektúra
 - `Finder.Core` (net10.0, bez Windows): modely, `ColumnNavigator`, história, cesty, mapovanie stavov OneDrive. Všetko nové má unit testy.
+- `Finder.Remote` (net10.0, bez Windows): klienti SFTP / FTPS / FTP nad `Finder.Core/Remote`; heslá len v Správcovi poverení (`Finder.Shell/CredentialStore`).
 - `Finder.Shell` (net10.0-windows): všetko, čo sa dotýka Windows (Shell API, COM, atribúty, Cloud Files).
 - `Finder.App.Wpf` (WPF): jediné UI zatiaľ (spustiteľný prototyp, náhrada WinUI do rozhodnutia). `Finder.App/Themes/FinderTheme.xaml` je pripravené pre prípadné WinUI.
 - Zdroj pravdy pre farby a rozmery: `design/tokens.json` a `src/Finder.App.Wpf/Themes/*.xaml`.
@@ -37,7 +38,7 @@ Moje hypotézy (nepotvrdené):
 ## Pravidlá
 - Core nesmie závisieť na Windows ani na UI.
 - Žiadna práca so súbormi na UI vlákne; všetko dlhšie je asynchrónne a zrušiteľné.
-- Operácie so súbormi iba cez `IFileOperation`, virtuálne miesta iba cez Shell API, cudzí kód (shell rozšírenia) v samostatnom procese.
+- Operácie so súbormi iba cez `IFileOperation` (výnimka: servery SFTP / FTP cez `FileTransfer`), virtuálne miesta iba cez Shell API, cudzí kód (shell rozšírenia) v samostatnom procese.
 - Nikdy nestiahnuť obsah z OneDrive len kvôli ikonke alebo náhľadu.
 - Texty pre používateľa píš po slovensky cez `T("…")`, `F("… {0}", x)`, `Plural(n, "{0} položka", "{0} položky", "{0} položiek")` (v XAML `{local:T '…'}`); slovenský text je kľúč. Preklady (EN, CS, DE, HU, PL, UK, HE, AR) sú v `src/Finder.Core/Localization/strings.<jazyk>.json` a **každý nový text treba doplniť do všetkých**, inak zlyhá test `LocalizationTests`. Identifikátory po anglicky.
 - Hebrejčina a arabčina zrkadlia okno (sprava doľava): každé nové okno nastaví `FlowDirection` v konštruktore, smerové šípky ber z `Glyphs` (symboly písma sa nezrkadlia).
@@ -45,7 +46,7 @@ Moje hypotézy (nepotvrdené):
 - Ku každej dodávke patrí skript na zostavenie; ak je v PowerShelli, aj `.cmd` verzia (funguje bez ExecutionPolicy). Pri novom projekte aktualizovať `setup.*`, `build.*`, `run.*`, CI.
 
 ## Overovanie
-**.exe na vyskúšanie zostavovať len na výslovný súhlas používateľa** (CI ho bežne nezostavuje; ručne: workflow `build` → Run workflow, `publish_exe`). Pri pushi beží len zostavenie, testy a screenshoty.
+**.exe na vyskúšanie zostavovať len na výslovný súhlas používateľa** (ručne: workflow `build` → Run workflow, `publish_exe`). Pri pushi do iných vetiev beží len zostavenie, testy a screenshoty. **Výnimka – automatické aktualizácie** (`docs/handoff.md` 8.44): push do `main` (zlúčenie PR) zostaví inštalátor a zverejní ho ako Release `latest-build`, z ktorého sa nainštalované Findre aktualizujú. Preto do `main` zlučovať len to, čo má dostať používateľ.
 
 Nikdy netvrď, že niečo funguje, kým to neprebehlo: zostavenie + testy + screenshot (CI alebo lokálne) porovnaný s `design/png/`. Aplikácia vie spustenie z príkazového riadka na deterministické screenshoty:
 `FinderForWindows.exe --open <priečinok> --select <názov> --theme light|dark --screenshot <súbor.png>`

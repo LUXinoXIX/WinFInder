@@ -36,6 +36,12 @@ public sealed class ColumnNavigator
         get => _comparer;
         set => _comparer = value ?? ItemComparer.FoldersFirstByName;
     }
+    /// <summary>
+    /// Zoradenie podľa priečinka (ako vo Finderi): ak je nastavené, každý stĺpec sa radí podľa svojho priečinka
+    /// a <see cref="Comparer"/> platí len ako záloha. Po zmene voľby pre priečinok zavolať <see cref="RefreshAsync"/>.
+    /// </summary>
+    public Func<string, IComparer<FileSystemItem>?>? ComparerFor { get; set; }
+
     public IReadOnlyList<Column> Columns => _columns;
     public event EventHandler? Changed;
 
@@ -55,6 +61,43 @@ public sealed class ColumnNavigator
             if (last.Selected is not null) return last.Selected;
             return _columns.Count > 1 ? _columns[^2].Selected : null;
         }
+    }
+
+    /// <summary>Priečinok so zapnutým filtrom; null = žiadny. Zruší sa sám, keď sa priečinok prestane zobrazovať.</summary>
+    public string? FilterPath { get; private set; }
+    public string FilterText { get; private set; } = "";
+
+    /// <summary>Stĺpec so zapnutým filtrom.</summary>
+    public Column? FilteredColumn => FilterPath is { } path ? _columns.FirstOrDefault(c => NavigationHistory.Same(c.Path, path)) : null;
+
+    /// <summary>
+    /// Filter v zobrazenom priečinku (<see cref="NameFilter"/>); prázdny text ukáže všetko, <paramref name="path"/> null filter vypne.
+    /// Z disku sa nič nečíta. Ak filter skryje vybranú položku, výber sa zruší, aby sa nepracovalo s niečím, čo nevidno.
+    /// </summary>
+    public void SetFilter(string? path, string text = "")
+    {
+        FilterPath = path;
+        FilterText = path is null ? "" : text;
+        RaiseChanged();
+    }
+
+    private void RaiseChanged()
+    {
+        if (FilteredColumn is null)
+        {
+            FilterPath = null;
+            FilterText = "";
+        }
+        for (var i = 0; i < _columns.Count; i++)
+        {
+            var column = _columns[i];
+            var wanted = FilterPath is { } path && NavigationHistory.Same(column.Path, path) && !string.IsNullOrWhiteSpace(FilterText) ? FilterText : null;
+            if (column.Filter == wanted) continue;
+            var hadSelection = column.Selected is not null;
+            _columns[i] = column.WithFilter(wanted);
+            if (hadSelection && _columns[i].Selected is null) _columns.RemoveRange(i + 1, _columns.Count - i - 1);
+        }
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Práve beží načítavanie (výber, otvorenie, obnovenie).</summary>
@@ -103,7 +146,7 @@ public sealed class ColumnNavigator
             _columns[columnIndex + 1].Selected = null;
             _columns[columnIndex + 1].MultiSelection = null;
             column.MultiSelection = null;
-            Changed?.Invoke(this, EventArgs.Empty);
+            RaiseChanged();
             return;
         }
 
@@ -136,7 +179,7 @@ public sealed class ColumnNavigator
             _columns.Add(child);
             _history.Visit(child.Path, RootPath);
         }
-        Changed?.Invoke(this, EventArgs.Empty);
+        RaiseChanged();
     }
 
     /// <summary>
@@ -156,7 +199,7 @@ public sealed class ColumnNavigator
         column.MultiSelection = ordered;
         column.Selected = primary is not null && ordered.Contains(primary) ? primary : ordered[^1];
         _columns.RemoveRange(columnIndex + 1, _columns.Count - columnIndex - 1);
-        Changed?.Invoke(this, EventArgs.Empty);
+        RaiseChanged();
         return Task.CompletedTask;
     }
 
@@ -217,7 +260,8 @@ public sealed class ColumnNavigator
                 column = new Column(old.Path, Array.Empty<FileSystemItem>(), ex.Message);
             }
             if (old.Selected is { } selected)
-                column.Selected = column.Items.FirstOrDefault(x => NavigationHistory.Same(x.FullPath, selected.FullPath));
+                column.Selected = column.Items.FirstOrDefault(x => x.FullPath == selected.FullPath)   // na serveri môže byť README aj readme
+                                  ?? column.Items.FirstOrDefault(x => NavigationHistory.Same(x.FullPath, selected.FullPath));
             if (old.MultiSelection is { } many)
             {
                 var kept = column.Items.Where(x => many.Any(m => NavigationHistory.Same(m.FullPath, x.FullPath))).ToList();
@@ -235,7 +279,7 @@ public sealed class ColumnNavigator
         token.ThrowIfCancellationRequested();
         _columns.Clear();
         _columns.AddRange(fresh);
-        Changed?.Invoke(this, EventArgs.Empty);
+        RaiseChanged();
     }
 
     private async Task OpenCoreAsync(string path, string? root, bool record, CancellationToken cancellationToken)
@@ -264,7 +308,8 @@ public sealed class ColumnNavigator
             if (i < segments.Count - 1)
             {
                 var next = segments[i + 1].FullPath;
-                column.Selected = column.Items.FirstOrDefault(x => NavigationHistory.Same(x.FullPath, next));
+                column.Selected = column.Items.FirstOrDefault(x => x.FullPath == next)
+                                  ?? column.Items.FirstOrDefault(x => NavigationHistory.Same(x.FullPath, next));
             }
             fresh.Add(column);
         }
@@ -272,8 +317,9 @@ public sealed class ColumnNavigator
         token.ThrowIfCancellationRequested();
         _columns.Clear();
         _columns.AddRange(fresh);
+        FilterPath = null;   // otvorenie miesta ukáže jeho celý obsah
         if (record) _history.Visit(segments[^1].FullPath, fresh[0].Path);
-        Changed?.Invoke(this, EventArgs.Empty);
+        RaiseChanged();
     }
 
     /// <summary>Index časti cesty, ktorá je koreňom. Ak root nie je predkom cesty, koreň je samotná cesta.</summary>
@@ -301,7 +347,7 @@ public sealed class ColumnNavigator
         {
             items.Add(item);
         }
-        items.Sort(_comparer);
+        items.Sort(ComparerFor?.Invoke(path) ?? _comparer);
         return new Column(path, items);
     }
 }

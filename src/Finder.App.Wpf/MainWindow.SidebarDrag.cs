@@ -5,6 +5,7 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using Finder.Core.Models;
+using Finder.Core.Navigation;
 using Finder.Core.Sidebar;
 using Finder.Shell;
 
@@ -57,6 +58,9 @@ public partial class MainWindow
         if (Is(Environment.GetFolderPath(Environment.SpecialFolder.MyMusic))) return ("", T("Hudba"));
         if (Is(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos))) return ("", T("Videá"));
         var name = Path.GetFileName(SidebarLists.Normalize(path));
+        // Koreň zdieľaného priečinka alebo distribúcie WSL (\\Mac\Home, \\wsl.localhost\Ubuntu): nie je to disk s písmenom.
+        if (string.IsNullOrEmpty(name) && path.StartsWith(@"\\", StringComparison.Ordinal)) return ("\uE8B7", DriveGroups.ShareName(path));
+        if (Finder.Core.Remote.RemotePath.Parse(path) is { ServerPath: "/" } server) return (GlyphNetworkDrive, server.Address.Host);
         if (string.IsNullOrEmpty(name)) return ("", DriveLabel(new DriveInfo(path)));   // koreň disku
         return ("", name);
     }
@@ -369,17 +373,16 @@ public partial class MainWindow
             _itemDragStart = null;
             _collapseOnUp = null;
             // Nie vnútri ZIP (cesta neexistuje) ani z Koša (fyzické $R súbory by sa skopírovali s nezmyselným názvom).
-            if (ItemUnder(e.OriginalSource) is not { } item || !Path.Exists(item.FullPath) || VirtualFolderProvider.IsInRecycleBin(item.FullPath)) return;
+            if (ItemUnder(e.OriginalSource) is not { } item || !CanDrag(item) || VirtualFolderProvider.IsInRecycleBin(item.FullPath)) return;
             // Ťahá sa celý výber, ak je položka jeho súčasťou (ako vo Finderi).
             var selected = SelectedItems;
-            var dragged = selected.Count > 1 && selected.Contains(item) ? selected.Where(i => Path.Exists(i.FullPath)).ToList() : new List<FileSystemItem> { item };
-            var data = new DataObject();
-            var files = new System.Collections.Specialized.StringCollection();
-            foreach (var d in dragged) files.Add(d.FullPath);
-            data.SetFileDropList(files);
+            var dragged = selected.Count > 1 && selected.Contains(item) ? selected.Where(CanDrag).ToList() : new List<FileSystemItem> { item };
+            var data = FileData(dragged.Select(d => d.FullPath).ToList());
             DragDrop.DoDragDrop((DependencyObject)e.OriginalSource, data, DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link);
         }), handledEventsToo: true);
     }
+
+    private static bool CanDrag(FileSystemItem item) => Finder.Core.Remote.RemotePath.IsRemote(item.FullPath) || Path.Exists(item.FullPath);
 
     /// <summary>Položka súboru / priečinka pod myšou (nie počas premenovania v riadku).</summary>
     private (ListBox List, object Item)? _collapseOnUp;

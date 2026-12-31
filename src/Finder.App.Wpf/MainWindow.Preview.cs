@@ -13,12 +13,32 @@ public partial class MainWindow
 {
     private CancellationTokenSource? _previewCts;
 
+    /// <summary>Súbor, ktorého náhľad panel práve ukazuje (null = priečinok, viac položiek alebo nič).</summary>
+    private FileSystemItem? _previewItem;
+
+    /// <summary>Obnovenie priečinka (sledovanie zmien, OneDrive, zámok ~$ od Wordu) nesmie náhľad spustiť odznova, inak sa pomalý náhľad Office nikdy nedokreslí.</summary>
+    private static bool SameFile(FileSystemItem? a, FileSystemItem? b) => FileSystemItem.SameFile(a, b);
+
     private void UpdatePreview()
     {
+        if (PreviewPane.Visibility != Visibility.Visible)
+        {
+            // Dva panely: náhľad je skrytý, nič nenačítavať (medzerník = Quick Look funguje ďalej).
+            _previewItem = null;
+            _previewCts?.Cancel();
+            ClearPreviewHandler();
+            PreviewContent.Visibility = Visibility.Collapsed;
+            return;
+        }
+        var single = SelectedItems.Count < 2 ? CurrentItem : null;
+        if (SameFile(_previewItem, single) && PreviewContent.Visibility == Visibility.Visible) return;
+        _previewItem = null;
         _previewCts?.Cancel();
         _previewCts = new CancellationTokenSource();
         var token = _previewCts.Token;
 
+        ClearPreviewHandler();
+        PreviewActionsButton.Visibility = OffersQuickActions(SelectedItems) ? Visibility.Visible : Visibility.Collapsed;
         if (ShowMultiPreview()) return;
         var item = CurrentItem;
         if (item is null)
@@ -36,6 +56,7 @@ public partial class MainWindow
         if (item.IsDevice) PreviewDeviceIcon.Item = item;
         else if (item.IsDirectory) PreviewFolderIcon.Item = item;
         PreviewFileIcon.Visibility = Visibility.Collapsed;
+        PreviewCloudHint.Visibility = Visibility.Collapsed;
 
         PreviewName.Text = item.Name;
         PreviewRows.Children.Clear();
@@ -43,7 +64,7 @@ public partial class MainWindow
         if (item.Device is { } kind)
         {
             PreviewKind.Text = DeviceName(kind);
-            AddPreviewRow(T("Sieťová cesta"), item.FullPath);
+            AddPreviewRow(kind == Finder.Core.Navigation.NetworkDevice.Linux ? T("Umiestnenie") : T("Sieťová cesta"), item.FullPath);
             OpenButton.Content = T("Otvoriť");
             return;
         }
@@ -59,6 +80,7 @@ public partial class MainWindow
             var type = ShellInfo.GetTypeName(item.FullPath, isDirectory: false) ?? FallbackTypeName(item.Name);
             PreviewKind.Text = F("{0} · {1}", type, FormatSize(item.Size));
         }
+        if (Finder.Core.Remote.RemotePath.IsRemote(item.FullPath)) AddPreviewRow(T("Umiestnenie"), Ltr(Finder.Core.Remote.RemotePath.Display(item.FullPath)));
 
         if (item.Created is { } created) AddPreviewRow(T("Vytvorené"), FormatDateTime(created));
         if (item.Modified.Year >= 1980) AddPreviewRow(T("Zmenené"), FormatDateTime(item.Modified));
@@ -73,6 +95,17 @@ public partial class MainWindow
             AddPreviewRow(T("Sieťová cesta"), unc);
 
         OpenButton.Content = T("Otvoriť");
+        if (!item.IsDirectory) _previewItem = item;
+        // Na serveri: kvôli náhľadu sa nič nesťahuje, len ikona a údaje.
+        var remote = Finder.Core.Remote.RemotePath.IsRemote(item.FullPath);
+        PreviewCloudHint.Text = remote ? T("Súbor je na serveri. Náhľad sa nesťahuje, súbor sa stiahne pri otvorení.")
+            : T("Iba online v OneDrive. Náhľad sa zobrazí po stiahnutí (Otvoriť).");
+        if (remote)
+        {
+            if (item.IsDirectory) return;
+            PreviewFileIcon.Visibility = PreviewCloudHint.Visibility = Visibility.Visible;
+            return;
+        }
         if (!item.IsDirectory) _ = LoadPreviewAsync(item, token);
         if (!item.IsDirectory && item.Cloud != CloudState.OnlineOnly && Path.IsPathRooted(item.FullPath)
             && !item.FullPath.StartsWith("shell:", StringComparison.OrdinalIgnoreCase))
@@ -124,6 +157,65 @@ public partial class MainWindow
         {
             PreviewFileIcon.Visibility = Visibility.Visible;
         }
+        // „Iba online": náhľad sa nesťahuje, povedať prečo je len ikona.
+        PreviewCloudHint.Visibility = item.Cloud == CloudState.OnlineOnly && result?.Text is null && result?.IsPhoto != true
+            ? Visibility.Visible : Visibility.Collapsed;
+
+        // Word, Excel, PowerPoint: miniatúra Shellu býva len ikona alebo prázdny list, skutočný obsah ukáže preview handler.
+        if (UsePanelHandler(item)) await ShowPanelHandlerAsync(item, token);
+    }
+
+    /// <summary>Dokumenty Office, ktoré panel ukáže cez preview handler Windows (nie súbory „iba online", tie by sa sťahovali).</summary>
+    public static readonly HashSet<string> OfficeExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".doc", ".docx", ".docm", ".dot", ".dotx", ".dotm", ".rtf", ".odt",
+        ".xls", ".xlsx", ".xlsm", ".xlsb", ".xlt", ".xltx", ".ods",
+        ".ppt", ".pptx", ".pptm", ".pps", ".ppsx", ".pot", ".potx", ".odp",
+        ".vsd", ".vsdx",
+    };
+
+    private bool UsePanelHandler(FileSystemItem item) =>
+        _quickLook is null   // Quick Look ukazuje ten istý súbor: druhý náhľad Office naraz by ostal prázdny
+        && !item.IsDirectory && item.Cloud != CloudState.OnlineOnly && Path.IsPathRooted(item.FullPath)
+        && OfficeExtensions.Contains(Path.GetExtension(item.Name))
+        && App.Options.ScreenshotPath is null;   // v CI nie je Office; handler kreslí do cudzieho okna (screenshot by ho nezachytil)
+
+    private bool _panelHandlerShown;
+
+    private async Task ShowPanelHandlerAsync(FileSystemItem item, CancellationToken token)
+    {
+        // Pri prechádzaní šípkami nespúšťať Office pre každú položku: až keď výber chvíľu stojí.
+        try { await Task.Delay(300, token); } catch (OperationCanceledException) { return; }
+        if (token.IsCancellationRequested) return;
+        PreviewHandler.Visibility = Visibility.Visible;
+        await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Loaded);   // okno handlera už má rozmer
+        if (token.IsCancellationRequested) return;
+        if (await PreviewHandler.ShowAsync(item.FullPath, token) && !token.IsCancellationRequested)
+        {
+            _panelHandlerShown = true;
+            UpdatePanelHandlerVisibility();
+            return;
+        }
+        if (!token.IsCancellationRequested) PreviewHandler.Visibility = Visibility.Collapsed;
+    }
+
+    private void ClearPreviewHandler()
+    {
+        _panelHandlerShown = false;
+        PreviewHandler.Clear();
+        PreviewHandler.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>
+    /// Natívne okno handlera sa neorezáva podľa WPF (airspace): pri posunutí panela by prekrylo susedné prvky,
+    /// preto sa ukazuje len vtedy, keď je panel celkom hore.
+    /// </summary>
+    private void UpdatePanelHandlerVisibility() =>
+        PreviewHandler.Visibility = _panelHandlerShown && PreviewScroll.VerticalOffset < 1 ? Visibility.Visible : Visibility.Collapsed;
+
+    private void OnPreviewScrollChanged(object sender, ScrollChangedEventArgs e)
+    {
+        if (_panelHandlerShown) UpdatePanelHandlerVisibility();
     }
 
     private void AddPreviewRow(string label, string value, string? glyph = null, string? glyphBrushKey = null, int insertAt = -1)
@@ -200,6 +292,7 @@ public partial class MainWindow
         Finder.Core.Navigation.NetworkDevice.Printer => T("Tlačiareň"),
         Finder.Core.Navigation.NetworkDevice.Media => T("Multimediálne zariadenie"),
         Finder.Core.Navigation.NetworkDevice.Phone => T("Telefón alebo tablet"),
+        Finder.Core.Navigation.NetworkDevice.Linux => T("Distribúcia Linuxu (WSL)"),
         _ => T("Počítač"),
     };
 

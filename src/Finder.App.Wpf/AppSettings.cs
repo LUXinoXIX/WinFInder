@@ -20,6 +20,12 @@ public sealed class AppSettings
     /// <summary>Modrý pásik na aktívnej karte dole (true) alebo hore (false, null = predvolené hore).</summary>
     public bool? TabStripeBottom { get; set; }
 
+    /// <summary>Štýl vzhľadu: "classic", "fluent", "hybrid", "compact" (Finder.Core.Appearance.AppearanceStyles). Null = Klasický.</summary>
+    public string? AppearanceStyle { get; set; }
+
+    /// <summary>Druhý riadok lišty s ďalšími funkciami je rozbalený (Ctrl+Shift+E).</summary>
+    public bool MoreToolbar { get; set; }
+
     /// <summary>Jazyk aplikácie: null = podľa Windowsu, inak kód z <see cref="Loc.Languages"/>.</summary>
     public string? Language { get; set; }
 
@@ -55,11 +61,17 @@ public sealed class AppSettings
     /// <summary>Možnosti zobrazenia (Ctrl+J) pre priečinok (cesta malými písmenami, „*" = predvolené).</summary>
     public Dictionary<string, ViewOptions> ViewOptions { get; set; } = new();
 
+    /// <summary>Automaticky kontrolovať a sťahovať aktualizácie (Updater.cs). Inštaluje sa až po kliknutí.</summary>
+    public bool AutoUpdate { get; set; } = true;
+
     /// <summary>Po spustení obnoviť okná a karty z minula (ako Finder).</summary>
     public bool RestoreWindows { get; set; } = true;
 
     /// <summary>Okná a karty pri poslednom zatvorení (pozri <see cref="Finder.Core.Tabs.SessionState"/>).</summary>
     public List<Finder.Core.Tabs.WindowSession> Session { get; set; } = new();
+
+    /// <summary>Hľadať názvy cez program Everything, ak práve beží.</summary>
+    public bool UseEverything { get; set; } = true;
 
     /// <summary>Prepínanie dialógov Otvoriť / Uložiť ako iných aplikácií na priečinky z Findra (Ctrl+G, tlačidlo pri dialógu).</summary>
     public bool DialogSwitch { get; set; } = true;
@@ -67,8 +79,23 @@ public sealed class AppSettings
     /// <summary>Cloudové priečinky skryté v ľavom paneli (cesty); v Nastaveniach sa dajú znova zobraziť.</summary>
     public List<string> HiddenCloud { get; set; } = new();
 
+    /// <summary>Uložené servery SFTP / FTPS / FTP v ľavom paneli (sekcia Sieť). Heslá sú v Správcovi poverení Windowsu.</summary>
+    public List<RemoteServer> Servers { get; set; } = new();
+
+    /// <summary>Odtlačky serverov, ktorým používateľ dôveruje (adresa bez mena → odtlačok kľúča alebo certifikátu).</summary>
+    public Dictionary<string, string> ServerFingerprints { get; set; } = new();
+
     /// <summary>Uložené hľadania (inteligentné priečinky) v ľavom paneli pod Obľúbenými.</summary>
     public List<SavedSearch> SavedSearches { get; set; } = new();
+
+    /// <summary>Farby a symboly priečinkov (cesta → vzhľad).</summary>
+    public Dictionary<string, Finder.Core.Appearance.FolderStyle> FolderStyles { get; set; } = new();
+
+    /// <summary>Plochy: uložené skupiny kariet (druhý riadok lišty).</summary>
+    public List<Finder.Core.Tabs.Workspace> Workspaces { get; set; } = new();
+
+    /// <summary>Zásobník súborov (cesty), aby prežil reštart.</summary>
+    public List<Finder.Core.Operations.ShelfItem> Shelf { get; set; } = new();
 
     /// <summary>Zbalené sekcie ľavého panela (Obľúbené, Cloud, Miesta, Štítky).</summary>
     public List<string> CollapsedSections { get; set; } = new();

@@ -8,9 +8,11 @@ public static class PathSegments
     public static IReadOnlyList<PathSegment> Split(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        // Virtuálne miesto (Tento počítač, Sieť, Kôš) je jeden segment.
+        if (Remote.RemotePath.IsRemote(path)) return Remote.RemotePath.Segments(path);
+        path = VirtualPlaces.NormalizeLinux(path.Replace('/', '\\'));
+        // Virtuálne miesto (Tento počítač, Sieť, Linux, Kôš) je jeden segment.
         if (VirtualPlaces.Title(path) is { } title) return new[] { new PathSegment(title, path.TrimEnd('\\')) };
-        var p = path.Replace('/', '\\');
+        var p = path;
         // Počítač v sieti (\\Mac): Sieť › Mac.
         if (VirtualPlaces.IsUncServer(p))
         {
@@ -38,7 +40,14 @@ public static class PathSegments
         }
 
         var current = rootName + "\\";
-        var result = new List<PathSegment> { new(rootName, current) };
+        var result = new List<PathSegment>();
+        if (VirtualPlaces.IsInLinux(current))
+        {
+            // Distribúcia WSL: Linux › Ubuntu › home (nie „\\wsl.localhost\Ubuntu").
+            result.Add(new PathSegment("Linux", VirtualPlaces.Linux));
+            rootName = DriveGroups.ShareName(rootName);
+        }
+        result.Add(new PathSegment(rootName, current));
         foreach (var part in rest)
         {
             current += (current.EndsWith('\\') ? "" : "\\") + part;

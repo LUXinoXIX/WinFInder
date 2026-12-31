@@ -26,6 +26,15 @@ public sealed record FileSystemItem(
 {
     /// <summary>Počítač v Sieti alebo disk v Tento počítač: ikona zariadenia / disku namiesto priečinka.</summary>
     public bool IsDevice => Device is not null || Drive is not null;
+
+    /// <summary>
+    /// Ten istý súbor s nezmeneným obsahom (cesta bez ohľadu na veľkosť písmen, dátum, veľkosť, stav cloudu).
+    /// Obnovenie priečinka vytvorí nové inštancie; náhľad sa podľa tohto nespúšťa odznova.
+    /// </summary>
+    public static bool SameFile(FileSystemItem? a, FileSystemItem? b) =>
+        a is not null && b is not null && !a.IsDirectory && !b.IsDirectory
+        && string.Equals(a.FullPath, b.FullPath, StringComparison.OrdinalIgnoreCase)
+        && a.Modified == b.Modified && a.Size == b.Size && a.Cloud == b.Cloud;
 }
 
 /// <summary>Obsadenie disku v Tento počítač (pásik a „X voľných z Y" ako vo Finderi a Prieskumníkovi).</summary>

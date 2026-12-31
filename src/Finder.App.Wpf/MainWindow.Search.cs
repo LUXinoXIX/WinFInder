@@ -104,7 +104,7 @@ public partial class MainWindow
         ShowSearchHost();
 
         BeginResults(out var token);
-        var search = new FileSearch(new FileSystemProvider());
+        var search = new FileSearch(new Finder.Core.Remote.RemoteFolderProvider(new FileSystemProvider(), RemoteServers.Connections));
         var includeHidden = HiddenToggle.IsChecked == true;
         // Obsah v indexovanom priečinku: index Windows (aj Word, Excel, PDF). Inde (sieť, iné disky): text súborov bez indexu.
         var useIndex = query.Contents && query.Terms.Length > 0 && WindowsSearchIndex.IsLikelyIndexed(root);
@@ -112,6 +112,9 @@ public partial class MainWindow
             .Where(w => SearchQuery.Parse(w).Terms.Length == 1).ToList();
         var queue = new ConcurrentQueue<FileSystemItem>();
         var done = false;
+        // Len názvy a len ak Everything beží: výsledok je okamžitý aj pre celý disk. Inak sa prechádzajú priečinky.
+        var tryEverything = App.Settings.UseEverything && !query.Contents && query.Terms.Length > 0 && !Finder.Core.Remote.RemotePath.IsRemote(root);
+        var viaEverything = false;
 
         // Výsledky sa zbierajú mimo UI vlákna a pridávajú po dávkach (UI ostane plynulé aj pri tisíckach zhôd).
         var flush = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(120) };
@@ -132,7 +135,7 @@ public partial class MainWindow
                 SearchList.SelectedIndex = 0;
             var finished = Volatile.Read(ref done) && queue.IsEmpty;
             UpdateStatus();
-            SearchStatus.Text = finished ? ResultCount(_searchResults.Count) : F("Hľadá sa… {0}", ResultCount(_searchResults.Count));
+            SearchStatus.Text = finished ? ResultCount(_searchResults.Count) + (Volatile.Read(ref viaEverything) ? " · Everything" : "") : F("Hľadá sa… {0}", ResultCount(_searchResults.Count));
             SearchEmpty.Visibility = finished && _searchResults.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             if (finished) flush.Stop();
         };
@@ -151,6 +154,19 @@ public partial class MainWindow
                         token.ThrowIfCancellationRequested();
                         if (ItemFromPath(path) is { } item && (includeHidden || !item.IsHidden) && query.MatchesFilters(item, now))
                             queue.Enqueue(item);
+                    }
+                }
+                else if (tryEverything && await EverythingSearch.QueryAsync(root, query.Terms, token) is { } instant && instant.Total == instant.Paths.Count)
+                {
+                    Volatile.Write(ref viaEverything, true);
+                    var now = DateTimeOffset.Now;
+                    var count = 0;
+                    foreach (var path in Finder.Core.Search.EverythingProtocol.Select(root, query, instant.Paths, includeHidden ? null : IsHiddenFolder))
+                    {
+                        token.ThrowIfCancellationRequested();
+                        if (ItemFromPath(path) is not { } item || (!includeHidden && item.IsHidden) || !query.MatchesFilters(item, now)) continue;
+                        queue.Enqueue(item);
+                        if (++count >= 5000) break;
                     }
                 }
                 else
@@ -211,6 +227,7 @@ public partial class MainWindow
             _searchActive = true;
             ColumnsScroll.Visibility = DetailsList.Visibility = IconsList.Visibility = GalleryHost.Visibility = Visibility.Collapsed;
             SearchHost.Visibility = Visibility.Visible;
+            UpdateDualLayout();
         }
         ScopeFolder.Visibility = ScopeHome.Visibility = Visibility.Visible;
         SetFilterVisibility(Visibility.Visible);
@@ -443,6 +460,18 @@ public partial class MainWindow
     private string? _savedSearchActive;
 
     /// <summary>Položka zo zadanej cesty (štítky, výsledky indexu). Null, ak neexistuje alebo je neprístupná.</summary>
+    private static bool IsHiddenFolder(string path)
+    {
+        try
+        {
+            return File.GetAttributes(path).HasFlag(FileAttributes.Hidden);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return true;
+        }
+    }
+
     private static FileSystemItem? ItemFromPath(string path)
     {
         try

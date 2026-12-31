@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Runtime.CompilerServices;
 using Finder.Core.Models;
 using Finder.Core.Providers;
@@ -6,7 +5,7 @@ using Finder.Core.Providers;
 namespace Finder.Core.Archives;
 
 /// <summary>
-/// ZIP ako priečinok (ako v Prieskumníkovi): cesty typu <c>C:\D\archív.zip\priečinok</c> sa čítajú z archívu,
+/// Archív (ZIP, 7z, RAR, TAR…) ako priečinok (ako v Prieskumníkovi): cesty typu <c>C:\D\archív.zip\priečinok</c> sa čítajú z archívu,
 /// ostatné idú do vnútorného providera. Len na čítanie; súbory sa nerozbaľujú, kým ich používateľ neotvorí.
 /// </summary>
 public sealed class ZipFolderProvider : IFolderProvider
@@ -20,20 +19,19 @@ public sealed class ZipFolderProvider : IFolderProvider
         _fileExists = fileExists ?? File.Exists;
     }
 
-    /// <summary>Rozdelí cestu na archív a cestu vnútri (s '/'), ak niektorá jej časť je .zip súbor.</summary>
+    /// <summary>Rozdelí cestu na archív a cestu vnútri (s '/'), ak niektorá jej časť je súbor archívu.</summary>
     public static (string Archive, string Inner)? Split(string path, Func<string, bool> fileExists)
     {
         var trimmed = path.TrimEnd('\\', '/');
-        var index = 0;
-        while ((index = trimmed.IndexOf(".zip", index, StringComparison.OrdinalIgnoreCase)) >= 0)
+        var start = 0;
+        while (start < trimmed.Length)
         {
-            var end = index + 4;
-            index = end;
-            if (end < trimmed.Length && trimmed[end] is not ('\\' or '/')) continue;
-            var archive = trimmed[..end];
-            if (!fileExists(archive)) continue;
-            var inner = end < trimmed.Length ? trimmed[(end + 1)..].Replace('\\', '/') : "";
-            return (archive, inner);
+            var end = trimmed.IndexOfAny(['\\', '/'], start);
+            if (end < 0) end = trimmed.Length;
+            // Disk sa pýta len pri časti cesty s príponou archívu.
+            if (ArchiveFormats.IsArchive(trimmed[start..end]) && fileExists(trimmed[..end]))
+                return (trimmed[..end], end < trimmed.Length ? trimmed[(end + 1)..].Replace('\\', '/') : "");
+            start = end + 1;
         }
         return null;
     }
@@ -58,17 +56,15 @@ public sealed class ZipFolderProvider : IFolderProvider
 
     private static List<FileSystemItem> List(string archive, string inner, string folderPath, bool includeHidden, CancellationToken token)
     {
-        using var stream = File.OpenRead(archive);
-        using var zip = new ZipArchive(stream, ZipArchiveMode.Read);
         var prefix = inner.Length == 0 ? "" : inner.TrimEnd('/') + "/";
         var folders = new Dictionary<string, DateTimeOffset>(StringComparer.OrdinalIgnoreCase);
         var files = new List<FileSystemItem>();
         var anyInside = inner.Length == 0;
 
-        foreach (var entry in zip.Entries)
+        foreach (var entry in ArchiveReader.List(archive, token))
         {
             token.ThrowIfCancellationRequested();
-            var name = entry.FullName.Replace('\\', '/');
+            var name = entry.Name;
             if (!name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
             anyInside = true;
             var rest = name[prefix.Length..];
@@ -77,11 +73,11 @@ public sealed class ZipFolderProvider : IFolderProvider
             if (slash >= 0)
             {
                 var folder = rest[..slash];
-                if (!folders.ContainsKey(folder) || rest.Length == slash + 1) folders[folder] = entry.LastWriteTime;
+                if (!folders.ContainsKey(folder) || rest.Length == slash + 1) folders[folder] = entry.Modified;
                 continue;
             }
             if (!includeHidden && rest.StartsWith('.')) continue;
-            files.Add(new FileSystemItem(rest, folderPath + "\\" + rest, false, entry.Length, entry.LastWriteTime));
+            files.Add(new FileSystemItem(rest, folderPath + "\\" + rest, false, entry.Size, entry.Modified));
         }
         if (!anyInside) throw new DirectoryNotFoundException(folderPath);
 
@@ -94,21 +90,26 @@ public sealed class ZipFolderProvider : IFolderProvider
     }
 
     /// <summary>Rozbalí jeden súbor z archívu do dočasného priečinka (na otvorenie / náhľad). Vráti cestu.</summary>
-    public static async Task<string> ExtractAsync(string path, string tempRoot, Func<string, bool>? fileExists = null, CancellationToken token = default)
+    public static async Task<string> ExtractAsync(string path, string tempRoot, Func<string, bool>? fileExists = null,
+        string? password = null, CancellationToken token = default)
     {
-        if (Split(path, fileExists ?? File.Exists) is not { } zip || zip.Inner.Length == 0)
+        if (Split(path, fileExists ?? File.Exists) is not { } archive || archive.Inner.Length == 0)
             throw new FileNotFoundException(path);
         return await Task.Run(() =>
         {
-            using var stream = File.OpenRead(zip.Archive);
-            using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
-            var entry = archive.Entries.FirstOrDefault(e => e.FullName.Replace('\\', '/').Equals(zip.Inner, StringComparison.OrdinalIgnoreCase))
-                        ?? throw new FileNotFoundException(path);
-            var folder = Path.Combine(tempRoot, Convert.ToHexString(BitConverter.GetBytes(zip.Archive.GetHashCode())));
-            Directory.CreateDirectory(folder);
-            var target = Path.Combine(folder, Path.GetFileName(entry.Name));
-            entry.ExtractToFile(target, overwrite: true);
-            MarkOfTheWeb.Write(target, MarkOfTheWeb.ForExtracted(MarkOfTheWeb.Read(zip.Archive), zip.Archive));
+            var folder = Path.Combine(tempRoot, Convert.ToHexString(BitConverter.GetBytes(archive.Archive.GetHashCode())));
+            string? target = null;
+            ArchiveReader.Read(archive.Archive, password, (entry, content) =>
+            {
+                if (content is null || !entry.Name.Equals(archive.Inner, StringComparison.OrdinalIgnoreCase)) return true;
+                target = ZipExtractor.SafePath(folder, entry.Name[(entry.Name.LastIndexOf('/') + 1)..]) ?? throw new FileNotFoundException(path);
+                Directory.CreateDirectory(folder);
+                using var file = File.Create(target);
+                content.CopyTo(file);
+                return false;
+            }, token);
+            if (target is null) throw new FileNotFoundException(path);
+            MarkOfTheWeb.Write(target, MarkOfTheWeb.ForExtracted(MarkOfTheWeb.Read(archive.Archive), archive.Archive));
             return target;
         }, token).ConfigureAwait(false);
     }

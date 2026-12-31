@@ -43,6 +43,7 @@ public partial class MainWindow
     private void SetView(ViewMode mode)
     {
         if (ColumnsScroll is null) return;   // počas InitializeComponent
+        if (_tab?.Right is not null) mode = ViewMode.Columns;   // dva panely majú vždy stĺpce
         _view = mode;
         if (_searchActive) EndSearch(restoreFocus: false);
         ColumnsScroll.Visibility = mode == ViewMode.Columns ? Visibility.Visible : Visibility.Collapsed;
@@ -50,6 +51,7 @@ public partial class MainWindow
         IconsList.Visibility = mode == ViewMode.Icons ? Visibility.Visible : Visibility.Collapsed;
         GalleryHost.Visibility = mode == ViewMode.Gallery ? Visibility.Visible : Visibility.Collapsed;
         _resetViewColumn = true;
+        UpdateDualLayout();
 
         if (mode == ViewMode.Columns)
         {
@@ -80,7 +82,7 @@ public partial class MainWindow
         try
         {
             // Zoznam má pri zoradení podľa dátumu oddeľovače (Dnes, Včera, …); Ikony a Galéria nie.
-            DateGrouping.SetItems(list, column.Items, list == DetailsList ? CurrentGroup : Finder.Core.Navigation.GroupMode.None, _sortDescending, driveGroups: list == DetailsList);
+            DateGrouping.SetItems(list, column.Items, list == DetailsList ? GroupFor(column.Path) : Finder.Core.Navigation.GroupMode.None, SortFor(column.Path).Descending, driveGroups: list == DetailsList);
             SetSelection(list, column.SelectedItems);
         }
         finally
@@ -157,6 +159,7 @@ public partial class MainWindow
         if (index + 1 < _nav.Columns.Count)
         {
             _viewColumn = index + 1;
+            if (_nav.FilterPath is not null) _nav.SetFilter(null);   // filter patril priečinku, z ktorého sa odišlo
             UpdateAltView();
             FocusAltView();
         }
@@ -195,13 +198,6 @@ public partial class MainWindow
             GalleryText.Visibility = Visibility.Visible;
         }
     }
-
-    /// <summary>Oddeľovače podľa dátumu pri zoradení podľa dátumu zmeny (ako Finder).</summary>
-    /// <summary>Zoskupenie (Zoradiť ▾ → Zoskupiť podľa). Auto = podľa dátumu, keď sa radí podľa dátumu.</summary>
-    private Finder.Core.Navigation.GroupMode CurrentGroup =>
-        Finder.Core.Navigation.ItemGroups.Effective(
-            Enum.TryParse<Finder.Core.Navigation.GroupMode>(App.Settings.GroupBy, out var mode) ? mode : Finder.Core.Navigation.GroupMode.Auto,
-            _sortField);
 
     /// <summary>Klik na hlavičku stĺpca v zobrazení Zoznam zoradí (znova = opačné poradie), ako vo Finderi.</summary>
     private void OnListHeaderClick(object sender, RoutedEventArgs e)

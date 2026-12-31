@@ -7,10 +7,21 @@ using Finder.Shell;
 
 namespace FinderApp;
 
-/// <summary>Virtuálne miesta vo Finderi: Tento počítač, Sieť, Kôš (Vyprázdniť kôš, Obnoviť, Zmazať natrvalo).</summary>
+/// <summary>Virtuálne miesta vo Finderi: Tento počítač, Sieť, Linux (WSL), Kôš (Vyprázdniť kôš, Obnoviť, Zmazať natrvalo).</summary>
 public partial class MainWindow
 {
     private const string RecycleBinGlyph = "";
+
+    /// <summary>Linux nad Košom, len keď je nainštalovaná aspoň jedna distribúcia WSL (ako v Prieskumníkovi).</summary>
+    private void AddLinuxEntry()
+    {
+        if (WslDistros.Names().Count == 0) return;
+        var button = AddEntry("", "Linux", VirtualPlaces.Linux, toolTip: T("Súbory distribúcií Linuxu (WSL)"), shape: "LinuxGeometry");
+        if (button is null) return;
+        var menu = new ContextMenu();
+        menu.Items.Add(Item(T("Otvoriť na novej karte"), null, () => NewTab(VirtualPlaces.Linux), "\uE8A7"));
+        button.ContextMenu = menu;
+    }
 
     private bool InRecycleBin => _nav.Columns.Count > 0 && VirtualPlaces.Is(_nav.Columns[0].Path, VirtualPlaces.RecycleBin);
 
@@ -28,6 +39,8 @@ public partial class MainWindow
     /// </summary>
     private static string? ReadOnlyPlace(string path, bool isFolder)
     {
+        if (Finder.Core.Remote.RemotePath.IsRemote(path))
+            return !isFolder && Finder.Core.Remote.RemotePath.Parent(path) is null ? T("Koreň servera sa nedá premenovať ani zmazať.") : null;
         if (VirtualPlaces.Is(path, VirtualPlaces.RecycleBin) || VirtualFolderProvider.IsInRecycleBin(path))
             return T("V Koši sa dá položka len obnoviť alebo natrvalo zmazať.");
         if (VirtualPlaces.IsVirtual(path) || VirtualPlaces.IsUncServer(path))
@@ -47,7 +60,7 @@ public partial class MainWindow
         {
             ShowError(ex.Message);
         }
-        await RunAsync(() => _nav.RefreshAsync());
+        await RunAsync(RefreshPanesAsync);
     }
 
     private async Task RecycleBinVerbAsync(FileSystemItem item, string verb)
@@ -60,7 +73,7 @@ public partial class MainWindow
         {
             ShowError(ex.Message);
         }
-        await RunAsync(() => _nav.RefreshAsync());
+        await RunAsync(RefreshPanesAsync);
     }
 
     /// <summary>Pravý klik na položku v Koši: Obnoviť, Zmazať natrvalo, Quick Look.</summary>

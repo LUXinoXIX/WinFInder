@@ -23,6 +23,7 @@ Skripty existujú aj ako PowerShell (`setup.ps1`, `build.ps1`, `run.ps1`). Ak Po
 ## Štruktúra
 ```
 src/Finder.Core     jadro bez Windows (modely, navigácia, cesty, mapovanie cloud stavov)
+src/Finder.Remote   Klienti SFTP, FTPS a FTP (SSH.NET, FluentFTP)
 src/Finder.Shell    Windows časť (FileSystemProvider; sem pôjde Shell API, COM)
 src/Finder.App      UI (zatiaľ len Themes/FinderTheme.xaml; projekt sa založí vo VS)
 tests/              unit testy Core
@@ -34,3 +35,11 @@ CLAUDE.md           pokyny pre Claude Code
 ```
 
 Ďalší krok: `docs/phase0-spikes.md`.
+
+## Licencia
+Program je open source pod licenciou [MIT](LICENSE), bez záruky. Licencie použitých knižníc sú v [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+## Nezávislosť a ochranné známky
+Nezávislý projekt. Nie je prepojený so spoločnosťami Apple a Microsoft ani s nikým iným a nikto z nich ho nevytvoril, nepodporuje, nesponzoruje ani neschválil. Finder, Mac a macOS sú ochranné známky spoločnosti Apple Inc., registrované v USA a ďalších krajinách a regiónoch. Windows je ochranná známka skupiny spoločností Microsoft. Ostatné názvy patria ich vlastníkom.
+
+*This is an independent open source project. It is not affiliated with, endorsed, sponsored or approved by Apple Inc., Microsoft Corporation or anyone else. Finder, Mac and macOS are trademarks of Apple Inc., registered in the U.S. and other countries and regions. Windows is a trademark of the Microsoft group of companies.*

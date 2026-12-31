@@ -350,7 +350,7 @@ Nevyskúšané na skutočnom Windows: Zdieľať cez sloveso, Nový › (závisí
 - UI: klik na Tento počítač ukáže disky; Sieť a Kôš (nový v paneli naspodku Miest) sa otvárajú v okne; v Koši tlačidlo „Vyprázdniť kôš", kontextové menu Obnoviť / Zmazať natrvalo; súbor v Koši sa neotvára (ako na Macu), Quick Look áno. Vo virtuálnych miestach nejde Nový / Premenovať / Zmazať disk.
 - O aplikácii: dialóg priamo v okne (ContentDialog štýl, nie samostatné okno, ktoré sa v Parallels občas vykreslilo prázdne), menší, s QR Buy me a coffee (`Assets/BuyMeACoffee.png`). `--about` pre screenshot.
 - Neoverené na Windows: Sieť (zisťovanie počítačov môže trvať), Obnoviť / Zmazať natrvalo v Koši.
-- **Radenie podľa priečinka (28. 11.):** Stiahnuté a Nedávne predvolene podľa dátumu zmeny zostupne, ostatné podľa abecedy; ručná zmena (Zoradiť ▾, hlavička zoznamu) sa zapamätá pre koreňový priečinok karty (`settings.json` → `FolderSort`). Logika `Finder.Core/Navigation/FolderSort.cs` (+ testy). Radenie už nie je spoločné pre všetky karty.
+- **Radenie podľa priečinka (28. 11.):** Stiahnuté a Nedávne predvolene podľa dátumu zmeny zostupne, ostatné podľa abecedy; ručná zmena (Zoradiť ▾, hlavička zoznamu) sa zapamätá pre priečinok aktívneho stĺpca (od 3. 12., pozri 8.40) (`settings.json` → `FolderSort`). Logika `Finder.Core/Navigation/FolderSort.cs` (+ testy). Radenie už nie je spoločné pre všetky karty.
 
 ### 8.7 História otvárania pre iné aplikácie (28. 11. 2026)
 - Finder zapisuje otvorenia súborov a priečinkov do `%LOCALAPPDATA%\FinderForWindows\history.jsonl` a do Nedávnych položiek Windows (`SHAddToRecentDocs`), aby ich videla aplikácia histórie používateľa. Formát a pravidlá: `docs/history-format.md`.
@@ -566,7 +566,155 @@ Body 1, 3, 4, 5 z porovnania s Finderom a Prieskumníkom (bod 2 „skryté súbo
 - Screenshot `79-network-location` vytvorí skutočné umiestnenie na `\\localhost\C$`.
 - Kôš a pod ním Štítky sú vždy naspodku ľavého panela (nepresúvajú sa; Kôš má vlastný panel). Sekcia Sieť: najprv umiestnenia a zdieľané priečinky bez písmena, potom jednotky s písmenom (predvolené; ťahanie poradie mení), „Počítače v sieti" vždy naspodku. Screenshot 81 (`--sidebar-end`).
 
-## Prezentácia (2. 12. 2026)
+### 8.40 Radenie len pre aktuálny priečinok (3. 12. 2026)
+- Zmena radenia (Zoradiť ▾, hlavička Zoznamu) platí len pre priečinok aktívneho stĺpca (kde používateľ je) a zapamätá sa preň (`FolderSort`). Ostatné stĺpce cesty sa radia každý podľa svojho priečinka: `ColumnNavigator.ComparerFor(path)` (Core, test `Sort_choice_for_a_folder_applies_only_to_its_own_column`), vo WPF `ComparerFor`/`SortFor`/`GroupFor` v `MainWindow.Actions.cs`. Aj zoskupenie Auto (podľa dátumu) je per stĺpec. Menu Zoradiť ukazuje radenie aktívneho stĺpca (`SyncFolderSort` v `SetActiveColumn`).
+- Predtým sa voľba ukladala pre koreň karty a platila pre všetky stĺpce. Staré uložené voľby ostanú platiť pre svoje priečinky.
+- Screenshot `82-sort-per-folder` (`--sort-date-here`): posledný stĺpec podľa dátumu, nadradené podľa názvu.
+- Možnosti zobrazenia (Ctrl+J) sa ukazovali len ako nadpis: panel bol vložený do ContextMenu a šablóna MenuItem má pevnú výšku 32 px. Teraz je to `Popup` so vzhľadom menu; pribudli voľby Zoradiť podľa a Zoskupiť podľa. Screenshot `83-view-options`.
+- Zoskupiť podľa ▸ malo prázdnu poslednú položku (`GroupMode.Drive`, pevné zoskupenie diskov); v menu sa už neukazuje (`UserGroupModes`). Text Auto: „Automaticky (Dnes, Včera… pri radení podľa dátumu)".
+
+### 8.41 Náhľad Office v pravom paneli, spúšťanie mimo UI vlákna (3. 12. 2026)
+- Hlásené: pravý panel pri Word/Excel/PowerPoint ukazoval len ikonu alebo prázdny list (miniatúra Shellu z `IShellItemImageFactory`; Office ju často neuloží). Panel teraz pre dokumenty Office (`OfficeExtensions` v `MainWindow.Preview.cs`) po 300 ms pokoja výberu spustí preview handler Windows (`PreviewHandler`, rovnaký `PreviewHandlerHost` ako Quick Look), miniatúra ostáva ako zástupca, kým sa handler nenačíta alebo keď zlyhá. Súbory „iba online" nie. Natívne okno handlera sa neorezáva (airspace), preto sa skryje, keď je panel posunutý nadol.
+- Neoverené v CI (nie je tam Office a handler kreslí do cudzieho okna); v screenshot režime sa handler v paneli nespúšťa.
+- `error.log` od používateľa: chyby `IInitializeWithFile` z 30. 11. sú opravené v 8.23. Záznam `ShellExecuteEx … (5, 37031 ms)` je diagnostika náhrady cez Prieskumník; `ShellLaunch.OpenAsync` teraz spúšťa ShellExecuteEx na samostatnom vlákne STA, takže okno počas výzvy SmartScreen/UAC alebo kontroly antivírusom nezamrzne.
+- Prerušovaný náhľad (hlásené: „občas to ide po oneskorení, občas nie"): každé obnovenie priečinka (sledovanie zmien, OneDrive, zámok `~$` od Wordu) volalo `UpdatePreview` a Quick Look porovnával položky ako inštancie, takže pomalý náhľad Office sa spúšťal stále odznova. Teraz `FileSystemItem.SameFile` (cesta, dátum, veľkosť, stav cloudu; test `FileSystemItemTests`) a náhľad sa pri tom istom súbore nereštartuje. Pri otvorenom Quick Look panel náhľad Office nespúšťa (dva náhľady toho istého dokumentu naraz Office nevykreslí). Po `DoPreview` sa ešte raz volá `SetRect`.
+- Obrázky „iba online" (OneDrive) ukazujú len ikonu zámerne (pravidlo nesťahovať kvôli náhľadu); používateľovi navrhnuté, aby Quick Look (medzerník) súbor stiahol.
+- Zmazanie rozbaleného priečinka hlásilo „budete potrebovať povolenie správcu" (Prieskumník/IFileOperation dostal ERROR_ACCESS_DENIED). Pravdepodobná príčina: FileSystemWatcher stĺpcov drží otvorený rozbalený priečinok a jeho podpriečinok a Windows nedovolí presunúť (Kôš = presun) priečinok so sledovaným podpriečinkom. `RunShellAsync` a premenovanie teraz pred operáciou uvoľnia sledovanie a náhľad Office vo všetkých oknách (`ReleaseFileHandles`), potom ho obnovia. Test `Extracted_folder_can_be_moved_away_while_watched_and_after_watchers_are_released` na Windows v CI overuje predpoklad (sledovaný podpriečinok presun zablokuje) aj to, že po uvoľnení presun prejde.
+- Rozhodnutie používateľa (3. 12.): ani Quick Look nesťahuje súbory „iba online". Panel aj Quick Look namiesto toho napíšu „Iba online v OneDrive. Náhľad sa zobrazí po stiahnutí (Otvoriť)." (`PreviewCloudHint`). Overenie v CI nejde (chýbajú cloud atribúty).
+- CI (Windows) potvrdilo predpoklad: sledovaný podpriečinok zablokuje presun rozbaleného priečinka (test prešiel aj s `Assert.NotNull(whileWatched)`).
+
+### 8.42 Štýly vzhľadu: Fluent Mica, Finder hybrid, Kompaktný (20. 12. 2026, krok 1)
+- Používateľ schválil tri smery z mockupov (plátno „Finder pre Windows – návrhy modernizácie vzhľadu" na claude.ai) a chce ich ako voľbu k existujúcej aplikácii. Krok 1 = farby a rozmery; rozloženie okna sa nemení.
+- Nastavenia › **Vzhľad**: Klasický (doterajší) / Fluent Mica / Finder hybrid / Kompaktný (`AppSettings.AppearanceStyle`, príkazový riadok `--style`). Kombinuje sa so svetlou aj tmavou témou a prepína sa za behu vo všetkých oknách.
+- Rozmery (výška riadkov, zaoblenia, plávajúci panel, karta obsahu, akcentová čiarka) sú v `Finder.Core/Appearance/AppearanceStyles.cs` s testami; `App.ApplyMetrics` ich zapíše do zdrojov `FinderRowHeight`, `FinderListRowHeight`, `FinderSidebarRowHeight`, `FinderControlRadius`, `FinderRowRadius`, `FinderFieldRadius`, `FinderSidebarMargin`… (DynamicResource v `App.xaml` a `MainWindow.xaml`).
+- Farby: `Themes/Styles/<Štýl>.Light.xaml` a `.Dark.xaml` sa zlúčia ako posledný slovník nad témou. Ak štýl definuje `FinderSidebarPanelBrush` / `FinderSidebarSelectionBrush` / `FinderSidebarIconBrush` / `FinderTabBarBrush`, má prednosť pred voľbami panela a kariet.
+- Nové kľúče v témach: `FinderRowSelectionBrush` (vybraný riadok/dlaždica; predtým `FinderSelectionActiveBrush`, ten ostáva pre prepínače) a `FinderSelectionActiveTextBrush` (biely text na plnom akcente vo Finder hybride).
+- Screenshoty `84`–`91` v `tools/screenshots.ps1`.
+- Krok 2 (zatiaľ nie): skutočný Mica (DWM backdrop, Windows 11), karty pod lištou a názov priečinka namiesto adresy (hybrid), hlavičky stĺpcov, počty/veľkosti v riadkoch a pole „Ctrl K" (kompaktný).
+
+### 8.43 Záchranná verzia a nový rad 1.0.x (20. 12. 2026)
+- Rozhodnutie používateľa: doterajšia verzia = **záchranná verzia** (rad `0.9.x`, posledný stav pred štýlmi vzhľadu: commit `4209deb` na `feature/localization`). Nová verzia so štýlmi vzhľadu sa čísluje **`1.0.<číslo behu CI>`** (`build.yml`, `installer.ps1`, `FinderForWindows.iss`).
+- Značku `v0.9-zachranna` sa z prostredia Claude nepodarilo vytvoriť (GitHub tu povoľuje len push do pracovnej vetvy); vytvoriť ju treba na GitHube (Releases › Draft a new release, cieľ `4209deb` / `feature/localization`).
+
+### 8.44 Štýly vzhľadu, krok 2: rozloženie (20. 12. 2026)
+- **Kompaktný:** nad každým stĺpcom hlavička s názvom priečinka (`ColumnVM.Title`), v riadku veľkosť súboru (`Formats.RowSize`, priečinky nič). Zapína sa zdrojmi `FinderColumnHeaderVisibility` a `FinderRowDetailsVisibility`.
+- **Finder hybrid:** horná lišta je prvý riadok okna, karty pod ňou, tlačidlá okna sa presunú do lišty (`MainWindow.StyleLayout.cs`, `ApplyStyleLayout`). Lišta je v pásme titulku, preto má `WindowChrome.IsHitTestVisibleInChrome` (dedí sa); prázdne miesto lišty posúva okno.
+- **Fluent:** skutočné pozadie Mica (`DWMWA_SYSTEMBACKDROP_TYPE` = Mica, `GlassFrameThickness` -1, priehľadný `CompositionTarget`) pod lištami, ľavým panelom, kartami a cestnou lištou. Len Windows 11 22H2+ a nie pri screenshote; inak ostáva tónovaná farba. **Neoverené v CI** (runner je Windows Server, build pod 22621) – overiť u používateľa (aj v Parallels).
+- Nespravené z návrhu C: pole „Hľadať, prejsť, príkaz… (Ctrl K)" (paleta príkazov je samostatná väčšia úloha).
+- Oprava (hlásené z 1.0.251): pri Mica boli tlačidlá okna zdvojené (systémové pod vlastnými, lebo sklo cez celé okno). V režime Mica sa odoberá `WS_SYSMENU` (rovnako ako knižnica Wpf.UI); dôsledok: v tomto režime nie je systémové menu Alt+Medzerník.
+
+### 8.44 Automatické aktualizácie z GitHubu (21. 12. 2026)
+Podľa návodu `docs/aktualizacie-github.md` (varianta **A**: repozitár je verejný, vydania v tom istom repozitári, stačí `GITHUB_TOKEN`; Windows – Inno Setup, časť 4.2).
+- **CI** (`build.yml`): pri každom pushi do `main` (zlúčenie PR) alebo ručne (Run workflow → `release`) sa zostaví exe + inštalátor a zverejní sa Release s pevnou značkou **`latest-build`** (predchádzajúci sa zmaže): `FinderForWindows-Setup-1.0.<beh>.exe`, `FinderForWindows.exe` (prenosný) a `latest.json` (`version`, `file`, `sha256`, `size`). Zverejní sa len ak prešlo zostavenie aj testy. Pri pushi do iných vetiev sa exe naďalej nezostavuje.
+- **Adresa aktualizácií** sa do programu dostane len zo CI: `-p:UpdateFeed=https://github.com/<repozitár>/releases/download/latest-build` → `AssemblyMetadata("UpdateFeed")`. Lokálne zostavenie (`build.cmd`) ju nemá a nič nekontroluje.
+- **Jadro** `Finder.Core/Updates`: `UpdateVersion` (porovnanie po číslach), `UpdateManifest` (latest.json; názov súboru len holý `.exe`, hash 64 hex), `UpdateClient` (stiahnutie do `%LOCALAPPDATA%\FinderForWindows\Updates`, overenie SHA-256, staré inštalátory sa zmažú, už stiahnutý sa nesťahuje znova), `UpdateInstaller` (parametre tichej inštalácie, rozpoznanie inštalácie podľa `unins000.exe`). Testy `UpdateTests`.
+- **Aplikácia** `Updater.cs`: prvá kontrola 60 s po štarte, potom každé 4 h (vypína sa v Nastaveniach: „Automaticky kontrolovať a sťahovať aktualizácie"). Nová verzia sa stiahne na pozadí, v hornej lište sa ukáže modré **Aktualizovať**. Klik: uloží okná a karty, spustí `Setup /SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /UPDATE=1` a Finder sa zavrie; inštalátor ho po skončení spustí znova (relácia sa obnoví). O aplikácii: stav + „Skontrolovať aktualizácie" / „Nainštalovať a reštartovať". Prenosný exe (bez inštalátora) dostane len „Stiahnuť aktualizáciu" → stránka vydania. Chyby len do `error.log`.
+- **Inštalátor**: `CloseApplications=force`; pri `/UPDATE=1` sa nespúšťa `--explorer-on/off` (inak by aktualizácia prepísala voľbu z Nastavení stavom z prvej inštalácie) a Finder sa po tichej inštalácii spustí sám.
+- Screenshoty `92`–`94` (`--update-demo <verzia>`: ukážka pripravenej aktualizácie, nič sa nesťahuje).
+- **Neoverené:** skutočná tichá inštalácia N → N+1 u používateľa (CI to nevie). Postup: nainštalovať verziu z Release `latest-build`, zlúčiť ďalšiu zmenu do `main` (alebo Run workflow → release), Finder do 60 s ukáže Aktualizovať (alebo O aplikácii → Skontrolovať aktualizácie). Verzie zostavené pred touto zmenou aktualizácie nemajú – treba ich raz nainštalovať ručne.
+- Bez podpisu kódu: prvá inštalácia stiahnutá prehliadačom ukáže SmartScreen „Spustiť aj tak"; inštalátor stiahnutý Findrom nemá značku z internetu, tichá aktualizácia sa nepýta.
+
+### 8.45 Linux (WSL) v ľavom paneli (29. 12. 2026)
+- Položka **Linux** (tučniak) pod sekciou Sieť a nad Košom, ako v Prieskumníkovi. Je v pevnej spodnej časti panela, takže ostane nad Košom aj po presunutí sekcií. Ukáže sa len pri nainštalovanej distribúcii; po inštalácii / odstránení distribúcie sa panel prestaví pri aktivovaní okna.
+- Miesto `VirtualPlaces.Linux` = `\\wsl.localhost` (aj starší zápis `\\wsl$` a CLSID Prieskumníka). Obsahom sú distribúcie z registra `HKCU\…\Lxss` (`Finder.Shell/WslDistros.cs`); cesta sa ukazuje ako Linux › Ubuntu › home. „Hore" z distribúcie vedie na Linux.
+- **Distribúcia sa nespúšťa zbytočne**: už `Directory.Exists` na `\\wsl.localhost\…` ju spustí, preto ľavý panel, ponuka ikony na paneli úloh a ponuka pri dialógoch používajú `MainWindow.FolderExists` (cesty WSL neoveruje). Spustí ju až otvorenie používateľom.
+- Oprava: Obľúbené alebo naposledy použitý cieľ, ktorý je koreňom zdieľaného priečinka (`\\Mac\Home`), sa bral ako disk s písmenom (výnimka v `FavoriteLook`).
+- Screenshoty `95`–`97` (v CI sú distribúcie len zapísané v registri, WSL tam nie je). **Neoverené:** otvorenie skutočnej distribúcie, kopírovanie a mazanie v nej (treba počítač s WSL). Zmeny súborov vnútri Linuxu sa nemusia ukázať samy (sledovanie zmien cez WSL nemusí fungovať), vtedy F5.
+
+### 8.46 Zásobník súborov, Opakovať, znovu otvoriť zavretú kartu (30. 12. 2026)
+- **Zásobník** (`Finder.Core/Operations/FileShelf.cs`, `MainWindow.Shelf.cs`): polička naspodku ľavého panela. **Rozhodnutie používateľa (30. 12.): v základe skrytá**, otvorí a zavrie ju len tlačidlo Zásobník v druhom riadku lišty (počet je pri ikonke). Sama sa neotvára ani pri ťahaní, ani po pridaní (pridanie potvrdí dolná lišta). Pridať: pretiahnuť do otvorenej, pravý klik › „Pridať do zásobníka", `Ctrl+Shift+A`. **Presunúť sem** / **Kopírovať sem** prenesie všetko do vybraného (inak zobrazeného) priečinka; ponuka ▾: Zabaliť sem do ZIP, Kopírovať do schránky, Vyprázdniť. Po presune, kópii aj zabalení sa vyprázdni a zavrie; zrušená kópia ho nechá, ako bol. Položka sa dá vytiahnuť aj jednotlivo.
+- Zásobník drží len cesty (`settings.json`, prežije reštart, spoločný pre všetky okná). Premenovanie alebo presun vo Findri cestu upraví, zmazanie položku odoberie.
+- Rovnaké názvy z rôznych priečinkov dostanú číslo („foto (2).jpg"), aj pri ťahaní z výsledkov hľadania; pri súbore, ktorý už v cieli bol, sa pýta Windows.
+- ZIP z viacerých priečinkov robí `ZipCreator` (ZIP Windowsu vie len položky z jedného priečinka).
+- **Opakovať** `Ctrl+Y` alebo `Ctrl+Shift+Z` (predtým aj `Ctrl+Shift+Z` robilo Späť); „Opakovať: …" je aj v menu prázdneho miesta. Nová operácia zoznam Opakovať zahodí. Opakuje sa len to, čo sa podľa disku naozaj vrátilo. Kópia na sieťovom disku nemá Kôš, preto sa po Späť zopakovať nedá.
+- **Ctrl+Shift+T** otvorí naposledy zavretú kartu na jej mieste, prípadne celé zavreté okno (posledných 20, len do zavretia Findra); je aj v menu karty a pruhu kariet.
+- Screenshoty `120`–`127`; `125`–`127` skúšajú presun, Späť, Opakovať a karty skutočnými klávesmi (výsledok v logu CI, riadky `keys:`).
+- **Neoverené v CI:** ťahanie myšou do zásobníka a z neho (aj z Prieskumníka).
+
+### 8.47 Archívy 7z, RAR, TAR a rýchle akcie s obrázkami (30. 12. 2026)
+- **Archívy:** 7z, RAR (4 aj 5, viacdielne `.part1.rar`), TAR, TAR.GZ/BZ2/XZ/ZST (aj `.tgz`, `.tbz2`, `.txz`, `.tzst`) sa správajú ako ZIP: dvojklik rozbalí vedľa archívu, ponuka má „Rozbaliť sem" a „Prezrieť obsah bez rozbalenia", súbor vnútri sa otvorí z dočasnej kópie. Ak má prípona priradený iný program (7-Zip, WinRAR), dvojklik otvorí ten (`ShellInfo.ArchiveOpensInExplorer`).
+- `ArchiveFormats` (prípony), `ArchiveReader` (jednotné čítanie: ZIP a TAR číta .NET, ostatné SharpCompress 0.50.12, MIT; výpis sa pamätá, lebo `.tar.gz` treba prečítať celý), `ArchivePacker` (7z, TAR.GZ, TAR). Triedy `ZipExtractor` a `ZipFolderProvider` si nechali názov, ale platia pre všetky archívy.
+- Heslo: ZIP (ZipCrypto aj AES), 7z a RAR sa naň spýtajú (`PasswordDialog`). ZipCrypto overuje heslo jedným bajtom, preto sa kontroluje aj CRC obsahu. Archív so zašifrovaným zoznamom súborov sa dá len rozbaliť, nie prezerať.
+- Odkazy (Linux, Mac) vnútri archívu sa nahradia kópiou súboru; vedúce mimo archívu alebo na priečinok sa vynechajú a používateľ dostane počet. Znaky nepovolené vo Windows sa menia na „_".
+- „Komprimovať inak ▸" 7z, TAR.GZ, TAR; „Komprimovať do ZIP" ostáva cez Windows. RAR sa vytvárať nedá (licencia). Zápis 7z je čisto v C#, merané 1,7 MB/s, preto má okno s postupom a Zrušiť (`ProgressDialog`, ukáže sa po 0,7 s). LZMA2 zapisovač v knižnici komprimuje zle, používa sa LZMA.
+- **Rýchle akcie ▸** (pravý klik na obrázky, aj viac naraz): Otočiť doľava/doprava, Previesť na JPG/PNG, Zmenšiť kópiu (2048/1280/640 px), Vytvoriť PDF (z viacerých obrázkov jedno, strana A4, poradie ako v okne). `Finder.Shell/ImageActions` (kodeky Windows cez WinRT; WebP ak je kodek), `Finder.Core/Images` (EXIF orientácia, zápis PDF).
+- Otočenie JPG mení len údaj EXIF, obraz sa neprekóduje. Náhľad a miniatúry Findra dovtedy EXIF orientáciu ignorovali (fotky z mobilu ležali na boku); opravené v `PreviewLoader.Oriented`. Ctrl+Z vráti otočenie aj nové súbory.
+- Panel náhľadu má pri obrázkoch tlačidlo „Rýchle akcie ▾" (schválené v návrhu lišty). Tlačidlá Akcie a Archív v druhom riadku lišty (`MainWindow.MoreBar.cs`) používajú `QuickActionItems(items)` a `ArchiveItems(items)`.
+- Testy: `ArchiveTests` (skutočné archívy v `tests/Finder.Core.Tests/Archives`), `ImageTests`; akcie s kodekmi Windows overuje `--image-test` v CI (`101-image-test.images.txt`). Screenshoty `98`–`103`. **Neoverené:** veľmi veľké archívy.
+- **HEIC, HEIF, AVIF:** `Finder.Core/Images/HeifImage` cez priloženú `heif.dll` (libheif 1.23.5, LGPL, z balíka PhotoSauce.NativeCodecs.Libheif), takže netreba platené rozšírenie HEVC. Náhľad, Quick Look, ikonky (vložená miniatúra), prevod, zmenšenie, PDF. Otočenie zo súboru, farby Display P3 → sRGB, EXIF (dátum, GPS) sa prenesie do JPG. Overené na skutočných fotkách z iPhonu 12 Mpx (asi 0,7 s na Linuxe). Otočiť HEIC na mieste sa nedá. Knižnicu treba aktualizovať (číta cudzie súbory). Screenshoty `104`, `105`.
+
+### 8.48 Dva panely vedľa seba (30. 12. 2026)
+- **Ctrl+Shift+S**, pravý klik na prázdne miesto alebo na aktívnu kartu › „Dva panely" / „Jeden panel". Ikonka je v skupine zobrazení za čiarou: jedna, ukazuje režim, do ktorého sa klikom prepne.
+- Karta má `Left` a nepovinný `Right` (`PaneState`: vlastný `ColumnNavigator`, aktívny stĺpec, šírky). `_nav` a `_vms` vždy ukazujú na **aktívny** panel, preto ľavý panel, Späť, cestná lišta, skratky aj ponuky fungujú bez zmeny. Všetko je v `MainWindow.DualPane.cs`.
+- Panel sa prepne kliknutím kamkoľvek do neho, klávesom Tab alebo fokusom. Aktívny má hore modrý pásik a farebný výber, druhý sivý výber.
+- Pod aktívnym panelom „Kopírovať vpravo / vľavo" a „Presunúť vpravo / vľavo" (`TransferToOtherPaneAsync` → `CopyIntoAsync` / `MoveIntoAsync`, takže funguje Ctrl+Z). Pravidlá v `Finder.Core/Operations/PaneTransfer.cs` s testami; pri hebrejčine a arabčine sa smer otočí.
+- Pri dvoch paneloch: náhľad je skrytý (Quick Look medzerníkom funguje), zobrazenie sú vždy stĺpce, adresu ukazuje hlavička panela. Hľadanie zaberie celú plochu. Po vypnutí ostane panel, v ktorom sa pracovalo; druhý sa pamätá, kým je karta otvorená.
+- Obnovenie po reštarte: `TabSession.Second`, `SecondRoot`, `SecondActive`. Druhý panel prejde aj s kartou do iného okna.
+- Screenshoty `100`–`106` (`--dual <priečinok>`, `--dual-select <cesta>`). `105` je skutočný test: Tab, klik myšou do druhého panela, kopírovanie a presun; výsledok súborov je v logu CI. `--send-keys` vie navyše `row:<názov>`, `pane:copy`, `pane:move`.
+
+### 8.49 Druhý riadok lišty (30. 12. 2026, schválené používateľom)
+- Dvojitá šípka úplne vpravo alebo **Ctrl+Shift+E** ukáže pod lištou riadok ikoniek s popismi. V základe je skrytý; stav si Finder pamätá (`AppSettings.MoreToolbar`). „Štítky" sa z hornej lišty presunuli sem.
+- Tlačidlá sú v `MainWindow.MoreBar.cs`, `CreateMoreTools`: nová funkcia = jeden riadok. Schválené poradie: Štítky, Plochy | Zásobník, Akcie, Archív, Premenovať | Filter, Miesto, Duplikáty, Porovnať | Server. **Pridávať len hotové funkcie**, zatiaľ sú tam Štítky, Plochy, Zásobník (s počtom), Akcie, Archív, Premenovať, Filter, Miesto, Duplikáty, Porovnať a Server.
+- Pravidlo používateľa: nové ikonky najprv ukázať na návrhu, základná lišta ostáva malá. Screenshoty `107`–`110` (`--more`).
+
+### 8.50 Filter v priečinku (30. 12. 2026)
+- **Ctrl+Shift+F**, tlačidlo Filter v druhom riadku lišty alebo pravý klik na prázdne miesto: nad obsahom je riadok, v ktorom sa píše časť názvu. Viac slov = musia sedieť všetky, `*.pdf` = maska, diakritika a veľkosť písmen sa nerozlišujú. Enter alebo šípka dole prejde do zoznamu, Esc filter zruší.
+- Core: `NameFilter`, `ColumnNavigator.SetFilter/FilterPath/FilterText`, `Column.AllItems`. Filter patrí jednému priečinku, prežije obnovenie, zruší sa pri odchode. Položka skrytá filtrom prestane byť vybraná, aby sa nedala omylom zmazať. UI je v `MainWindow.Filter.cs`, každý panel má vlastný riadok.
+- Screenshoty `112`–`115` (`--filter text`).
+
+### 8.51 Čo zaberá miesto (31. 12. 2026)
+- Tlačidlo **Miesto** v druhom riadku lišty alebo pravý klik na prázdne miesto: okno s obsahom vybraného (inak otvoreného) priečinka alebo disku od najväčšieho, s pásikom a podielom. Dvojklik, Enter alebo → vojde dovnútra, Backspace alebo ← späť. Záložka „Najväčšie súbory" ukáže 200 najväčších v celom strome. Okno nič nemaže, „Zobraziť v priečinku" ukáže položku vo Findri.
+- `Finder.Core/Storage/DiskUsage` prejde strom raz na pozadí (dá sa zrušiť), číta len výpisy. Junction a symlink sa neprechádzajú, súbory len online z OneDrive majú 0, neprístupné priečinky sa spočítajú do poznámky. V priečinku sa pamätá 100 najväčších súborov, ostatné sú „Ostatné menšie súbory".
+- Obmedzenie: ráta sa veľkosť súboru, nie obsadené bloky; hardlinky (WinSxS) sa rátajú viackrát. Screenshoty `117`–`119` (`--usage folders|files`).
+
+### 8.52 Servery SFTP, FTPS a FTP (30. 12. 2026)
+- **Pripojenie:** Ctrl+K, pravý klik na Sieť / Počítače v sieti / Tento počítač → „Pripojiť sa k serveru…", alebo adresa `sftp://meno@server/priečinok` do adresného riadka. Do poľa Server sa dá vložiť celá adresa. SFTP vie heslo aj súkromný kľúč (OpenSSH, PEM, PPK), FTP aj anonymne. Tlačidlo Server je v druhom riadku lišty (Ctrl+Shift+E).
+- **Cesty:** vnútri `sftp:\meno@server\priečinok` (jedno `\`, aby cestu nepokazil `Path.GetDirectoryName`), používateľ vidí `sftp://…` (`RemotePath.Display`). Rozlišuje sa cez `RemotePath.IsRemote`.
+- **Jadro** `Finder.Core/Remote`: `RemoteConnections` (najviac 3 pripojenia na server, heslo a totožnosť servera), `RemoteFolderProvider` (stĺpce, zoznam, hľadanie), `FileTransfer` (kopírovanie, presun, premenovanie, mazanie), `LocalFileStore`. **Klienti** `Finder.Remote`: SSH.NET, FluentFTP (obe MIT, `THIRD-PARTY-NOTICES.md`).
+- **Bezpečnosť:** heslo len v Správcovi poverení Windowsu a len na želanie. Kľúč servera SSH a neoverený certifikát TLS potvrdí používateľ ešte pred odoslaním hesla; pri zmene odtlačku je varovanie. Nahrávaný súbor má dočasný názov a pôvodný nahradí až celý. Stiahnuté súbory z internetu majú Mark of the Web, názvy zo servera sa očistia (`RemotePath.LocalName`).
+- **Práca so súbormi:** kopírovať, vystrihnúť, prilepiť, ťahať medzi oknami Findra, kopírovať a presúvať medzi dvoma panelmi, Kopírovať do / Presunúť do (aj uložené servery), premenovať, duplikovať, nový priečinok, zmazať. Okno priebehu so Zrušiť sa ukáže po 0,6 s. Otvorený súbor je dočasná kópia; po uložení Finder ponúkne nahratie zmien (`RemoteFiles.cs`).
+- **Obmedzenia:** mazanie na serveri je natrvalo a zmeny na serveri sa nedajú vrátiť cez Ctrl+Z. Ťahať zo servera priamo do Prieskumníka alebo iného programu sa nedá. Náhľad a Quick Look zo servera nič nesťahujú (ikona a údaje). Po skončení Findra sa už otvorené súbory na server neponúknu. Karty so serverom sa po reštarte neobnovia. Zmeny od iných ľudí sa ukážu po F5. FTPS servery, ktoré vyžadujú obnovenie relácie TLS pre dátové spojenie, môžu prenos odmietnuť (.NET to nevie riadiť). SSH agent (Pageant) nie je podporený.
+- **Overenie v CI:** `tools/remote-test-server.py` (SFTP 42022, FTP 42023, FTPS 42024), testy `RemoteServerTests`, screenshoty `140`–`150` (`150`: kopírovanie a presun medzi serverom a počítačom v dvoch paneloch). **Neoverené:** skutočné servery používateľa, úprava súboru vo Worde a nahratie späť, otázky na heslo a odtlačok (v CI sa preskakujú).
+
+### 8.53 Duplikáty a Porovnať priečinky (31. 12. 2026)
+- **Duplikáty** (druhý riadok lišty): súbory s rovnakým obsahom vo vybranom alebo otvorenom priečinku. `Finder.Core/Storage/DuplicateFinder`: veľkosť → prvých 64 kB → SHA-256 celého súboru. Vynechá prázdne, skryté a systémové súbory, odkazy, priečinky programov a súbory len online (nič sa nesťahuje).
+- Nič nie je vopred vybrané. Posledný nevybraný súbor skupiny sa vybrať nedá a `SafeToDelete` to pred zmazaním overí ešte raz na disku (originál existuje a nezmenil sa). Maže `DeleteAsync` hlavného okna do Koša, funguje Ctrl+Z.
+- **Porovnať**: dva vybrané priečinky, inak priečinky v dvoch paneloch, inak sa druhý vyberie v dialógu. `FolderCompare`: rovnaká veľkosť a čas (± 2 s) = rovnaké; pri inom čase a rovnakej veľkosti rozhodne obsah. Chýbajúci priečinok je jeden riadok. Neprístupný priečinok sa vynechá na oboch stranách.
+- Kopíruje sa len zaškrtnuté v otvorenej záložke, `CopyAcrossAsync` = jedna operácia Windows a jedno Späť (vráti nové položky, nie prepísané súbory). Novší súbor sa starším neprepíše, nič sa nemaže.
+- Spoločné: `ToolWindow`, `CheckRow`, štýl `ToolRow`, `FolderWalk`. Obmedzenie: hardlinky sa ukážu ako duplikáty, hoci miesto nezaberajú. Screenshoty `129`–`136`; `132` a `136` naozaj mažú a kopírujú, výsledok je v logu CI.
+
+### 8.54 Licencia, nezávislosť a licencie knižníc (31. 12. 2026)
+- **Licencia programu je MIT** (`LICENSE`, držiteľ práv viaimagia.com). Použité knižnice to dovoľujú: všetky sú MIT alebo BSD, len libheif a libde265 (HEIC) sú LGPL 3. Tie ostávajú nezmenené v `heif.dll`; výmenu za inú verziu umožňuje verejný zdrojový kód a `build.cmd`.
+- **O aplikácii:** nezávislý open source, bez záruky, bez prepojenia s Apple a Microsoftom, ochranné známky, zmienka o LGPL knižniciach, odkazy Licencie a Zdrojový kód. `LicensesDialog` ukazuje celé texty vložené v .exe, takže ich má aj prenosný súbor.
+- **Nová knižnica = doplniť `THIRD-PARTY-NOTICES.md`** (jediné miesto; bývalé `docs/licencie-kniznic.md` je v ňom). Licencie GPL a nekomerčné sem nepatria.
+
+### 8.55 Plochy (31. 12. 2026)
+- Tlačidlo **Plochy** v druhom riadku lišty: uložené skupiny kariet (aj s dvoma panelmi a zobrazením). Klik vymení karty okna, pôvodné vráti Ctrl+Shift+T ako okno. Ďalej uložiť, otvoriť v novom okne, premenovať, odstrániť. Uloženie s rovnakým názvom plochu nahradí.
+- `Finder.Core/Tabs/Workspaces` s testami, `AppSettings.Workspaces`, UI `MainWindow.Workspaces.cs`. Zmeny kariet sa do plochy neukladajú samy. Screenshoty `137`–`139` (`--workspaces`, `--send-keys workspace:Názov`).
+
+### 8.56 Paleta príkazov, premenovanie, kontrolný súčet (31. 12. 2026)
+- **Ctrl+Shift+P**: paleta príkazov (`CommandPalette`, zoznam v `MainWindow.Palette.cs`, hľadanie `Finder.Core/Search/CommandSearch`). Ponúka len to, čo sa práve dá použiť; tlačidlá druhého riadka a plochy sa pridajú samy.
+- **Premenovať viac položiek**: regulárny výraz ($1, $2…, časový limit 200 ms) a režim Dátum (odfotenia cez `ShellProperties.PhotoDateAsync`, inak zmeny). Nastavenie sa pamätá, kým Finder beží; pomenované predvoľby nie sú.
+- **Informácie › Kontrolný súčet (SHA-256)**: počíta sa až po kliknutí, dá sa porovnať so súčtom od výrobcu (`Finder.Core/Storage/FileChecksum`).
+- Screenshoty `151`–`156` (`--remote-dialog palette|rename-regex|rename-date|checksum`); `153` je skutočná klávesnica.
+
+### 8.57 Farba a symbol priečinka (31. 12. 2026)
+- Pravý klik na priečinok (aj viac naraz) › „Farba a symbol ▸": 8 farieb a 24 symbolov. `Finder.Core/Appearance/FolderStyles`, uložené v nastaveniach (do priečinka sa nič nezapisuje, Prieskumník ich nevidí); pri premenovaní a presune vo Findri idú s ním.
+- Kreslí `FolderShape`, symbol jedným tmavším odtieňom (WPF farebné emoji nevie). Karty a cestná lišta majú pôvodnú farbu. Screenshoty `157`–`159` (`--folder-styles`).
+
+### 8.58 Hľadanie cez Everything (31. 12. 2026)
+- Ak používateľ má spustený program Everything (1.4.1+ alebo 1.5), hľadanie podľa názvu sa opýta jeho (`Finder.Shell/EverythingSearch`, správa WM_COPYDATA QUERY2; formát a pravidlá v `Finder.Core/Search/EverythingProtocol` s testami). V stave je „· Everything". Vypína sa v Nastaveniach.
+- Výsledky sa zjednotia s bežným hľadaním: bez diakritiky, nič zo skrytých priečinkov (AppData), bližšie skôr. Keď nebeží, neodpovie do 4 s, priečinok nemá v indexe alebo je zhôd nad 100 000, hľadá sa bežne. Obsah súborov ide ďalej cez index Windows.
+- Finder Everything neinštaluje ani nespúšťa. V CI sa inštaluje len pre screenshoty `170`–`172`.
+
+### 8.59 WebDAV (31. 12. 2026)
+- Ctrl+K má aj **WebDAV** (HTTPS = `davs://`, HTTP = `dav://` s upozornením). Funguje v ňom všetko ako pri SFTP (8.52), lebo je to len ďalší `IRemoteClient` (`Finder.Remote/WebDavRemoteClient` nad HttpClient, odpovede číta `Finder.Core/Remote/WebDavXml`). Do poľa Server sa dá vložiť adresa `https://…` z Nextcloudu.
+- Priečinok WebDAV sa pri pripojení nájde sám (`/`, `/remote.php/dav/files/meno`, `/remote.php/webdav`, `/webdav`, `/dav`), inak ho treba napísať.
+- Bezpečnosť: presmerovania sa nenasledujú (heslo nejde na iný server), vlastný certifikát sa potvrdzuje odtlačkom, `DELETE` na priečinok len keď je prázdny (server by ho zmazal aj s obsahom).
+- Obmedzenie: pôvodný dátum zmeny po nahratí zachová len Nextcloud a ownCloud (zo zdrojov, na skutočnom Nextcloude neskúšané); iné servery dajú čas nahratia.
+- Overenie: skúšobný server `wsgidav` (porty +3 a +4), testy `WebDavTests` a `RemoteServerTests.WebDav(s)`, screenshoty `173`, `174`.
+
+## Prezentácia (2. 12. 2026, doplnené 31. 12. 2026)
 - `tools/presentation/presentation-shots.ps1` (+ `.cmd`): anonymné screenshoty na prezentáciu do `artifacts/screenshots/prezentacia/` (v CI aj vo vetve `screenshots/<vetva>`). Ukážkové súbory sa skopírujú do `C:\Dokumenty` (+ vymyslené fotky z `tools/presentation/Fotky`), UI po slovensky, meno používateľa „DEMO".
 - Nový parameter `--user-name <meno>`: zobrazené meno v ľavom paneli namiesto skutočného účtu.
 - Ukážkové disky, cloud a sieť (`--demo-drives`) majú neutrálne názvy (`\\nas.firma.local\objednavky`, `OneDrive – Firma s.r.o.`, `MacBook-Pro`, `PC-UCTOVNICTVO`).

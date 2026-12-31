@@ -63,7 +63,7 @@
       <StackPanel x:Name="InfoPanel" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
         <local:FolderShape x:Name="FolderIcon" Width="128" Height="112"/>
         <TextBlock x:Name="InfoName" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16,0,4"/>
-        <TextBlock x:Name="InfoDetails" HorizontalAlignment="Center" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+        <TextBlock x:Name="InfoDetails" HorizontalAlignment="Center" TextAlignment="Center" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
       </StackPanel>
       <!-- Video a zvuk: prehrávač (spustí sa sám, klik na video = pauza) -->
       <DockPanel x:Name="MediaHost" Visibility="Collapsed">
