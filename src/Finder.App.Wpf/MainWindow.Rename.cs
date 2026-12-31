@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Finder.Core.Models;
+using Finder.Core.Navigation;
 using Finder.Shell;
 using Path = System.IO.Path;
 
