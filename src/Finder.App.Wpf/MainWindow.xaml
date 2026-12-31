@@ -380,7 +380,8 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Border Width="{Binding Width}" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource FinderBorderBrush}">
+                <!-- Fill: posledný stĺpec siaha po náhľad (jeho okraj kreslí náhľad) -->
+                <Border x:Name="ColumnBorder" Width="{Binding Width}" MinWidth="{Binding Fill}" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource FinderBorderBrush}">
                   <Grid>
                   <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -423,6 +424,9 @@
                   </Grid>
                 </Border>
                 <DataTemplate.Triggers>
+                  <DataTrigger Binding="{Binding IsStretched}" Value="True">
+                    <Setter TargetName="ColumnBorder" Property="BorderThickness" Value="0"/>
+                  </DataTrigger>
                   <DataTrigger Binding="{Binding Items.Count}" Value="0">
                     <Setter TargetName="EmptyText" Property="Visibility" Value="Visible"/>
                   </DataTrigger>

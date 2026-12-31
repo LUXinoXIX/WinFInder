@@ -713,3 +713,7 @@ Podľa návodu `docs/aktualizacie-github.md` (varianta **A**: repozitár je vere
 - Bezpečnosť: presmerovania sa nenasledujú (heslo nejde na iný server), vlastný certifikát sa potvrdzuje odtlačkom, `DELETE` na priečinok len keď je prázdny (server by ho zmazal aj s obsahom).
 - Obmedzenie: pôvodný dátum zmeny po nahratí zachová len Nextcloud a ownCloud (zo zdrojov, na skutočnom Nextcloude neskúšané); iné servery dajú čas nahratia.
 - Overenie: skúšobný server `wsgidav` (porty +3 a +4), testy `WebDavTests` a `RemoteServerTests.WebDav(s)`, screenshoty `173`, `174`.
+
+### 8.60 Posledný stĺpec siaha po náhľad (31. 12. 2026)
+- Hlásené: „pribudol jeden prázdny stĺpec“. Stĺpec navyše v modeli nebol; bolo to voľné miesto medzi posledným stĺpcom a náhľadom, ktoré pri širšom okne vyzeralo ako prázdny stĺpec.
+- Posledný stĺpec ho teraz vyplní (`Finder.Core/Navigation/ColumnLayout` + testy, `ColumnVM.Fill`, `FillColumns`), aj v dvoch paneloch. Nastavené šírky sa nemenia: keď pribudne ďalší stĺpec, platí pôvodná. Roztiahnutý stĺpec sa dá ťahaním len rozšíriť.

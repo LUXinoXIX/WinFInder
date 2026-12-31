@@ -13,6 +13,7 @@ public sealed class ColumnVM : INotifyPropertyChanged
 {
     private bool _isActive;
     private double _width;
+    private double _fill;
 
     public ColumnVM(Column column, int index, double width)
     {
@@ -32,6 +33,24 @@ public sealed class ColumnVM : INotifyPropertyChanged
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Width)));
         }
     }
+
+    /// <summary>
+    /// Šírka, na ktorú sa posledný stĺpec roztiahne, aby vpravo neostal prázdny pás; 0 = platí <see cref="Width"/>.
+    /// Neukladá sa: keď stĺpec prestane byť posledný, vráti sa jeho vlastná šírka.
+    /// </summary>
+    public double Fill
+    {
+        get => _fill;
+        set
+        {
+            if (Math.Abs(_fill - value) < 0.1) return;
+            _fill = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Fill)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsStretched)));
+        }
+    }
+
+    public bool IsStretched => _fill > 0;
 
     /// <summary>Názov priečinka stĺpca (hlavička v štýle Kompaktný).</summary>
     public string Title { get; init; } = "";

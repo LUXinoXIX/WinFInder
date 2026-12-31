@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Finder.Core.Models;
+using Finder.Core.Navigation;
 using Finder.Shell;
 using Path = System.IO.Path;
 
@@ -236,6 +237,14 @@ public partial class MainWindow
     private double WidthFor(PaneState pane, int index) =>
         index < pane.ColumnWidths.Count && pane.ColumnWidths[index] > 0 ? pane.ColumnWidths[index] : _defaultColumnWidth;
 
+    /// <summary>Posledný stĺpec vyplní miesto po náhľad (alebo druhý panel), ostatné majú svoju šírku.</summary>
+    private void FillColumns(PaneView view)
+    {
+        var vms = view.Vms;
+        var fill = ColumnLayout.LastColumnFill(view.Scroll.ActualWidth, vms.Select(v => v.Width).ToList(), VisualTreeHelper.GetDpi(this).DpiScaleX);
+        for (var i = 0; i < vms.Count; i++) vms[i].Fill = i == vms.Count - 1 ? fill : 0;
+    }
+
     private void RememberWidth(int index, double width)
     {
         while (_tab.ColumnWidths.Count <= index) _tab.ColumnWidths.Add(0);
@@ -245,7 +254,11 @@ public partial class MainWindow
     private void OnColumnResizeDelta(object sender, DragDeltaEventArgs e)
     {
         if (sender is not FrameworkElement { DataContext: ColumnVM vm }) return;
-        var width = Math.Clamp(vm.Width + e.HorizontalChange, MinColumnWidth, MaxColumnWidth);
+        // Roztiahnutý posledný stĺpec sa dá len rozšíriť; užší by nechal prázdny pás.
+        var current = Math.Max(vm.Width, vm.Fill);
+        var min = Math.Max(MinColumnWidth, vm.Fill);
+        var width = Math.Clamp(current + e.HorizontalChange, min, Math.Max(min, MaxColumnWidth));
+        if (width == current) return;
         if (Keyboard.Modifiers.HasFlag(ModifierKeys.Alt))
         {
             // Alt (vo Finderi Option): všetky stĺpce rovnako, aj nové.
@@ -258,6 +271,7 @@ public partial class MainWindow
             vm.Width = width;
             RememberWidth(vm.Index, width);
         }
+        FillColumns(ActivePane);
     }
 
     /// <summary>Dvojklik na úchyt: šírka podľa najdlhšieho názvu (Alt = všetky stĺpce).</summary>
@@ -271,6 +285,7 @@ public partial class MainWindow
             column.Width = FitWidth(column);
             RememberWidth(column.Index, column.Width);
         }
+        FillColumns(ActivePane);
     }
 
     private double FitWidth(ColumnVM vm)
