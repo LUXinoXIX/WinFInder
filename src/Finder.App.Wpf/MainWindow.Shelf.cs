@@ -4,7 +4,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Threading;
 using Finder.Core.Archives;
 using Finder.Core.Models;
 using Finder.Core.Operations;
@@ -15,7 +14,8 @@ namespace FinderApp;
 /// <summary>
 /// Zásobník súborov naspodku ľavého panela: súbory z rôznych priečinkov sa doň pozbierajú (ťahaním, pravým klikom,
 /// Ctrl+Shift+A) a potom sa naraz presunú, skopírujú alebo zabalia do priečinka, v ktorom používateľ práve je.
-/// Prázdny zásobník nevidno, okno vyzerá ako predtým; ukáže sa až pri ťahaní súborov alebo keď v ňom niečo je.
+/// Rozhodnutie používateľa: zásobník je skrytý a otvára ho len tlačidlo v druhom riadku lišty (počet je pri ikonke).
+/// Po použití sa vyprázdni a prázdny sa sám zavrie.
 /// </summary>
 public partial class MainWindow
 {
@@ -23,47 +23,34 @@ public partial class MainWindow
     private const string ShelfDragFormat = "FinderForWindows.Shelf";
     private const int ShelfMaxRows = 100;
 
-    private DispatcherTimer? _shelfHintTimer;
-    private bool _shelfDropHint;
+    private bool _shelfOpen;
+    private int _shelfShown;
 
     private void InitShelf()
     {
         EventHandler changed = (_, _) => UpdateShelf();
         App.Shelf.Changed += changed;
-        Closed += (_, _) =>
-        {
-            App.Shelf.Changed -= changed;
-            _shelfHintTimer?.Stop();
-        };
-        // Počas ťahania súborov nad oknom sa prázdny zásobník ukáže ako cieľ. DragOver chodí stále, aj keď myš stojí;
-        // keď prestane (pustenie, zrušenie, odchod z okna), zásobník sa po chvíli schová.
-        _shelfHintTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
-        _shelfHintTimer.Tick += (_, _) => ShowShelfHint(false);
-        PreviewDragOver += (_, e) =>
-        {
-            if (!e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent(ShelfDragFormat)) return;
-            _shelfHintTimer.Stop();
-            _shelfHintTimer.Start();
-            ShowShelfHint(true);
-        };
+        Closed += (_, _) => App.Shelf.Changed -= changed;
+        _shelfOpen = App.Options.ShelfOpen;
         ShelfPanel.DragOver += OnShelfDragOver;
         ShelfPanel.DragLeave += (_, _) => SetDropHighlight(null);
         ShelfPanel.Drop += OnShelfDrop;
         UpdateShelf();
     }
 
-    private void ShowShelfHint(bool show)
+    /// <summary>Tlačidlo Zásobník v druhom riadku lišty: otvorí alebo zavrie ho (obsah ostane).</summary>
+    private void ToggleShelf()
     {
-        if (!show) _shelfHintTimer?.Stop();
-        if (_shelfDropHint == show) return;
-        _shelfDropHint = show;
+        _shelfOpen = !_shelfOpen;
         UpdateShelfVisibility();
     }
+
+    private void OnShelfCloseClick(object sender, RoutedEventArgs e) => ToggleShelf();
 
     private void UpdateShelfVisibility()
     {
         var any = App.Shelf.Count > 0;
-        ShelfPanel.Visibility = any || _shelfDropHint ? Visibility.Visible : Visibility.Collapsed;
+        ShelfPanel.Visibility = _shelfOpen ? Visibility.Visible : Visibility.Collapsed;
         ShelfHint.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
         ShelfButtons.Visibility = ShelfScroll.Visibility = ShelfMenuButton.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
         ShelfTitle.Text = any ? F("Zásobník · {0}", App.Shelf.Count) : T("Zásobník súborov");
@@ -71,6 +58,9 @@ public partial class MainWindow
 
     private void UpdateShelf()
     {
+        // Posledná položka odišla (presun, kópia, vyprázdnenie): zásobník poslúžil, zavrieť ho.
+        if (_shelfShown > 0 && App.Shelf.Count == 0) _shelfOpen = false;
+        _shelfShown = App.Shelf.Count;
         ShelfRows.Children.Clear();
         foreach (var item in App.Shelf.Items.Take(ShelfMaxRows)) ShelfRows.Children.Add(ShelfRow(item));
         if (App.Shelf.Count > ShelfMaxRows)
@@ -171,8 +161,10 @@ public partial class MainWindow
     private void AddToShelf(IReadOnlyList<FileSystemItem> items)
     {
         if (items.Any(i => InArchive(i.FullPath, isFolder: false))) return;
-        App.Shelf.Add(items.Select(i => new ShelfItem(i.FullPath, i.IsDirectory)));
+        if (App.Shelf.Add(items.Select(i => new ShelfItem(i.FullPath, i.IsDirectory))) == 0) return;
         ShelfScroll.ScrollToEnd();
+        // Zásobník môže byť zavretý: potvrdenie v dolnej lište, do ďalšej zmeny výberu.
+        StatusText.Text = F("Zásobník · {0}", App.Shelf.Count);
     }
 
     private void OnShelfDragOver(object sender, DragEventArgs e)
@@ -218,7 +210,7 @@ public partial class MainWindow
 
     private void OnShelfCopyClick(object sender, RoutedEventArgs e) => _ = ShelfTransferAsync(move: false);
 
-    /// <summary>Presunuté položky zo zásobníka zmiznú; po kópii ostanú, dajú sa skopírovať aj inam.</summary>
+    /// <summary>Prenesené položky zo zásobníka zmiznú (po presune aj po kópii). Zrušená kópia ho nechá, ako bol.</summary>
     private async Task ShelfTransferAsync(bool move)
     {
         if (ShelfTarget is not { } folder || InArchive(folder, isFolder: true)) return;
@@ -230,7 +222,7 @@ public partial class MainWindow
             return;
         }
         if (move) await MoveIntoAsync(paths, folder, fromShelf: true);
-        else await CopyIntoAsync(paths, folder);
+        else if (await CopyIntoAsync(paths, folder)) App.Shelf.RemoveTree(items.Select(i => i.Path));
     }
 
     /// <summary>Existujúce položky (nedostupné ostanú v zásobníku, disk sa môže znova pripojiť). Null a hlásenie, ak nie je žiadna.</summary>
@@ -251,19 +243,22 @@ public partial class MainWindow
         var zip = FileShelf.UniqueName(T("Archív") + ".zip", isDirectory: false, existing);
         // Plán s prázdnym cieľom: len očíslovať rovnaké názvy vnútri archívu.
         var plan = FileShelf.Plan(items, "", Array.Empty<string>());
+        var done = false;
         Mouse.OverrideCursor = Cursors.AppStarting;
         try
         {
             await RecordCreatedAsync(folder, T("Komprimovať do ZIP"), async () =>
             {
                 await ZipCreator.CreateAsync(plan, Path.Combine(folder, zip));
-                return true;
+                return done = true;
             });
         }
         finally
         {
             Mouse.OverrideCursor = null;
         }
+        if (!done) return;
+        App.Shelf.RemoveTree(items.Select(i => i.Path));
         await SelectByNameAsync(folder, zip, rename: false);
     }
 
