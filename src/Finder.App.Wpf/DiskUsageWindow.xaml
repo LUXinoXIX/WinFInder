@@ -97,6 +97,9 @@
                 <Setter TargetName="Icon" Property="Visibility" Value="Collapsed"/>
                 <Setter TargetName="FolderIcon" Property="Visibility" Value="Visible"/>
               </DataTrigger>
+              <DataTrigger Binding="{Binding Detail}" Value="">
+                <Setter TargetName="Detail" Property="Visibility" Value="Collapsed"/>
+              </DataTrigger>
               <DataTrigger Binding="{Binding Item}" Value="{x:Null}">
                 <Setter TargetName="Icon" Property="Visibility" Value="Collapsed"/>
               </DataTrigger>
