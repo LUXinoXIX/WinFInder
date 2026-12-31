@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using Finder.Core.Cloud;
 
 namespace Finder.Core.Storage;
 
@@ -36,10 +35,6 @@ public static class DiskUsage
     public const int FilesPerFolder = 100;
     public const int LargestCount = 200;
 
-    private const int OnlineOnlyMask = CloudStateMapper.RecallOnDataAccess | CloudStateMapper.RecallOnOpen | (int)FileAttributes.Offline;
-
-    private static readonly EnumerationOptions Options = new() { AttributesToSkip = 0, IgnoreInaccessible = false, ReturnSpecialDirectories = false };
-
     private sealed class State
     {
         public required CancellationToken Token { get; init; }
@@ -70,19 +65,19 @@ public static class DiskUsage
         var files = new PriorityQueue<UsageEntry, long>();
         try
         {
-            foreach (var info in directory.EnumerateFileSystemInfos("*", Options))
+            foreach (var info in directory.EnumerateFileSystemInfos("*", FolderWalk.Options))
             {
                 state.Token.ThrowIfCancellationRequested();
                 if (info is DirectoryInfo folder)
                 {
-                    if (IsLink(folder)) continue;
+                    if (FolderWalk.IsLink(folder)) continue;
                     folders.Add((new UsageEntry { Name = folder.Name, Path = folder.FullName, IsDirectory = true, Parent = entry }, folder));
                     continue;
                 }
                 AddFile(entry, (FileInfo)info, files, state);
             }
         }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
+        catch (Exception ex) when (FolderWalk.IsAccessProblem(ex))
         {
             state.Skipped++;
         }
@@ -106,7 +101,7 @@ public static class DiskUsage
     private static void AddFile(UsageEntry folder, FileInfo info, PriorityQueue<UsageEntry, long> files, State state)
     {
         long size;
-        var online = ((int)info.Attributes & OnlineOnlyMask) != 0;
+        var online = FolderWalk.IsOnlineOnly(info);
         try
         {
             size = online ? 0 : info.Length;
@@ -140,19 +135,5 @@ public static class DiskUsage
         var dropped = files.Dequeue();
         folder.OtherFiles++;
         folder.OtherSize += dropped.Size;
-    }
-
-    /// <summary>Junction alebo symlink. Priečinok OneDrive je tiež reparse point, ale nikam neodkazuje, preto sa prejde.</summary>
-    private static bool IsLink(DirectoryInfo folder)
-    {
-        if (!folder.Attributes.HasFlag(FileAttributes.ReparsePoint)) return false;
-        try
-        {
-            return folder.LinkTarget is not null;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return true;
-        }
     }
 }

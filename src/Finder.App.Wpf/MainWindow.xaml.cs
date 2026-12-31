@@ -209,6 +209,18 @@ public partial class MainWindow : Window
             await usageWindow.Loading;
             if (usage == "files") usageWindow.ShowLargestFiles();
         }
+        if (options.Duplicates is { } duplicates && _nav.CurrentPath is { } duplicatesRoot && ShowDuplicates(duplicatesRoot) is { } duplicatesWindow)
+        {
+            await duplicatesWindow.Loading;
+            if (duplicates != "list") duplicatesWindow.SelectCopies();
+            if (duplicates == "delete") await duplicatesWindow.DeleteSelectedAsync();
+        }
+        if (options.Compare is { } compare && _nav.CurrentPath is { } compareLeft && ShowCompare(compareLeft, compare) is { } compareWindow)
+        {
+            await compareWindow.Loading;
+            compareWindow.Check(e => e.Kind == Finder.Core.Storage.CompareKind.OnlyLeft);
+            if (options.CompareCopy) await compareWindow.CopyAsync(toRight: true);
+        }
         if (options.Info) ShowInfoWindows(SelectedItems);
         if (options.SidebarEnd && SidebarPanel.Parent is ScrollViewer sidebarScroll)
         {
@@ -1395,7 +1407,7 @@ public partial class MainWindow : Window
                 SaveScreenRegion(info, path);
                 return;
             }
-            if (OwnedWindows.OfType<DiskUsageWindow>().FirstOrDefault() is { } usage)
+            if (OwnedWindows.OfType<ToolWindow>().FirstOrDefault() is { } usage)
             {
                 usage.Left = 0;
                 usage.Top = 0;

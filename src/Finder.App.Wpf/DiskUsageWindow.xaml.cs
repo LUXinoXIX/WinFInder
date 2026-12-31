@@ -12,7 +12,7 @@ namespace FinderApp;
 /// dovnútra. Druhá záložka ukáže najväčšie súbory v celom strome. Okno nič nemaže, len ukáže položku vo Findri.
 /// Počíta <see cref="DiskUsage"/> na pozadí, jeden prechod stačí pre všetky podpriečinky.
 /// </summary>
-public partial class DiskUsageWindow : Window
+public partial class DiskUsageWindow : ToolWindow
 {
     private const double BarFullWidth = 134;   // stĺpec 150 mínus okraje
 
@@ -24,42 +24,22 @@ public partial class DiskUsageWindow : Window
 
     private readonly string _root;
     private readonly Action<FileSystemItem> _reveal;
-    private CancellationTokenSource? _cts;
     private UsageResult? _result;
     private UsageEntry? _folder;
 
-    /// <summary>Prvé počítanie (screenshoty naň čakajú).</summary>
-    internal Task Loading { get; }
-
     public DiskUsageWindow(Window owner, string root, Action<FileSystemItem> reveal)
     {
-        if (Loc.IsRightToLeft) FlowDirection = FlowDirection.RightToLeft;
         InitializeComponent();
         Owner = owner;
         _root = root;
         _reveal = reveal;
-        // Ako Quick Look: softvérové vykresľovanie, aby sa okno v Parallels nevykreslilo čierne.
-        SourceInitialized += (_, _) =>
-        {
-            if (PresentationSource.FromVisual(this) is System.Windows.Interop.HwndSource source)
-                source.CompositionTarget.RenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
-        };
-        PreviewKeyDown += (_, e) =>
-        {
-            if (e.Key != Key.Escape && (e.Key != Key.W || Keyboard.Modifiers != ModifierKeys.Control)) return;
-            e.Handled = true;
-            Close();
-        };
-        Closed += (_, _) => _cts?.Cancel();
         Loading = ScanAsync();
     }
 
-    private static string FolderName(string path) => Path.GetFileName(Path.TrimEndingDirectorySeparator(path)) is { Length: > 0 } name ? name : path;
-
     private async Task ScanAsync()
     {
-        _cts?.Cancel();
-        var cts = _cts = new CancellationTokenSource();
+        Running?.Cancel();
+        var cts = Running = new CancellationTokenSource();
         var keep = _folder?.Path ?? _root;
         List.ItemsSource = null;
         UpButton.IsEnabled = FoldersTab.IsEnabled = FilesTab.IsEnabled = false;
@@ -71,7 +51,7 @@ public partial class DiskUsageWindow : Window
         BusyPanel.Visibility = Visibility.Visible;
         var progress = new Progress<UsageProgress>(p =>
         {
-            if (cts != _cts || cts.IsCancellationRequested || _result is not null) return;
+            if (cts != Running || cts.IsCancellationRequested || _result is not null) return;
             BusyText.Text = T("Počíta sa…") + " " + MainWindow.FormatSize(p.Size) + " · " + FileCount(p.Files);
             BusyFolder.Text = p.Folder;
         });
@@ -79,7 +59,7 @@ public partial class DiskUsageWindow : Window
         try
         {
             var result = await DiskUsage.ScanAsync(_root, progress, cts.Token);
-            if (cts != _cts) return;
+            if (cts != Running) return;
             _result = result;
             _folder = Find(result.Root, keep) ?? result.Root;
             BusyPanel.Visibility = Visibility.Collapsed;
@@ -88,18 +68,18 @@ public partial class DiskUsageWindow : Window
         }
         catch (OperationCanceledException)
         {
-            if (cts != _cts) return;
+            if (cts != Running) return;
             BusyText.Text = T("Počítanie sa zrušilo.");
             BusyFolder.Text = "";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            if (cts != _cts) return;
+            if (cts != Running) return;
             BusyText.Text = ex.Message;
             BusyFolder.Text = "";
         }
         RefreshButton.Content = T("Spočítať znova");
-        _cts = null;
+        Running = null;
     }
 
     /// <summary>Po novom počítaní ostať v tom istom priečinku.</summary>
@@ -114,8 +94,6 @@ public partial class DiskUsageWindow : Window
         }
         return entry;
     }
-
-    private static string FileCount(int count) => Plural(count, "{0} súbor", "{0} súbory", "{0} súborov");
 
     private void ShowRows(UsageEntry? select = null)
     {
@@ -193,7 +171,7 @@ public partial class DiskUsageWindow : Window
 
     private void OnRefreshClick(object sender, RoutedEventArgs e)
     {
-        if (_cts is { } running) running.Cancel();
+        if (Running is { } running) running.Cancel();
         else _ = ScanAsync();
     }
 
