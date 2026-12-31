@@ -727,5 +727,8 @@
  "Bez symbolu": "بدون رمز",
  "Tyrkysová": "فيروزي",
  "Ružová": "وردي",
- "Napíšte časť názvu príkazu": "اكتب جزءًا من اسم الأمر"
+ "Napíšte časť názvu príkazu": "اكتب جزءًا من اسم الأمر",
+ "Hľadať názvy cez program Everything, ak je spustený": "البحث عن الأسماء عبر Everything إذا كان قيد التشغيل",
+ "Everything beží, výsledky sú okamžité aj na celom disku.": "برنامج Everything قيد التشغيل؛ النتائج فورية حتى للقرص بأكمله.",
+ "Everything teraz nebeží, Finder prehľadáva priečinky sám. Je to bezplatný program z voidtools.com.": "برنامج Everything لا يعمل الآن، لذا يبحث Finder في المجلدات بنفسه. وهو برنامج مجاني من voidtools.com."
 }

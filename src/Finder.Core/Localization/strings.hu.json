@@ -727,5 +727,8 @@
  "Bez symbolu": "Nincs szimbólum",
  "Tyrkysová": "Türkiz",
  "Ružová": "Rózsaszín",
- "Napíšte časť názvu príkazu": "Írja be a parancs nevének egy részét"
+ "Napíšte časť názvu príkazu": "Írja be a parancs nevének egy részét",
+ "Hľadať názvy cez program Everything, ak je spustený": "Nevek keresése az Everything programmal, ha fut",
+ "Everything beží, výsledky sú okamžité aj na celom disku.": "Az Everything fut, az eredmények a teljes meghajtón is azonnaliak.",
+ "Everything teraz nebeží, Finder prehľadáva priečinky sám. Je to bezplatný program z voidtools.com.": "Az Everything most nem fut, a Finder maga keres a mappákban. Ingyenes program a voidtools.com oldalról."
 }

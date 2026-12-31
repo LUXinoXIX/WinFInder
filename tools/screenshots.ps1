@@ -383,6 +383,20 @@ if ($env:FINDER_TEST_REMOTE) {
     Write-Host "server a počítač, súbory v počítači po teste (má byť len Zoznam úloh.txt): $((Get-ChildItem $serverPane -File).Name -join ', ')"
 }
 
+# Hľadanie cez Everything (len v CI, na počítači používateľa sa nič neinštaluje): v stave má byť „· Everything"
+if ($env:CI) {
+    choco install everything -y --no-progress | Select-Object -Last 3 | ForEach-Object { Write-Host "  $_" }
+    $everything = "$env:ProgramFiles\Everything\Everything.exe"
+    if (Test-Path $everything) {
+        Start-Process $everything -ArgumentList '-startup'
+        Start-Sleep 15
+        Shot '160-everything'          'light' '' '--search "logo"'
+        Shot '161-everything-disk'     'dark'  '' '--search "poznamky"' "$((Get-Item $root).PSDrive.Name):\"
+        Shot '162-everything-settings' 'light' '' '--settings'
+        Start-Process $everything -ArgumentList '-exit' -Wait
+    } else { Write-Warning 'Everything sa nepodarilo nainštalovať' }
+}
+
 # ZIP ako priečinok (archív sa vytvorí mimo ukážkových súborov)
 $zip = Join-Path $out 'Ukážka.zip'
 Compress-Archive -Path (Join-Path $folder 'Projekty') -DestinationPath $zip -Force

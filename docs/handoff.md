@@ -696,3 +696,8 @@ Podľa návodu `docs/aktualizacie-github.md` (varianta **A**: repozitár je vere
 ### 8.56 Farba a symbol priečinka (31. 12. 2026)
 - Pravý klik na priečinok (aj viac naraz) › „Farba a symbol ▸": 8 farieb a 20 symbolov. `Finder.Core/Appearance/FolderStyles`, uložené v nastaveniach (do priečinka sa nič nezapisuje, Prieskumník ich nevidí); pri premenovaní a presune vo Findri idú s ním.
 - Kreslí `FolderShape`, symbol jedným tmavším odtieňom (WPF farebné emoji nevie). Karty a cestná lišta majú pôvodnú farbu. Screenshoty `157`–`159` (`--folder-styles`).
+
+### 8.57 Hľadanie cez Everything (31. 12. 2026)
+- Ak používateľ má spustený program Everything (1.4.1+ alebo 1.5), hľadanie podľa názvu sa opýta jeho (`Finder.Shell/EverythingSearch`, správa WM_COPYDATA QUERY2; formát a pravidlá v `Finder.Core/Search/EverythingProtocol` s testami). V stave je „· Everything". Vypína sa v Nastaveniach.
+- Výsledky sa zjednotia s bežným hľadaním: bez diakritiky, nič zo skrytých priečinkov (AppData), bližšie skôr. Keď nebeží, neodpovie do 4 s, priečinok nemá v indexe alebo je zhôd nad 100 000, hľadá sa bežne. Obsah súborov ide ďalej cez index Windows.
+- Finder Everything neinštaluje ani nespúšťa. V CI sa inštaluje len pre screenshoty `160`–`162`.

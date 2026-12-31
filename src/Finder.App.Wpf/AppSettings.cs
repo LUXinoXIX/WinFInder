@@ -70,6 +70,9 @@ public sealed class AppSettings
     /// <summary>Okná a karty pri poslednom zatvorení (pozri <see cref="Finder.Core.Tabs.SessionState"/>).</summary>
     public List<Finder.Core.Tabs.WindowSession> Session { get; set; } = new();
 
+    /// <summary>Hľadať názvy cez program Everything, ak práve beží.</summary>
+    public bool UseEverything { get; set; } = true;
+
     /// <summary>Prepínanie dialógov Otvoriť / Uložiť ako iných aplikácií na priečinky z Findra (Ctrl+G, tlačidlo pri dialógu).</summary>
     public bool DialogSwitch { get; set; } = true;
 

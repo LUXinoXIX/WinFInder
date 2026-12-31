@@ -265,6 +265,20 @@ internal static class SettingsDialog
         panel.Children.Add(Wrap(Text(T("V dialógu Ctrl+G prejde do priečinka otvoreného vo Finderi; tlačidlo Findra pri dialógu ponúkne otvorené karty, pripnuté a často používané priečinky."),
             12, FontWeights.Normal, secondary: true, top: 4, left: 22)));
 
+        // ---- Everything (EverythingSearch.cs)
+        var everything = new CheckBox { Content = T("Hľadať názvy cez program Everything, ak je spustený"), IsChecked = App.Settings.UseEverything, FontSize = 14, Margin = new Thickness(0, 12, 0, 0) };
+        everything.SetResourceReference(Control.ForegroundProperty, "FinderTextBrush");
+        everything.Click += (_, _) =>
+        {
+            App.Settings.UseEverything = everything.IsChecked == true;
+            App.Settings.Save();
+        };
+        panel.Children.Add(everything);
+        panel.Children.Add(Wrap(Text(Finder.Shell.EverythingSearch.IsRunning
+                ? T("Everything beží, výsledky sú okamžité aj na celom disku.")
+                : T("Everything teraz nebeží, Finder prehľadáva priečinky sám. Je to bezplatný program z voidtools.com."),
+            12, FontWeights.Normal, secondary: true, top: 4, left: 22)));
+
         // ---- Aktualizácie (Updater.cs): kontrola a stiahnutie na pozadí, inštalácia až po kliknutí
         if (Updater.IsAvailable)
         {

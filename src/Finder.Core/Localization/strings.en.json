@@ -727,5 +727,8 @@
  "Bez symbolu": "No symbol",
  "Tyrkysová": "Teal",
  "Ružová": "Pink",
- "Napíšte časť názvu príkazu": "Type part of a command name"
+ "Napíšte časť názvu príkazu": "Type part of a command name",
+ "Hľadať názvy cez program Everything, ak je spustený": "Search names using Everything when it is running",
+ "Everything beží, výsledky sú okamžité aj na celom disku.": "Everything is running; results are instant even for a whole drive.",
+ "Everything teraz nebeží, Finder prehľadáva priečinky sám. Je to bezplatný program z voidtools.com.": "Everything is not running, so Finder searches the folders itself. It is a free program from voidtools.com."
 }

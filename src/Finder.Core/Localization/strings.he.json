@@ -727,5 +727,8 @@
  "Bez symbolu": "ללא סמל",
  "Tyrkysová": "טורקיז",
  "Ružová": "ורוד",
- "Napíšte časť názvu príkazu": "הקלידו חלק משם הפקודה"
+ "Napíšte časť názvu príkazu": "הקלידו חלק משם הפקודה",
+ "Hľadať názvy cez program Everything, ak je spustený": "חיפוש שמות באמצעות Everything כשהתוכנה פועלת",
+ "Everything beží, výsledky sú okamžité aj na celom disku.": "Everything פועלת; התוצאות מיידיות גם בכונן שלם.",
+ "Everything teraz nebeží, Finder prehľadáva priečinky sám. Je to bezplatný program z voidtools.com.": "Everything אינה פועלת כעת, ו-Finder מחפש בתיקיות בעצמו. זו תוכנה חינמית מאתר voidtools.com."
 }

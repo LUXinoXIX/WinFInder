@@ -727,5 +727,8 @@
  "Bez symbolu": "Kein Symbol",
  "Tyrkysová": "Türkis",
  "Ružová": "Rosa",
- "Napíšte časť názvu príkazu": "Teil des Befehlsnamens eingeben"
+ "Napíšte časť názvu príkazu": "Teil des Befehlsnamens eingeben",
+ "Hľadať názvy cez program Everything, ak je spustený": "Namen über Everything suchen, wenn es läuft",
+ "Everything beží, výsledky sú okamžité aj na celom disku.": "Everything läuft; Ergebnisse erscheinen sofort, auch für ein ganzes Laufwerk.",
+ "Everything teraz nebeží, Finder prehľadáva priečinky sám. Je to bezplatný program z voidtools.com.": "Everything läuft nicht, Finder durchsucht die Ordner selbst. Es ist ein kostenloses Programm von voidtools.com."
 }
