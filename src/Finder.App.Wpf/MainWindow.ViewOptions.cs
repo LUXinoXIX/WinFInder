@@ -50,7 +50,7 @@ public partial class MainWindow
         Resources["IconTileHeight"] = icon + 12 + (text - 1) * 3 + 6 + extra;
         Resources["IconCellWidth"] = tileWidth + 8;
         Resources["IconCellHeight"] = icon + 12 + (text - 1) * 3 + 14 + extra;
-        foreach (var list in new Control[] { ColumnsScroll, DetailsList, IconsList, SearchList })
+        foreach (var list in new Control[] { ColumnsScroll, ColumnsScroll2, DetailsList, IconsList, SearchList })
             list.FontSize = text;
         if (changedIcon && _view == ViewMode.Icons)
         {
@@ -69,7 +69,7 @@ public partial class MainWindow
         {
             StaysOpen = false,
             AllowsTransparency = true,
-            PlacementTarget = placement ?? (UIElement)ColumnsHost,
+            PlacementTarget = placement ?? ActivePane.Host,
             Placement = placement is not null ? System.Windows.Controls.Primitives.PlacementMode.Bottom : System.Windows.Controls.Primitives.PlacementMode.MousePoint,
             FlowDirection = FlowDirection,
         };

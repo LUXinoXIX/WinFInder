@@ -69,6 +69,9 @@ public partial class MainWindow
 
         switch (key)
         {
+            case Key.F when ctrl && shift:
+                ToggleFilter();
+                return true;
             case Key.F when ctrl:
                 FocusSearchBox();
                 return true;
@@ -83,6 +86,9 @@ public partial class MainWindow
                 return true;
             case Key.Escape when _quickLook is not null:
                 _quickLook.Close();
+                return true;
+            case Key.Escape when _nav.FilterPath is not null:
+                CloseFilter();
                 return true;
             case Key.Left or Key.Right or Key.F or Key.R when _quickLook is not null && !ctrl && !alt && !shift:
                 // Pri výbere viacerých šípky listujú v Quick Look; F = celá obrazovka, R = otočiť.
@@ -102,8 +108,7 @@ public partial class MainWindow
                 if (item is not null) _ = DeleteAsync(SelectedItems);
                 return true;
             case Key.F2:
-                if (SelectedItems is { Count: > 1 } many) _ = RenameManyAsync(many);
-                else if (item is not null) Rename(item);
+                RenameSelection();
                 return true;
             case Key.F5:
                 RefreshAll();
@@ -132,6 +137,15 @@ public partial class MainWindow
                 return true;
             case Key.Z when ctrl:
                 _ = UndoAsync();
+                return true;
+            case Key.E when ctrl && shift:
+                ToggleMoreBar();
+                return true;
+            case Key.S when ctrl && shift:
+                ToggleDualPane();
+                return true;
+            case Key.Tab when !ctrl && !alt && _tab.Right is not null && !_searchActive:
+                SwitchPane(_tab.Other!, focus: true);
                 return true;
             case Key.M when ctrl && shift:
                 MergeAllWindows();
@@ -398,6 +412,8 @@ public partial class MainWindow
         menu.Items.Add(Item(T("Kopírovať ako cestu"), null, () => Clipboard.SetText($"\"{folder}\""), ""));
         menu.Items.Add(Item(T("Vlastnosti"), null, () => ShellOperations.ShowProperties(Hwnd, folder), ""));
         menu.Items.Add(Item(T("Možnosti zobrazenia…"), "Ctrl+J", () => ShowViewOptions(), "\uE771"));
+        menu.Items.Add(DualPaneItem());
+        menu.Items.Add(Item(T("Filtrovať v priečinku"), "Ctrl+Shift+F", ToggleFilter));
         return menu;
     }
 
@@ -449,7 +465,7 @@ public partial class MainWindow
             {
                 ShowError(ex.Message);
             }
-            _ = RunAsync(() => _nav.RefreshAsync());
+            _ = RunAsync(RefreshPanesAsync);
         }, System.Windows.Threading.DispatcherPriority.Input);
     }
 
@@ -704,7 +720,7 @@ public partial class MainWindow
         {
             foreach (var window in windows) window.WatchColumns();
         }
-        await RunAsync(() => _nav.RefreshAsync());
+        await RunAsync(RefreshPanesAsync);
     }
 
     /// <summary>Zavrie všetko, čím Finder drží priečinky a súbory otvorené (sledovanie zmien, náhľad Office).</summary>
@@ -726,7 +742,7 @@ public partial class MainWindow
         {
             ShowError(F("Nepodarilo sa zmeniť: {0}", ex.Message));
         }
-        await RunAsync(() => _nav.RefreshAsync());
+        await RunAsync(RefreshPanesAsync);
     }
 
     private Task DuplicateAsync(FileSystemItem item) =>
@@ -808,7 +824,7 @@ public partial class MainWindow
             Finder.Core.Navigation.FolderSort.Remember(App.Settings.FolderSort, folder, new SortChoice(field, descending), NewestFirstFolders);
             App.Settings.Save();
         }
-        _ = RunAsync(() => _nav.RefreshAsync());
+        _ = RunAsync(RefreshPanesAsync);
     }
 
     /// <summary>Zoskupenia, ktoré si používateľ môže zvoliť (bez pevného Drive).</summary>
@@ -1000,7 +1016,7 @@ public partial class MainWindow
     /// <summary>Sleduje priečinky zobrazených stĺpcov. Pri zmene (nový súbor, premenovanie…) sa stĺpce obnovia.</summary>
     private void WatchColumns()
     {
-        var paths = _nav.Columns.Select(c => c.Path).ToList();
+        var paths = _tab.Panes.SelectMany(p => p.Nav.Columns).Select(c => c.Path).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (_watchers.Count == paths.Count && _watchers.Select(w => w.Path).SequenceEqual(paths, StringComparer.OrdinalIgnoreCase)) return;
 
         DisposeWatchers();
@@ -1036,13 +1052,13 @@ public partial class MainWindow
 
     private void OnWatchedFolderChanged()
     {
-        if (_nav.IsBusy)
+        if (_tab.Panes.Any(p => p.Nav.IsBusy))
         {
             _refreshTimer?.Restart();   // používateľ práve naviguje: obnoviť až potom
             return;
         }
-        _focusActiveAfterChange = ColumnsHost.IsKeyboardFocusWithin;
-        _ = RunAsync(() => _nav.RefreshAsync());
+        _focusActiveAfterChange = ActivePane.Host.IsKeyboardFocusWithin;
+        _ = RunAsync(RefreshPanesAsync);
     }
 
     private void DisposeWatchers()
