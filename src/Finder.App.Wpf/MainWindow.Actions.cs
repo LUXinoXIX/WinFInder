@@ -414,6 +414,7 @@ public partial class MainWindow
         menu.Items.Add(Item(T("Možnosti zobrazenia…"), "Ctrl+J", () => ShowViewOptions(), "\uE771"));
         menu.Items.Add(DualPaneItem());
         menu.Items.Add(Item(T("Filtrovať v priečinku"), "Ctrl+Shift+F", ToggleFilter));
+        if (IsRealFolderPath(folder) && !VirtualFolderProvider.IsInRecycleBin(folder)) menu.Items.Add(Item(T("Čo zaberá miesto"), null, () => ShowDiskUsage(folder)));
         return menu;
     }
 

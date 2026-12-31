@@ -59,6 +59,9 @@ public sealed class AppOptions
     /// <summary>--more: rozbalený druhý riadok lišty (screenshot).</summary>
     public bool More { get; init; }
 
+    /// <summary>--usage folders|files: okno „Čo zaberá miesto" pre otvorený priečinok (screenshot).</summary>
+    public string? Usage { get; init; }
+
     /// <summary>--filter text: filter v otvorenom priečinku (screenshot).</summary>
     public string? Filter { get; init; }
     public string? DualSelect { get; init; }
@@ -152,6 +155,7 @@ public sealed class AppOptions
             More = args.Any(a => a.Equals("--more", StringComparison.OrdinalIgnoreCase)),
             DualSelect = Get("--dual-select"),
             Filter = Get("--filter"),
+            Usage = Get("--usage")?.ToLowerInvariant(),
             Language = Get("--lang")?.ToLowerInvariant(),
             QuickLook = args.Any(a => a.Equals("--quicklook", StringComparison.OrdinalIgnoreCase)),
             Settings = args.Any(a => a.Equals("--settings", StringComparison.OrdinalIgnoreCase)),

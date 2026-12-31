@@ -542,5 +542,19 @@
  "Ukázať v priečinku len položky s daným textom v názve (Ctrl+Shift+F)": "Csak azok az elemek látszanak, amelyek nevében szerepel a szöveg (Ctrl+Shift+F)",
  "Akcie": "Műveletek",
  "Rýchle akcie s vybranými obrázkami": "Gyorsműveletek a kijelölt képekkel",
- "Komprimovať alebo rozbaliť vybrané položky": "A kijelölt elemek tömörítése vagy kicsomagolása"
+ "Komprimovať alebo rozbaliť vybrané položky": "A kijelölt elemek tömörítése vagy kicsomagolása",
+ "Miesto": "Tárhely",
+ "Čo zaberá miesto": "Mi foglalja a helyet",
+ "Čo zaberá miesto v priečinku alebo na disku": "Mi foglalja a helyet a mappában vagy a meghajtón",
+ "Podľa priečinkov": "Mappák szerint",
+ "Najväčšie súbory": "Legnagyobb fájlok",
+ "Ostatné menšie súbory": "Egyéb kisebb fájlok",
+ "Počítanie sa zrušilo.": "A számítás megszakítva.",
+ "Spočítať znova": "Újraszámítás",
+ "Dvojklik na priečinok ukáže, čo je v ňom.": "Dupla kattintás a mappára megmutatja a tartalmát.",
+ "{0} súbor je len online a miesto nezaberá.": "{0} fájl csak online érhető el, és nem foglal helyet.",
+ "{0} súbory sú len online a miesto nezaberajú.": "{0} fájl csak online érhető el, és nem foglal helyet.",
+ "{0} súborov je len online a miesto nezaberá.": "{0} fájl csak online érhető el, és nem foglal helyet.",
+ "Do {0} priečinka sa nedalo pozrieť.": "{0} mappa nem olvasható.",
+ "Do {0} priečinkov sa nedalo pozrieť.": "{0} mappa nem olvasható."
 }
