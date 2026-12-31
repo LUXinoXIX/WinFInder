@@ -293,13 +293,14 @@ public partial class MainWindow
         await Task.WhenAll(tabs.SelectMany(t => t.Panes).Select(p => RunAsync(() => p.Nav.RefreshAsync())));
     }
 
-    /// <summary>Kopírovanie alebo presun, keď je zdroj alebo cieľ na serveri. Vráti presunuté položky (pôvodné cesty).</summary>
+    /// <summary>Kopírovanie alebo presun, keď je zdroj alebo cieľ na serveri. Vráti položky, ktoré sa preniesli celé (pôvodné cesty).</summary>
     private async Task<IReadOnlyList<string>> TransferAsync(IReadOnlyList<string> paths, string folder, bool move)
     {
         var title = move ? T("Presúva sa") : RemotePath.IsRemote(folder) ? T("Kopíruje sa na server") : T("Kopíruje sa zo servera");
         var errors = new List<string>();
         var created = new List<string>();
         var moved = new List<(string From, string To)>();
+        var copied = new List<string>();
         var recycle = new List<string>();
         await RunRemoteAsync(title, async (progress, token) =>
         {
@@ -319,8 +320,12 @@ public partial class MainWindow
                 var result = await FileTransfer.CopyAsync(from, sources.Select(s => s.Store).ToList(), to, target, AskConflictsAsync, progress, token).ConfigureAwait(false);
                 errors.AddRange(result.Errors);
                 created.AddRange(result.Created);
-                if (!move) continue;
                 var completed = sources.Where(s => result.Completed.Contains(s.Store)).ToList();
+                if (!move)
+                {
+                    copied.AddRange(completed.Select(s => s.Finder));
+                    continue;
+                }
                 if (from is RemoteStore) await FileTransfer.DeleteAsync(from, completed.Select(s => s.Store), null, token).ConfigureAwait(false);
                 else recycle.AddRange(completed.Select(s => s.Finder));
                 moved.AddRange(completed.Select(s => (s.Finder, RemotePath.IsRemote(folder)
@@ -334,7 +339,7 @@ public partial class MainWindow
             _undo.Push(new Created(created.Select(n => Path.Combine(folder, n)).ToList(), T("Kopírovať")));
         if (errors.Count > 0)
             ShowError(T("Niektoré položky sa nepreniesli:") + "\n\n" + string.Join("\n", errors.Take(10)) + (errors.Count > 10 ? "\n…" : ""));
-        return moved.Select(m => m.From).ToList();
+        return move ? moved.Select(m => m.From).ToList() : copied;
     }
 
     private Task<ConflictChoice> AskConflictsAsync(IReadOnlyList<string> names) => Dispatcher.InvokeAsync(() =>
