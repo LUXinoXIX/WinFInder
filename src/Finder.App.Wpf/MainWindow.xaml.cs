@@ -413,6 +413,7 @@ public partial class MainWindow : Window
         while (same < vms.Count && same < columns.Count && ReferenceEquals(vms[same].Column, columns[same])) same++;
         while (vms.Count > same) vms.RemoveAt(vms.Count - 1);
         for (var i = same; i < columns.Count; i++) vms.Add(new ColumnVM(columns[i], i, WidthFor(pane, i)) { Title = DisplayName(PathSegments.Split(columns[i].Path)[^1]) });
+        FillColumns(ViewOf(pane));
         foreach (var vm in vms)
         {
             if (vm.List is { } list) DateGrouping.SetItems(list, vm.Items, GroupFor(vm.Column.Path), SortFor(vm.Column.Path).Descending);
