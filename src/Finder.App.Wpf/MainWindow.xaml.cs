@@ -363,7 +363,7 @@ public partial class MainWindow : Window
 
     private void OnNavigatorChanged()
     {
-        SyncViewOptions();
+        SyncViewOptions(_tab.Active);
         SyncColumns();
         SetActiveColumn(Math.Clamp(_activeIndex, 0, Math.Max(0, _vms.Count - 1)));
 
@@ -395,7 +395,7 @@ public partial class MainWindow : Window
         if (_focusActiveAfterChange)
         {
             _focusActiveAfterChange = false;
-            FocusColumn(_activeIndex);
+            FocusContent();
         }
         if (_keepPaneScroll) return;   // klik do druhého panela: obsah sa pod myšou nesmie posunúť
         var scroll = ActivePane.Scroll;

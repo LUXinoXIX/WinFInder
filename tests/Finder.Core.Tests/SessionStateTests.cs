@@ -29,14 +29,16 @@ public class SessionStateTests
     {
         var saved = new List<WindowSession>
         {
-            new([new(@"C:\a", Second: @"C:\b", SecondRoot: @"X:\", SecondActive: true),
-                 new(@"C:\c", Second: @"X:\odpojene", SecondActive: true)]),
+            new([new(@"C:\a", Second: @"C:\b", SecondRoot: @"X:\", SecondActive: true, SecondView: "Icons"),
+                 new(@"C:\c", Second: @"X:\odpojene", SecondActive: true, SecondView: "List")]),
         };
         var tabs = SessionState.Prepare(saved, p => !p.StartsWith("X:"))[0].Tabs;
         Assert.Equal(@"C:\b", tabs[0].Second);
         Assert.Null(tabs[0].SecondRoot);
         Assert.True(tabs[0].SecondActive);
+        Assert.Equal("Icons", tabs[0].SecondView);
         Assert.Null(tabs[1].Second);
+        Assert.Null(tabs[1].SecondView);
         Assert.False(tabs[1].SecondActive);
     }
 

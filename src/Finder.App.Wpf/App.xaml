@@ -560,6 +560,65 @@
       </Setter>
     </Style>
 
+    <!-- Zobrazenie Zoznam a výsledky hľadania: bunka s ikonou a názvom, riadok -->
+    <DataTemplate x:Key="NameCellTemplate">
+                    <StackPanel Orientation="Horizontal">
+                      <Grid Width="18" Height="18" Margin="0,0,8,0">
+                        <local:FileIcon x:Name="Icon" Width="16" Height="16"/>
+                        <local:FolderShape x:Name="FolderIcon" Width="18" Height="16" Visibility="Collapsed"/>
+                        <local:DeviceIcon x:Name="DeviceIcon" Width="18" Height="16" Visibility="Collapsed"/>
+                      </Grid>
+                      <Grid>
+                        <TextBlock x:Name="NameText" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                        <TextBox x:Name="NameEdit" Style="{StaticResource InlineRenameBox}" MinWidth="160"/>
+                      </Grid>
+                      <local:TagDots Margin="6,0,0,0"/>
+                    </StackPanel>
+                    <DataTemplate.Triggers>
+                      <DataTrigger Binding="{Binding IsDirectory}" Value="True">
+                        <Setter TargetName="Icon" Property="Visibility" Value="Collapsed"/>
+                        <Setter TargetName="FolderIcon" Property="Visibility" Value="Visible"/>
+                      </DataTrigger>
+                      <DataTrigger Binding="{Binding IsDevice}" Value="True">
+                        <Setter TargetName="FolderIcon" Property="Visibility" Value="Collapsed"/>
+                        <Setter TargetName="DeviceIcon" Property="Visibility" Value="Visible"/>
+                      </DataTrigger>
+                    </DataTemplate.Triggers>
+                  </DataTemplate>
+
+    <Style x:Key="RowStyle" TargetType="ListViewItem">
+              <Setter Property="Height" Value="{DynamicResource FinderListRowHeight}"/>
+              <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+              <Setter Property="Foreground" Value="{DynamicResource FinderTextBrush}"/>
+              <Setter Property="Template">
+                <Setter.Value>
+                  <ControlTemplate TargetType="ListViewItem">
+                    <Border x:Name="Bd" CornerRadius="{DynamicResource FinderRowRadius}" Margin="6,0" Background="Transparent">
+                      <GridViewRowPresenter VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FinderHoverBrush}"/>
+                      </Trigger>
+                      <Trigger Property="IsSelected" Value="True">
+                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FinderRowSelectionBrush}"/>
+                        <Setter Property="Foreground" Value="{DynamicResource FinderSelectionActiveTextBrush}"/>
+                      </Trigger>
+                      <!-- Dva panely: v paneli, v ktorom sa nepracuje, je výber sivý (ako v stĺpcoch) -->
+                      <MultiTrigger>
+                        <MultiTrigger.Conditions>
+                          <Condition Property="IsSelected" Value="True"/>
+                          <Condition Property="local:PaneViews.Inactive" Value="True"/>
+                        </MultiTrigger.Conditions>
+                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FinderSelectionInactiveBrush}"/>
+                        <Setter Property="Foreground" Value="{DynamicResource FinderTextBrush}"/>
+                      </MultiTrigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
+            </Style>
+
     <!-- ============ Kontextové menu vo vzhľade Windows 11 (zaoblenie 8, tieň) ============ -->
     <Style TargetType="ContextMenu">
       <Setter Property="Foreground" Value="{DynamicResource FinderTextBrush}"/>

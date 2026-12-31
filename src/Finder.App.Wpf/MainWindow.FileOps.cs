@@ -229,7 +229,7 @@ public partial class MainWindow
 
     private void InitDropTargets()
     {
-        foreach (var target in new UIElement[] { ColumnsScroll, ColumnsScroll2, DetailsList, IconsList })
+        foreach (var target in new UIElement[] { ColumnsScroll, ColumnsScroll2, LeftViews.DetailsList, LeftViews.IconsList, RightViews.DetailsList, RightViews.IconsList })
         {
             target.AllowDrop = true;
             target.DragOver += OnItemsDragOver;
@@ -250,11 +250,8 @@ public partial class MainWindow
                 if (item.IsDirectory) return (item.FullPath, r, r);
             }
             if (node is ListBox { Tag: ColumnVM vm } columnList) return (vm.Column.Path, columnList, null);
-            if (ReferenceEquals(node, DetailsList) || ReferenceEquals(node, IconsList))
-            {
-                if (_viewColumn < _nav.Columns.Count) return (_nav.Columns[_viewColumn].Path, (FrameworkElement)node, null);
-                return null;
-            }
+            if (node is ListBox list && _tab.Panes.FirstOrDefault(p => ReferenceEquals(AltListOf(p), list)) is { } pane)
+                return ShownPath(pane) is { } shown ? (shown, list, null) : null;
         }
         return null;
     }
@@ -334,7 +331,7 @@ public partial class MainWindow
         _springRow = row;
         _springTimer ??= CreateSpringTimer();
         _springTimer.Stop();
-        if (row is not null && _view == ViewMode.Columns) _springTimer.Start();
+        if (row is not null && ItemsControl.ItemsControlFromItemContainer(row) is ListBox { Tag: ColumnVM }) _springTimer.Start();
     }
 
     private DispatcherTimer CreateSpringTimer()

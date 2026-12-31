@@ -101,11 +101,10 @@ public partial class MainWindow
     /// <summary>Karta na uloženie alebo presun do iného okna (oba panely).</summary>
     private static TabSession? SessionOf(TabState tab)
     {
-        if (tab.Left.Nav.CurrentPath is not { } path) return null;
-        var view = tab.Right is null ? tab.View : tab.SingleView;
-        var session = new TabSession(path, tab.Left.Nav.RootPath, view.ToString());
-        return tab.Right?.Nav.CurrentPath is { } second
-            ? session with { Second = second, SecondRoot = tab.Right.Nav.RootPath, SecondActive = tab.RightActive }
+        if (ShownPath(tab.Left) is not { } path) return null;
+        var session = new TabSession(path, tab.Left.Nav.RootPath, tab.Left.View.ToString());
+        return tab.Right is { } right && ShownPath(right) is { } second
+            ? session with { Second = second, SecondRoot = right.Nav.RootPath, SecondActive = tab.RightActive, SecondView = right.View.ToString() }
             : session;
     }
 
@@ -119,7 +118,7 @@ public partial class MainWindow
     private void RestoreSecondPane(TabSession session)
     {
         if (session.Second is not { } second) return;
-        OpenSecondPane(second, session.SecondRoot);
+        OpenSecondPane(second, session.SecondRoot, Enum.TryParse<ViewMode>(session.SecondView, out var view) ? view : ViewMode.Columns);
         if (session.SecondActive) SwitchPane(_tab.Right!, focus: true);
     }
 
@@ -143,14 +142,6 @@ public partial class MainWindow
 
     private void ApplyViewName(string? view)
     {
-        if (!Enum.TryParse<ViewMode>(view, out var mode)) return;
-        var button = mode switch
-        {
-            ViewMode.List => ViewListButton,
-            ViewMode.Icons => ViewIconsButton,
-            ViewMode.Gallery => ViewGalleryButton,
-            _ => ViewColumnsButton,
-        };
-        button.IsChecked = true;
+        if (Enum.TryParse<ViewMode>(view, out var mode)) ViewButton(mode).IsChecked = true;
     }
 }

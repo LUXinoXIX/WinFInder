@@ -42,6 +42,14 @@ internal static class KeyTest
                 log.Add($"{chord}{(point is null ? " (riadok sa nenašiel)" : "")}: {window.DescribeForKeyTest()}");
                 continue;
             }
+            // „view:list" = tlačidlo zobrazenia v lište (platí pre aktívny panel)
+            if (chord.StartsWith("view:", StringComparison.OrdinalIgnoreCase))
+            {
+                window.ClickViewForKeyTest(chord[5..]);
+                await Task.Delay(800);
+                log.Add($"{chord}: {window.DescribeForKeyTest()}");
+                continue;
+            }
             if (chord.StartsWith("pane:", StringComparison.OrdinalIgnoreCase))
             {
                 await window.TransferToOtherPaneAsync(move: chord.EndsWith("move", StringComparison.OrdinalIgnoreCase));

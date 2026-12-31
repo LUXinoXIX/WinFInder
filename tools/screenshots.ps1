@@ -248,6 +248,11 @@ Shot '101-dual-dark'           'dark'  $logo '--dual . --dual-select "Zoznam úl
 Shot '102-dual-he'             'light' $logo '--dual Fotky --lang he'
 Shot '103-dual-hybrid'         'light' $logo '--dual Projekty --style hybrid'
 Shot '104-dual-search'         'light' $logo '--dual Fotky --search "a"'
+# Každý panel má vlastné zobrazenie
+Shot '175-dual-list-icons'     'light' $logo '--view list --dual Projekty --dual-view icons --lang sk'
+Shot '179-dual-empty-icons'    'light' $logo '--view list --dual Fotky --dual-view icons --lang sk'
+Shot '176-dual-gallery-dark'   'dark'  $logo '--view gallery --dual . --dual-view list --dual-select "Zoznam úloh.txt" --lang sk'
+Shot '177-dual-icons-he'       'light' $logo '--view icons --dual Projekty --dual-view columns --lang he'
 # Druhý riadok lišty s ďalšími funkciami (dvojitá šípka vpravo)
 Shot '107-more-bar'            'light' $logo '--more --lang sk'
 Shot '108-more-bar-dual-dark'  'dark'  $logo '--shelf "Zoznam úloh.txt|Fotky" --more --dual Fotky --lang sk'
@@ -334,6 +339,14 @@ Shot '105-dual-keys' 'light' 'kopia.txt' "--dual `"$(Join-Path $dualDir 'B')`" -
 $dualFiles = (Get-ChildItem $dualDir -Recurse -File | ForEach-Object { $_.FullName.Substring($dualDir.Length + 1) } | Sort-Object) -join ', '
 Write-Host "dva panely, súbory po teste (má byť A\kopia.txt, A\presun.txt, B\kopia.txt): $dualFiles"
 Shot '106-dual-toggle' 'light' $logo '--send-keys "ctrl+shift+S tab ctrl+shift+S"'
+# Rôzne zobrazenia: kópia ide do zobrazeného priečinka (A), nie do vybraného podpriečinka; po vojdení (Enter) do Pod. Potom prepínanie a vypnutie.
+$viewDir = Join-Path $env:TEMP 'finder-dva-zobrazenia'
+Remove-Item $viewDir -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force -Path (Join-Path $viewDir 'A\Pod'), (Join-Path $viewDir 'B') | Out-Null
+'b' | Set-Content (Join-Path $viewDir 'B\b.txt')
+Shot '178-dual-views-keys' 'light' '' "--view list --dual `"$(Join-Path $viewDir 'B')`" --dual-view icons --send-keys `"row:Pod row:b.txt pane:copy tab enter row:b.txt pane:copy view:gallery tab view:columns ctrl+shift+S ctrl+shift+S tab`"" (Join-Path $viewDir 'A')
+$viewFiles = (Get-ChildItem $viewDir -Recurse -File | ForEach-Object { $_.FullName.Substring($viewDir.Length + 1) } | Sort-Object) -join ', '
+Write-Host "dva zobrazenia, súbory po teste (má byť A\b.txt, A\Pod\b.txt, B\b.txt): $viewFiles"
 # Zavretá karta s dvoma panelmi sa vráti aj s druhým panelom (posledný riadok keys: panes=2)
 Shot '111-dual-reopen' 'light' $logo '--send-keys "ctrl+T ctrl+shift+S ctrl+W ctrl+shift+T"'
 

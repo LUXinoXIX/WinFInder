@@ -7,7 +7,8 @@ using Finder.Core.Models;
 namespace FinderApp;
 
 /// <summary>
-/// Zobrazenia Ikony / Zoznam / Galéria. Ukazujú obsah jedného stĺpca modelu (<see cref="_viewColumn"/>),
+/// Zobrazenia Ikony / Zoznam / Galéria (prvky sú v PaneViews.xaml, každý panel má svoje aj vlastné zobrazenie).
+/// Ukazujú obsah jedného stĺpca modelu (<see cref="PaneState.ViewColumn"/>),
 /// výber ide do ColumnNavigatora rovnako ako v stĺpcoch, takže náhľad, cestná lišta a akcie fungujú rovnako.
 /// </summary>
 public partial class MainWindow
@@ -20,80 +21,173 @@ public partial class MainWindow
         Gallery,
     }
 
-    private ViewMode _view = ViewMode.Columns;
-    private int _viewColumn;
-    private bool _resetViewColumn = true;
-    private bool _syncingAltView;
-    private CancellationTokenSource? _galleryCts;
+    /// <summary>Zobrazenie aktívneho panela.</summary>
+    private ViewMode _view => _tab.Active.View;
 
-    private Selector? AltList => _view switch
+    private int _viewColumn
     {
-        ViewMode.List => DetailsList,
-        ViewMode.Icons => IconsList,
-        ViewMode.Gallery => GalleryStrip,
+        get => _tab.Active.ViewColumn;
+        set => _tab.Active.ViewColumn = value;
+    }
+
+    private bool _resetViewColumn
+    {
+        set => _tab.Active.ResetViewColumn = value;
+    }
+
+    private bool _syncingAltView;
+
+    /// <summary>Tlačidlo zobrazenia sa nastavuje podľa panela, nie klikom.</summary>
+    private bool _syncingViewButton;
+
+    private Selector? AltList => AltListOf(_tab.Active);
+
+    private Selector? AltListOf(PaneState pane) => pane.View switch
+    {
+        ViewMode.List => ViewOf(pane).Views.DetailsList,
+        ViewMode.Icons => ViewOf(pane).Views.IconsList,
+        ViewMode.Gallery => ViewOf(pane).Views.GalleryStrip,
         _ => null,
     };
 
+    /// <summary>Priečinok, ktorý panel ukazuje: v stĺpcoch najhlbší, inak zobrazený (vybraný podpriečinok nie je otvorený).</summary>
+    private static string? ShownPath(PaneState pane) =>
+        pane.View != ViewMode.Columns && !pane.ResetViewColumn && pane.ViewColumn < pane.Nav.Columns.Count
+            ? pane.Nav.Columns[pane.ViewColumn].Path
+            : pane.Nav.CurrentPath;
+
+    private static int ShownItemCount(PaneState pane)
+    {
+        var columns = pane.Nav.Columns;
+        if (columns.Count == 0) return 0;
+        return columns[pane.View != ViewMode.Columns && pane.ViewColumn < columns.Count ? pane.ViewColumn : columns.Count - 1].Items.Count;
+    }
+
+    private void InitPaneViews(PaneViews views)
+    {
+        foreach (var list in new ListBox[] { views.DetailsList, views.IconsList, views.GalleryStrip })
+        {
+            list.SelectionChanged += OnAltViewSelectionChanged;
+            list.MouseDoubleClick += OnAltViewDoubleClick;
+            list.PreviewKeyDown += OnAltViewKeyDown;
+            list.ContextMenuOpening += OnAltViewContextMenuOpening;
+        }
+        foreach (var list in new ListBox[] { views.DetailsList, views.IconsList })
+        {
+            list.PreviewMouseLeftButtonDown += OnListPreviewMouseDown;
+            list.PreviewMouseDown += OnListMiddleClick;
+        }
+        views.DetailsList.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnListHeaderClick));
+    }
+
     private void OnViewChecked(object sender, RoutedEventArgs e)
     {
-        if (sender is not RadioButton { Tag: string tag } || !Enum.TryParse<ViewMode>(tag, out var mode)) return;
+        if (_syncingViewButton || sender is not RadioButton { Tag: string tag } || !Enum.TryParse<ViewMode>(tag, out var mode)) return;
         SetView(mode);
     }
 
+    /// <summary>Zmení zobrazenie aktívneho panela; druhý panel si nechá svoje.</summary>
     private void SetView(ViewMode mode)
     {
-        if (ColumnsScroll is null) return;   // počas InitializeComponent
-        if (_tab?.Right is not null) mode = ViewMode.Columns;   // dva panely majú vždy stĺpce
-        _view = mode;
-        if (_searchActive) EndSearch(restoreFocus: false);
-        ColumnsScroll.Visibility = mode == ViewMode.Columns ? Visibility.Visible : Visibility.Collapsed;
-        DetailsList.Visibility = mode == ViewMode.List ? Visibility.Visible : Visibility.Collapsed;
-        IconsList.Visibility = mode == ViewMode.Icons ? Visibility.Visible : Visibility.Collapsed;
-        GalleryHost.Visibility = mode == ViewMode.Gallery ? Visibility.Visible : Visibility.Collapsed;
+        if (ColumnsScroll is null || _tab is null) return;   // počas InitializeComponent
+        _tab.Active.View = mode;
         _resetViewColumn = true;
+        if (_searchActive) EndSearch(restoreFocus: false);
         UpdateDualLayout();
-
-        if (mode == ViewMode.Columns)
-        {
-            FocusColumn(_activeIndex);
-            return;
-        }
         UpdateAltView();
-        Dispatcher.BeginInvoke(() => FocusAltView(), System.Windows.Threading.DispatcherPriority.Loaded);
+        UpdatePaneChrome();
+        FocusContent();
+    }
+
+    /// <summary>Tlačidlá zobrazenia ukazujú zobrazenie aktívneho panela.</summary>
+    private void SyncViewButton()
+    {
+        _syncingViewButton = true;
+        try
+        {
+            ViewButton(_view).IsChecked = true;
+        }
+        finally
+        {
+            _syncingViewButton = false;
+        }
+    }
+
+    private RadioButton ViewButton(ViewMode mode) => mode switch
+    {
+        ViewMode.List => ViewListButton,
+        ViewMode.Icons => ViewIconsButton,
+        ViewMode.Gallery => ViewGalleryButton,
+        _ => ViewColumnsButton,
+    };
+
+    /// <summary>V každom paneli je viditeľné len jeho zobrazenie (pri hľadaní žiadne).</summary>
+    private void ShowPaneViews()
+    {
+        foreach (var pane in _tab.Panes)
+        {
+            var view = ViewOf(pane);
+            view.Scroll.Visibility = Shown(ViewMode.Columns);
+            view.Views.DetailsList.Visibility = Shown(ViewMode.List);
+            view.Views.IconsList.Visibility = Shown(ViewMode.Icons);
+            view.Views.GalleryHost.Visibility = Shown(ViewMode.Gallery);
+
+            UpdateEmptyText(pane);
+
+            Visibility Shown(ViewMode mode) => pane.View == mode && !_searchActive ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
+    private void UpdateEmptyText(PaneState pane)
+    {
+        var text = ViewOf(pane).Views.EmptyText;
+        var column = pane.View == ViewMode.Columns || _searchActive ? null : pane.Nav.Columns.ElementAtOrDefault(pane.ViewColumn);
+        text.Visibility = column is { Items.Count: 0 } ? Visibility.Visible : Visibility.Collapsed;
+        if (column is not null) text.Text = column.Error ?? (column.IsFiltered ? T("Filtru nič nezodpovedá") : T("Prázdny priečinok"));
     }
 
     /// <summary>Volá sa po každej zmene modelu.</summary>
-    private void UpdateAltView()
+    private void UpdateAltView() => UpdateAltView(_tab.Active);
+
+    private void UpdateAltView(PaneState pane)
     {
-        if (_view == ViewMode.Columns || AltList is not { } list || _nav.Columns.Count == 0) return;
+        if (!_tab.Panes.Contains(pane) || AltListOf(pane) is not { } list) return;
+        var columns = pane.Nav.Columns;
+        if (columns.Count == 0)
+        {
+            // Panel sa ešte len načítava: nesmie v ňom ostať obsah inej karty.
+            _syncingAltView = true;
+            DateGrouping.Reset(list);
+            _syncingAltView = false;
+            return;
+        }
 
         // Po navigácii (ľavý panel, späť, hore) ukázať najhlbší priečinok; inak ostať v priečinku, kde sa vyberá.
-        var last = _nav.Columns.Count - 1;
-        if (_resetViewColumn)
+        var last = columns.Count - 1;
+        if (pane.ResetViewColumn)
         {
-            _viewColumn = last;
-            _resetViewColumn = false;
+            pane.ViewColumn = last;
+            pane.ResetViewColumn = false;
         }
-        _viewColumn = Math.Clamp(_viewColumn, 0, last);
-        var column = _nav.Columns[_viewColumn];
-        SetActiveColumn(_viewColumn);
+        pane.ViewColumn = Math.Clamp(pane.ViewColumn, 0, last);
+        var column = columns[pane.ViewColumn];
+        if (ReferenceEquals(pane, _tab.Active)) SetActiveColumn(pane.ViewColumn);
+        UpdateEmptyText(pane);
 
         _syncingAltView = true;
         try
         {
             // Zoznam má pri zoradení podľa dátumu oddeľovače (Dnes, Včera, …); Ikony a Galéria nie.
-            DateGrouping.SetItems(list, column.Items, list == DetailsList ? GroupFor(column.Path) : Finder.Core.Navigation.GroupMode.None, SortFor(column.Path).Descending, driveGroups: list == DetailsList);
-            SetSelection(list, column.SelectedItems);
+            DateGrouping.SetItems(list, column.Items, pane.View == ViewMode.List ? GroupFor(column.Path) : Finder.Core.Navigation.GroupMode.None, SortFor(column.Path).Descending, driveGroups: pane.View == ViewMode.List);
+            if (!SameSelection(list, column.SelectedItems)) SetSelection(list, column.SelectedItems);
         }
         finally
         {
             _syncingAltView = false;
         }
-        if (column.Selected is { } selected)
-        {
-            if (list is ListBox box) box.ScrollIntoView(selected);
-        }
-        if (_view == ViewMode.Gallery) _ = UpdateGalleryAsync(column.Selected);
+        // Klik do druhého panela: obsah sa pod myšou nesmie posunúť.
+        if (column.Selected is { } selected && !_keepPaneScroll && list is ListBox box) box.ScrollIntoView(selected);
+        if (pane.View == ViewMode.Gallery) _ = UpdateGalleryAsync(ViewOf(pane).Views, column.Selected);
     }
 
     private void FocusAltView()
@@ -105,7 +199,7 @@ public partial class MainWindow
 
     private void OnAltViewSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_syncingAltView || sender is not Selector selector || _viewColumn >= _nav.Columns.Count) return;
+        if (_syncingAltView || sender is not Selector selector || !ReferenceEquals(selector, AltList) || _viewColumn >= _nav.Columns.Count) return;
         if (TrySelectMany(selector, _viewColumn, e)) return;
         if (selector.SelectedItem is not FileSystemItem item) return;
         var current = _nav.Columns[_viewColumn];
@@ -154,14 +248,17 @@ public partial class MainWindow
             OpenItem(item);
             return;
         }
-        var index = _viewColumn;
-        await RunAsync(() => _nav.SelectAsync(index, item));
-        if (index + 1 < _nav.Columns.Count)
+        var pane = _tab.Active;   // počas načítania môže používateľ prejsť do druhého panela
+        var index = pane.ViewColumn;
+        await RunAsync(() => pane.Nav.SelectAsync(index, item));
+        if (index + 1 < pane.Nav.Columns.Count)
         {
-            _viewColumn = index + 1;
-            if (_nav.FilterPath is not null) _nav.SetFilter(null);   // filter patril priečinku, z ktorého sa odišlo
-            UpdateAltView();
-            FocusAltView();
+            pane.ViewColumn = index + 1;
+            if (pane.Nav.FilterPath is not null) pane.Nav.SetFilter(null);   // filter patril priečinku, z ktorého sa odišlo
+            UpdateAltView(pane);
+            UpdatePaneChrome();
+            UpdateTabStrip();
+            if (ReferenceEquals(pane, _tab.Active)) FocusAltView();
         }
     }
 
@@ -177,25 +274,27 @@ public partial class MainWindow
             : BuildItemMenu(item, folder);
     }
 
-    private async Task UpdateGalleryAsync(FileSystemItem? item)
+    private static async Task UpdateGalleryAsync(PaneViews views, FileSystemItem? item)
     {
-        _galleryCts?.Cancel();
-        _galleryCts = new CancellationTokenSource();
-        var token = _galleryCts.Token;
+        if (item is not null && Equals(item, views.GalleryItem)) return;   // rovnaký súbor: náhľad neblikne
+        views.GalleryItem = item;
+        views.GalleryCts?.Cancel();
+        views.GalleryCts = new CancellationTokenSource();
+        var token = views.GalleryCts.Token;
 
-        GalleryImage.Source = null;
-        GalleryText.Visibility = Visibility.Collapsed;
-        GalleryFolder.Visibility = item is { IsDirectory: true } ? Visibility.Visible : Visibility.Collapsed;
-        GalleryFolder.Item = item;
+        views.GalleryImage.Source = null;
+        views.GalleryText.Visibility = Visibility.Collapsed;
+        views.GalleryFolder.Visibility = item is { IsDirectory: true } ? Visibility.Visible : Visibility.Collapsed;
+        views.GalleryFolder.Item = item;
         if (item is null || item.IsDirectory) return;
 
         var result = await PreviewLoader.LoadAsync(item, maxPixels: 1600, maxTextChars: 8000, token);
         if (token.IsCancellationRequested) return;
-        if (result?.Image is { } image) GalleryImage.Source = image;
+        if (result?.Image is { } image) views.GalleryImage.Source = image;
         else if (result?.Text is { } text)
         {
-            GalleryText.Text = text;
-            GalleryText.Visibility = Visibility.Visible;
+            views.GalleryText.Text = text;
+            views.GalleryText.Visibility = Visibility.Visible;
         }
     }
 

@@ -225,9 +225,8 @@ public partial class MainWindow
         if (!_searchActive)
         {
             _searchActive = true;
-            ColumnsScroll.Visibility = DetailsList.Visibility = IconsList.Visibility = GalleryHost.Visibility = Visibility.Collapsed;
             SearchHost.Visibility = Visibility.Visible;
-            UpdateDualLayout();
+            UpdateDualLayout();   // zobrazenia panelov sa skryjú
         }
         ScopeFolder.Visibility = ScopeHome.Visibility = Visibility.Visible;
         SetFilterVisibility(Visibility.Visible);
@@ -257,12 +256,14 @@ public partial class MainWindow
         _searchResults.Clear();
         SearchHost.Visibility = Visibility.Collapsed;
         SearchEmpty.Visibility = Visibility.Collapsed;
-        SetView(_view);
+        UpdateDualLayout();
+        UpdateAltView();
+        FocusContent();
         UpdateStatus();
         UpdatePreview();
         BuildPathBar();
         UpdateSidebarSelection();
-        if (restoreFocus) FocusColumn(_activeIndex);
+        if (restoreFocus) FocusContent();
     }
 
     private static string ResultCount(int count) => Plural(count, "{0} výsledok", "{0} výsledky", "{0} výsledkov");

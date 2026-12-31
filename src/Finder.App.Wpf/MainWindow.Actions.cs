@@ -31,7 +31,7 @@ public partial class MainWindow
 
     private void InitActions()
     {
-        ApplyViewOptions(new ViewOptions());   // zdroje pre zobrazenie Ikony (veľkosť), kým sa neotvorí priečinok
+        foreach (var view in new[] { _leftPane, _rightPane }) ApplyViewOptions(view, new ViewOptions());   // zdroje pre zobrazenie Ikony (veľkosť), kým sa neotvorí priečinok
         SourceInitialized += (_, _) => HwndSource.FromHwnd(Hwnd)?.AddHook(WndProc);
         _refreshTimer = new DispatcherTimerLite(Dispatcher, TimeSpan.FromMilliseconds(400), OnWatchedFolderChanged);
         Closed += (_, _) => DisposeWatchers();
@@ -194,7 +194,7 @@ public partial class MainWindow
         _quickLook.Closed += (_, _) =>
         {
             _quickLook = null;
-            FocusColumn(_activeIndex);
+            FocusContent();
             UpdatePreview();
         };
         _quickLook.OpenRequested += (_, target) => OpenItem(target);
@@ -859,12 +859,17 @@ public partial class MainWindow
     {
         App.Settings.GroupBy = mode == GroupMode.Auto ? null : mode.ToString();
         App.Settings.Save();
-        SyncColumns();
-        UpdateAltView();
+        foreach (var pane in _tab.Panes)
+        {
+            SyncColumns(pane);
+            UpdateAltView(pane);
+        }
     }
 
     /// <summary>Priečinok, podľa ktorého sa riadia možnosti zobrazenia: koreň zobrazenia (prvý stĺpec).</summary>
-    private string? SortFolder => _nav.RootPath ?? _nav.CurrentPath;
+    private string? SortFolder => SortFolderOf(_tab.Active);
+
+    private static string? SortFolderOf(PaneState pane) => pane.Nav.RootPath ?? pane.Nav.CurrentPath;
 
     /// <summary>Priečinok, ktorého radenie sa mení v menu Zoradiť: aktívny stĺpec (kde používateľ práve je).</summary>
     private string? SortTarget =>
@@ -1083,7 +1088,9 @@ public partial class MainWindow
             _refreshTimer?.Restart();   // používateľ práve naviguje: obnoviť až potom
             return;
         }
-        _focusActiveAfterChange = ActivePane.Host.IsKeyboardFocusWithin;
+        // V Zozname a Ikonách sa názov upravuje priamo v riadku: rozpísaný názov fokus nestratí.
+        _focusActiveAfterChange = ActivePane.Host.IsKeyboardFocusWithin
+                                  || (ActivePane.Views.IsKeyboardFocusWithin && Keyboard.FocusedElement is not TextBox);
         _ = RunAsync(RefreshPanesAsync);
     }
 

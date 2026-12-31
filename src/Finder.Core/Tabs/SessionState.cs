@@ -2,10 +2,11 @@ namespace Finder.Core.Tabs;
 
 /// <summary>
 /// Karta uložená pri zatvorení: otvorené miesto, koreň stĺpcov a zobrazenie (Columns, List, Icons, Gallery).
-/// <paramref name="Second"/>: druhý (pravý) panel, ak je karta rozdelená na dva; <paramref name="SecondActive"/> = pracovalo sa v ňom.
+/// <paramref name="Second"/>: druhý (pravý) panel, ak je karta rozdelená na dva; <paramref name="SecondActive"/> = pracovalo sa v ňom,
+/// <paramref name="SecondView"/> = jeho zobrazenie (staršie uložené relácie ho nemajú: stĺpce).
 /// </summary>
 public sealed record TabSession(string Path, string? Root = null, string? View = null,
-    string? Second = null, string? SecondRoot = null, bool SecondActive = false);
+    string? Second = null, string? SecondRoot = null, bool SecondActive = false, string? SecondView = null);
 
 /// <summary>Okno uložené pri zatvorení: karty a index aktívnej karty.</summary>
 public sealed record WindowSession(List<TabSession> Tabs, int Active = 0);
@@ -38,7 +39,7 @@ public static class SessionState
                 var root = tab.Root is { } r && Exists(exists, r) ? r : null;
                 var second = tab.Second is { } s && !string.IsNullOrWhiteSpace(s) && Exists(exists, s) ? s : null;
                 var secondRoot = second is not null && tab.SecondRoot is { } sr && Exists(exists, sr) ? sr : null;
-                tabs.Add(tab with { Root = root, Second = second, SecondRoot = secondRoot, SecondActive = second is not null && tab.SecondActive });
+                tabs.Add(tab with { Root = root, Second = second, SecondRoot = secondRoot, SecondActive = second is not null && tab.SecondActive, SecondView = second is null ? null : tab.SecondView });
             }
             if (tabs.Count == 0) continue;
             result.Add(new WindowSession(tabs, Math.Clamp(active, 0, tabs.Count - 1)));
