@@ -33,6 +33,29 @@ internal static class KeyTest
                 log.Add($"{chord}: {window.DescribeForKeyTest()}");
                 continue;
             }
+            // „row:názov" = skutočný klik myšou na riadok (aj v druhom paneli), „pane:copy" / „pane:move" = tlačidlá medzi panelmi
+            if (chord.StartsWith("row:", StringComparison.OrdinalIgnoreCase))
+            {
+                var point = window.RowCenterForKeyTest(chord[4..].Replace('_', ' '));
+                if (point is { } p) Click(p);
+                await Task.Delay(1200);
+                log.Add($"{chord}{(point is null ? " (riadok sa nenašiel)" : "")}: {window.DescribeForKeyTest()}");
+                continue;
+            }
+            if (chord.StartsWith("pane:", StringComparison.OrdinalIgnoreCase))
+            {
+                await window.TransferToOtherPaneAsync(move: chord.EndsWith("move", StringComparison.OrdinalIgnoreCase));
+                await Task.Delay(1200);
+                log.Add($"{chord}: {window.DescribeForKeyTest()}");
+                continue;
+            }
+            // „tool:Archive" = tlačidlo druhého riadka lišty (názov v jazyku programu) a čo ponúka
+            if (chord.StartsWith("tool:", StringComparison.OrdinalIgnoreCase))
+            {
+                log.Add($"{chord}: {window.ClickToolForKeyTest(chord[5..])} {window.DescribeForKeyTest()}");
+                await Task.Delay(800);
+                continue;
+            }
             // „click:ShelfMoveButton" = klik na pomenované tlačidlo okna
             if (chord.StartsWith("click:", StringComparison.OrdinalIgnoreCase))
             {
@@ -124,6 +147,19 @@ internal static class KeyTest
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern uint SendInput(uint count, Input[] inputs, int size);
+
+    private static void Click(Point screen)
+    {
+        SetCursorPos((int)screen.X, (int)screen.Y);
+        mouse_event(0x0002, 0, 0, 0, IntPtr.Zero);   // MOUSEEVENTF_LEFTDOWN
+        mouse_event(0x0004, 0, 0, 0, IntPtr.Zero);   // MOUSEEVENTF_LEFTUP
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool SetCursorPos(int x, int y);
+
+    [DllImport("user32.dll")]
+    private static extern void mouse_event(uint flags, uint dx, uint dy, uint data, IntPtr extraInfo);
 
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(IntPtr hwnd);

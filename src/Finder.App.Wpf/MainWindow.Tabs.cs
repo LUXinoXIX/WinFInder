@@ -19,30 +19,49 @@ public partial class MainWindow
 {
     private sealed class TabState
     {
-        public required ColumnNavigator Nav { get; init; }
-        public int ActiveIndex { get; set; } = int.MaxValue;
+        public required PaneState Left { get; set; }
+
+        /// <summary>Druhý panel (Ctrl+Shift+S), null = jeden panel. Pozri MainWindow.DualPane.cs.</summary>
+        public PaneState? Right { get; set; }
+        public bool RightActive { get; set; }
+
+        public PaneState Active => RightActive && Right is { } right ? right : Left;
+        public PaneState? Other => Right is null ? null : RightActive ? Left : Right;
+        public IEnumerable<PaneState> Panes => Right is { } right ? new[] { Left, right } : new[] { Left };
+
+        /// <summary>Navigátor aktívneho panela.</summary>
+        public ColumnNavigator Nav => Active.Nav;
+        public List<double> ColumnWidths => Active.ColumnWidths;
         public ViewMode View { get; set; } = ViewMode.Columns;
-        public List<double> ColumnWidths { get; } = new();
+
+        /// <summary>Zobrazenie pred zapnutím dvoch panelov (vráti sa po ich vypnutí).</summary>
+        public ViewMode SingleView { get; set; } = ViewMode.Columns;
+
+        /// <summary>Miesto naposledy zavretého druhého panela (otvorí sa znova).</summary>
+        public (string Path, string? Root)? LastSecond { get; set; }
     }
 
     private readonly TabList<TabState> _tabs = new();
     private bool _tabStripHooked;
     private TabState _tab = null!;
 
-    private TabState CreateTab()
+    private TabState CreateTab() => new() { Left = CreatePane() };
+
+    private PaneState CreatePane()
     {
         var nav = new ColumnNavigator(CreateProvider(new Finder.Core.Archives.ZipFolderProvider(new VirtualFolderProvider(new FileSystemProvider()))), new ItemComparer(_sortField, _sortDescending))
         {
             IncludeHidden = HiddenToggle?.IsChecked == true,
             ComparerFor = ComparerFor,
         };
-        var tab = new TabState { Nav = nav };
+        var pane = new PaneState { Nav = nav };
         nav.Changed += (_, _) =>
         {
-            if (ReferenceEquals(_tab, tab)) OnNavigatorChanged();
+            if (ReferenceEquals(_tab.Active, pane)) OnNavigatorChanged();
+            else if (ReferenceEquals(_tab.Other, pane)) OnOtherPaneChanged();
             else UpdateTabStrip();
         };
-        return tab;
+        return pane;
     }
 
     /// <summary>Prvá karta (z konštruktora, pred načítaním).</summary>
@@ -80,6 +99,7 @@ public partial class MainWindow
             {
                 NewTab(window.Tabs[0].Path, window.Tabs[0].Root, index);
                 ApplyViewName(window.Tabs[0].View);
+                RestoreSecondPane(window.Tabs[0]);
             }
             else
             {
@@ -98,8 +118,8 @@ public partial class MainWindow
         }
         var closingActive = index == _tabs.ActiveIndex;
         if (closingActive) SaveTabState();
-        if (remember && index >= 0 && index < _tabs.Count && _tabs.Tabs[index] is { Nav.CurrentPath: { } path } tab)
-            _closedTabs.AddTab(new TabSession(path, tab.Nav.RootPath, tab.View.ToString()), index);
+        if (remember && index >= 0 && index < _tabs.Count && SessionOf(_tabs.Tabs[index]) is { } session)
+            _closedTabs.AddTab(session, index);
         _tabs.Close(index);
         if (closingActive) ActivateTab(_tabs.Active!);
         else UpdateTabStrip();
@@ -116,7 +136,7 @@ public partial class MainWindow
     private void SaveTabState()
     {
         if (_tab is null) return;
-        _tab.ActiveIndex = _activeIndex;
+        _tab.Active.ActiveIndex = _activeIndex;
         _tab.View = _view;
     }
 
@@ -126,8 +146,9 @@ public partial class MainWindow
         if (_searchActive) EndSearch(restoreFocus: false);
         _tab = tab;
         _nav = tab.Nav;
-        _vms.Clear();
-        _activeIndex = tab.ActiveIndex;
+        _leftPane.Vms.Clear();
+        _rightPane.Vms.Clear();
+        _activeIndex = tab.Active.ActiveIndex;
         _resetViewColumn = true;
         _focusActiveAfterChange = true;
         var viewButton = tab.View switch
@@ -140,6 +161,7 @@ public partial class MainWindow
         if (viewButton.IsChecked == true) SetView(tab.View);
         else viewButton.IsChecked = true;   // OnViewChecked → SetView
         OnNavigatorChanged();
+        OnOtherPaneChanged();
     }
 
     /// <summary>Šírka karty: ako v prehliadači sa karty zužujú, aby sa zmestili (miesto pred tlačidlami okna ostane voľné).</summary>
@@ -166,7 +188,7 @@ public partial class MainWindow
     private FrameworkElement TabButton(TabState tab, int index, bool active)
     {
         var path = tab.Nav.CurrentPath;
-        var title = path is null ? T("Nová karta") : DisplayName(PathSegments.Split(path)[^1]);
+        var title = path is null ? T("Nová karta") : string.Join(" | ", tab.Panes.Select(p => PaneName(p.Nav)));
 
         var close = new Button
         {
@@ -306,7 +328,8 @@ public partial class MainWindow
     {
         var index = _tabs.IndexOf(tab);
         if (index < 0 || _tabs.Count < 2) return;
-        var request = new Finder.Core.Integration.LaunchRequest(tab.Nav.CurrentPath, null, tab.Nav.RootPath);
+        var session = SessionOf(tab);
+        var request = new Finder.Core.Integration.LaunchRequest(session?.Path, null, session?.Root);
         CloseTab(index, remember: false);
         var cursor = PointToScreen(Mouse.GetPosition(this));
         var dpi = VisualTreeHelper.GetDpi(this);
@@ -317,6 +340,7 @@ public partial class MainWindow
             Height = WindowState == WindowState.Normal ? ActualHeight : RestoreBounds.Height,
             Left = cursor.X / dpi.DpiScaleX - 120,
             Top = cursor.Y / dpi.DpiScaleY - 18,
+            _restoreWindow = session is null ? null : new WindowSession([session]),
         };
         window.Show();
         window.Activate();
@@ -345,7 +369,7 @@ public partial class MainWindow
             if (ReferenceEquals(other, this) || !other.IsVisible || other.WindowState == WindowState.Minimized) continue;
             var local = other.TabArea.PointFromScreen(cursor);
             if (local.X < 0 || local.Y < -8 || local.X > other.ActualWidth || local.Y > other.TabArea.ActualHeight + 8) continue;
-            other.NewTab(_nav.CurrentPath, _nav.RootPath);
+            if (SessionOf(_tab) is { } session) other.OpenTabSession(session);
             other.Activate();
             _tabsMovedAway = true;
             Close();
@@ -363,7 +387,7 @@ public partial class MainWindow
         {
             other.SaveTabState();
             foreach (var tab in other._tabs.Tabs.ToList())
-                if (tab.Nav.CurrentPath is { } path) NewTab(path, tab.Nav.RootPath);
+                if (SessionOf(tab) is { } session) OpenTabSession(session);
             other._tabsMovedAway = true;
             other.Close();
         }
@@ -382,6 +406,7 @@ public partial class MainWindow
         var merge = Item(T("Zlúčiť všetky okná"), null, MergeAllWindows, "\uE8A9");
         merge.IsEnabled = Application.Current.Windows.OfType<MainWindow>().Count() > 1;
         menu.Items.Add(merge);
+        if (ReferenceEquals(tab, _tab)) menu.Items.Add(DualPaneItem());
         menu.Items.Add(ReopenTabItem());
         menu.Items.Add(new Separator());
         var closeOthers = Item(T("Zavrieť ostatné karty"), null, () =>
@@ -406,9 +431,12 @@ public partial class MainWindow
     {
         var index = _tabs.IndexOf(tab);
         if (index < 0 || _tabs.Count < 2) return;
-        var request = new Finder.Core.Integration.LaunchRequest(tab.Nav.CurrentPath, null, tab.Nav.RootPath);
+        var session = SessionOf(tab);
         CloseTab(index, remember: false);
-        OpenWindow(request, this);
+        new MainWindow(new Finder.Core.Integration.LaunchRequest(session?.Path, null, session?.Root))
+        {
+            _restoreWindow = session is null ? null : new WindowSession([session]),
+        }.ShowCascaded(this);
     }
 
     private static bool IsInside(DependencyObject element, DependencyObject ancestor)

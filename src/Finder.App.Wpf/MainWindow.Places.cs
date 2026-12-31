@@ -60,7 +60,7 @@ public partial class MainWindow
         {
             ShowError(ex.Message);
         }
-        await RunAsync(() => _nav.RefreshAsync());
+        await RunAsync(RefreshPanesAsync);
     }
 
     private async Task RecycleBinVerbAsync(FileSystemItem item, string verb)
@@ -73,7 +73,7 @@ public partial class MainWindow
         {
             ShowError(ex.Message);
         }
-        await RunAsync(() => _nav.RefreshAsync());
+        await RunAsync(RefreshPanesAsync);
     }
 
     /// <summary>Pravý klik na položku v Koši: Obnoviť, Zmazať natrvalo, Quick Look.</summary>

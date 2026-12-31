@@ -23,6 +23,9 @@ public sealed class AppSettings
     /// <summary>Štýl vzhľadu: "classic", "fluent", "hybrid", "compact" (Finder.Core.Appearance.AppearanceStyles). Null = Klasický.</summary>
     public string? AppearanceStyle { get; set; }
 
+    /// <summary>Druhý riadok lišty s ďalšími funkciami je rozbalený (Ctrl+Shift+E).</summary>
+    public bool MoreToolbar { get; set; }
+
     /// <summary>Jazyk aplikácie: null = podľa Windowsu, inak kód z <see cref="Loc.Languages"/>.</summary>
     public string? Language { get; set; }
 
