@@ -8,6 +8,7 @@ public static class PathSegments
     public static IReadOnlyList<PathSegment> Split(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        if (Remote.RemotePath.IsRemote(path)) return Remote.RemotePath.Segments(path);
         path = VirtualPlaces.NormalizeLinux(path.Replace('/', '\\'));
         // Virtuálne miesto (Tento počítač, Sieť, Linux, Kôš) je jeden segment.
         if (VirtualPlaces.Title(path) is { } title) return new[] { new PathSegment(title, path.TrimEnd('\\')) };

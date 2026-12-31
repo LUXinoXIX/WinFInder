@@ -80,6 +80,7 @@ public partial class MainWindow
             var type = ShellInfo.GetTypeName(item.FullPath, isDirectory: false) ?? FallbackTypeName(item.Name);
             PreviewKind.Text = F("{0} · {1}", type, FormatSize(item.Size));
         }
+        if (Finder.Core.Remote.RemotePath.IsRemote(item.FullPath)) AddPreviewRow(T("Umiestnenie"), Ltr(Finder.Core.Remote.RemotePath.Display(item.FullPath)));
 
         if (item.Created is { } created) AddPreviewRow(T("Vytvorené"), FormatDateTime(created));
         if (item.Modified.Year >= 1980) AddPreviewRow(T("Zmenené"), FormatDateTime(item.Modified));
@@ -95,6 +96,16 @@ public partial class MainWindow
 
         OpenButton.Content = T("Otvoriť");
         if (!item.IsDirectory) _previewItem = item;
+        // Na serveri: kvôli náhľadu sa nič nesťahuje, len ikona a údaje.
+        var remote = Finder.Core.Remote.RemotePath.IsRemote(item.FullPath);
+        PreviewCloudHint.Text = remote ? T("Súbor je na serveri. Náhľad sa nesťahuje, súbor sa stiahne pri otvorení.")
+            : T("Iba online v OneDrive. Náhľad sa zobrazí po stiahnutí (Otvoriť).");
+        if (remote)
+        {
+            if (item.IsDirectory) return;
+            PreviewFileIcon.Visibility = PreviewCloudHint.Visibility = Visibility.Visible;
+            return;
+        }
         if (!item.IsDirectory) _ = LoadPreviewAsync(item, token);
         if (!item.IsDirectory && item.Cloud != CloudState.OnlineOnly && Path.IsPathRooted(item.FullPath)
             && !item.FullPath.StartsWith("shell:", StringComparison.OrdinalIgnoreCase))

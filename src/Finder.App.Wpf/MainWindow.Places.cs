@@ -39,6 +39,8 @@ public partial class MainWindow
     /// </summary>
     private static string? ReadOnlyPlace(string path, bool isFolder)
     {
+        if (Finder.Core.Remote.RemotePath.IsRemote(path))
+            return !isFolder && Finder.Core.Remote.RemotePath.Parent(path) is null ? T("Koreň servera sa nedá premenovať ani zmazať.") : null;
         if (VirtualPlaces.Is(path, VirtualPlaces.RecycleBin) || VirtualFolderProvider.IsInRecycleBin(path))
             return T("V Koši sa dá položka len obnoviť alebo natrvalo zmazať.");
         if (VirtualPlaces.IsVirtual(path) || VirtualPlaces.IsUncServer(path))

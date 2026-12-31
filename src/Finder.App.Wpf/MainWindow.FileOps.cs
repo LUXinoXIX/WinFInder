@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Finder.Core.Models;
 using Finder.Core.Operations;
+using Finder.Core.Remote;
 using Finder.Shell;
 
 namespace FinderApp;
@@ -54,6 +55,7 @@ public partial class MainWindow
     /// <summary>Vráti true, ak kópia dobehla celá (false = používateľ ju zrušil alebo nastala chyba).</summary>
     private async Task<bool> CopyIntoAsync(IReadOnlyList<string> paths, string folder)
     {
+        if (AnyRemote(paths, folder)) return (await TransferAsync(paths, folder, move: false)).Count == paths.Count;
         var done = false;
         var plan = HasSameNames(paths) ? await PlanAsync(paths, folder) : null;
         await RecordCreatedAsync(folder, T("Kopírovať"), async () => done = plan is null
@@ -65,6 +67,12 @@ public partial class MainWindow
     /// <param name="fromShelf">Presun zo zásobníka: presunuté položky zo zásobníka zmiznú (inak v ňom ostanú s novou cestou).</param>
     private async Task MoveIntoAsync(IReadOnlyList<string> paths, string folder, bool fromShelf = false)
     {
+        if (AnyRemote(paths, folder))
+        {
+            var transferred = await TransferAsync(paths, folder, move: true);
+            if (fromShelf) App.Shelf.RemoveTree(transferred);
+            return;
+        }
         var plan = HasSameNames(paths) ? await PlanAsync(paths, folder) : null;
         await RunShellAsync(() => plan is null
             ? ShellOperations.MoveAsync(Hwnd, paths, folder)
@@ -248,7 +256,7 @@ public partial class MainWindow
     }
 
     private static IReadOnlyList<string>? DroppedFiles(IDataObject data) =>
-        data.GetDataPresent(DataFormats.FileDrop) && data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } files ? files : null;
+        data.GetDataPresent(DataFormats.FileDrop) && data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } files ? files : RemotePathsIn(data);
 
     private DropAction DropActionFor(DragEventArgs e, string folder, IReadOnlyList<string> files)
     {
