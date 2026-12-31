@@ -12,6 +12,7 @@ namespace FinderApp;
 ///   --sidebar gray|gray-blue|blue   --tab-style plain|dark|accent|both   --sort-date (zoradiť podľa dátumu)
 ///   --favorite &lt;priečinok&gt; (pridá do Obľúbených, dá sa opakovať; relatívne k --open)
 ///   --about (otvorí dialóg O aplikácii, pre screenshot)
+///   --licenses (otvorí texty licencií, pre screenshot)
 ///   --settings (otvorí Nastavenia, pre screenshot)
 ///   &lt;priečinok&gt; | /select,&lt;súbor&gt; (ako explorer.exe; spustenie namiesto Prieskumníka)
 ///   --quicklook (otvorí Quick Look na vybranej položke; screenshot je potom okno Quick Look z obrazovky)
@@ -102,6 +103,7 @@ public sealed class AppOptions
     /// <summary>--sidebar-end: ľavý panel posunutý na koniec (screenshot Koša naspodku).</summary>
     public bool SidebarEnd { get; init; }
     public bool About { get; init; }
+    public bool Licenses { get; init; }
     public bool QuickLook { get; init; }
 
     /// <summary>--send-keys "ctrl+L ctrl+T": pred screenshotom pošle skutočné stlačenia klávesov (SendInput) a zapíše výsledok do &lt;screenshot&gt;.keys.txt (test skratiek v CI).</summary>
@@ -165,6 +167,7 @@ public sealed class AppOptions
                 .Where(p => p.a.Equals("--favorite", StringComparison.OrdinalIgnoreCase) && p.i + 1 < args.Length)
                 .Select(p => args[p.i + 1]).ToList(),
             About = args.Any(a => a.Equals("--about", StringComparison.OrdinalIgnoreCase)),
+            Licenses = args.Any(a => a.Equals("--licenses", StringComparison.OrdinalIgnoreCase)),
             SendKeys = Get("--send-keys"),
             Dual = Get("--dual"),
             ShelfOpen = args.Any(a => a.Equals("--shelf-open", StringComparison.OrdinalIgnoreCase)),

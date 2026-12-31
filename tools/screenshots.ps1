@@ -158,6 +158,10 @@ if (-not $dlg.HasExited) { $dlg.Kill() }
 # O aplikácii (dialóg v okne) a Kôš / Tento počítač vo Finderi
 Shot '23-about'             'light' $logo '--about'
 Shot '24-about-dark'        'dark'  $logo '--about'
+Shot '163-about-sk'         'light' $logo '--about --lang sk'
+Shot '160-about-de'         'light' $logo '--about --lang de'
+Shot '161-about-he'         'dark'  $logo '--about --lang he'
+Shot '162-licenses'         'light' $logo '--licenses'
 Shot '25-this-pc'           'light' '' '' 'shell:MyComputerFolder'
 # Do Koša dať pár ukážkových súborov (kópie mimo fixtures), aby nebol prázdny
 try {
@@ -371,8 +375,8 @@ if ($env:FINDER_TEST_REMOTE) {
     Shot '145-sftp-columns'    'light' $logo '' "sftp://skuska@127.0.0.1:$port/"
     Shot '146-ftps-list'       'dark'  'Projekty' '--view list' "ftps://skuska@127.0.0.1:$($port + 2)/"
     Shot '147-ftp-menu'        'light' 'Zoznam úloh.txt' '--context-menu "Kopírovať do"' "ftp://skuska@127.0.0.1:$($port + 1)/"
-    Shot '163-webdav-connect'  'light' $logo '--remote-dialog connect-webdav --lang sk'
-    Shot '164-webdavs-columns' 'light' $logo '' "davs://skuska@127.0.0.1:$($port + 4)/"
+    Shot '173-webdav-connect'  'light' $logo '--remote-dialog connect-webdav --lang sk'
+    Shot '174-webdavs-columns' 'light' $logo '' "davs://skuska@127.0.0.1:$($port + 4)/"
     # Skutočné klávesy: kópia súboru vedľa originálu, potom nový priečinok s premenovaním. Mení súbory na serveri, preto posledné.
     Shot '148-sftp-copy-paste' 'light' 'Zoznam úloh.txt' '--send-keys "ctrl+C ctrl+V"' "sftp://skuska@127.0.0.1:$port/"
     Shot '149-sftp-new-folder' 'light' 'Zoznam úloh.txt' '--send-keys "ctrl+shift+N type:web enter"' "sftp://skuska@127.0.0.1:$port/"
@@ -392,9 +396,9 @@ if ($env:CI) {
     if (Test-Path $everything) {
         Start-Process $everything -ArgumentList '-startup'
         Start-Sleep 15
-        Shot '160-everything'          'light' '' '--search "logo"'
-        Shot '161-everything-disk'     'dark'  '' '--search "poznamky"' "$((Get-Item $root).PSDrive.Name):\"
-        Shot '162-everything-settings' 'light' '' '--settings'
+        Shot '170-everything'          'light' '' '--search "logo"'
+        Shot '171-everything-disk'     'dark'  '' '--search "poznamky"' "$((Get-Item $root).PSDrive.Name):\"
+        Shot '172-everything-settings' 'light' '' '--settings'
         Start-Process $everything -ArgumentList '-exit' -Wait
     } else { Write-Warning 'Everything sa nepodarilo nainštalovať' }
 }

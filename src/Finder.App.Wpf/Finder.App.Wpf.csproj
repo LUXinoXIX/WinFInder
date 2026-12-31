@@ -13,6 +13,12 @@
     <Resource Include="Assets\AppIcon.ico" />
     <Resource Include="Assets\BuyMeACoffee.png" />
   </ItemGroup>
+  <!-- Texty licencií priamo v .exe (LicensesDialog.cs): prenosný súbor ich inak nemá. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\LICENSE" LogicalName="licenses/LICENSE" />
+    <EmbeddedResource Include="..\..\THIRD-PARTY-NOTICES.md" LogicalName="licenses/THIRD-PARTY-NOTICES.md" />
+    <EmbeddedResource Include="..\..\licenses\*.txt" LogicalName="licenses/%(Filename)%(Extension)" />
+  </ItemGroup>
   <!-- Adresa automatických aktualizácií (GitHub Release latest-build) – nastaví ju len CI: -p:UpdateFeed=… (Updater.cs) -->
   <ItemGroup Condition="'$(UpdateFeed)' != ''">
     <AssemblyMetadata Include="UpdateFeed" Value="$(UpdateFeed)" />

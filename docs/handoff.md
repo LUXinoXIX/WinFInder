@@ -670,7 +670,7 @@ Podľa návodu `docs/aktualizacie-github.md` (varianta **A**: repozitár je vere
 ### 8.52 Servery SFTP, FTPS a FTP (30. 12. 2026)
 - **Pripojenie:** Ctrl+K, pravý klik na Sieť / Počítače v sieti / Tento počítač → „Pripojiť sa k serveru…", alebo adresa `sftp://meno@server/priečinok` do adresného riadka. Do poľa Server sa dá vložiť celá adresa. SFTP vie heslo aj súkromný kľúč (OpenSSH, PEM, PPK), FTP aj anonymne. Tlačidlo Server je v druhom riadku lišty (Ctrl+Shift+E).
 - **Cesty:** vnútri `sftp:\meno@server\priečinok` (jedno `\`, aby cestu nepokazil `Path.GetDirectoryName`), používateľ vidí `sftp://…` (`RemotePath.Display`). Rozlišuje sa cez `RemotePath.IsRemote`.
-- **Jadro** `Finder.Core/Remote`: `RemoteConnections` (najviac 3 pripojenia na server, heslo a totožnosť servera), `RemoteFolderProvider` (stĺpce, zoznam, hľadanie), `FileTransfer` (kopírovanie, presun, premenovanie, mazanie), `LocalFileStore`. **Klienti** `Finder.Remote`: SSH.NET, FluentFTP (obe MIT, `docs/licencie-kniznic.md`).
+- **Jadro** `Finder.Core/Remote`: `RemoteConnections` (najviac 3 pripojenia na server, heslo a totožnosť servera), `RemoteFolderProvider` (stĺpce, zoznam, hľadanie), `FileTransfer` (kopírovanie, presun, premenovanie, mazanie), `LocalFileStore`. **Klienti** `Finder.Remote`: SSH.NET, FluentFTP (obe MIT, `THIRD-PARTY-NOTICES.md`).
 - **Bezpečnosť:** heslo len v Správcovi poverení Windowsu a len na želanie. Kľúč servera SSH a neoverený certifikát TLS potvrdí používateľ ešte pred odoslaním hesla; pri zmene odtlačku je varovanie. Nahrávaný súbor má dočasný názov a pôvodný nahradí až celý. Stiahnuté súbory z internetu majú Mark of the Web, názvy zo servera sa očistia (`RemotePath.LocalName`).
 - **Práca so súbormi:** kopírovať, vystrihnúť, prilepiť, ťahať medzi oknami Findra, kopírovať a presúvať medzi dvoma panelmi, Kopírovať do / Presunúť do (aj uložené servery), premenovať, duplikovať, nový priečinok, zmazať. Okno priebehu so Zrušiť sa ukáže po 0,6 s. Otvorený súbor je dočasná kópia; po uložení Finder ponúkne nahratie zmien (`RemoteFiles.cs`).
 - **Obmedzenia:** mazanie na serveri je natrvalo a zmeny na serveri sa nedajú vrátiť cez Ctrl+Z. Ťahať zo servera priamo do Prieskumníka alebo iného programu sa nedá. Náhľad a Quick Look zo servera nič nesťahujú (ikona a údaje). Po skončení Findra sa už otvorené súbory na server neponúknu. Karty so serverom sa po reštarte neobnovia. Zmeny od iných ľudí sa ukážu po F5. FTPS servery, ktoré vyžadujú obnovenie relácie TLS pre dátové spojenie, môžu prenos odmietnuť (.NET to nevie riadiť). SSH agent (Pageant) nie je podporený.
@@ -683,28 +683,33 @@ Podľa návodu `docs/aktualizacie-github.md` (varianta **A**: repozitár je vere
 - Kopíruje sa len zaškrtnuté v otvorenej záložke, `CopyAcrossAsync` = jedna operácia Windows a jedno Späť (vráti nové položky, nie prepísané súbory). Novší súbor sa starším neprepíše, nič sa nemaže.
 - Spoločné: `ToolWindow`, `CheckRow`, štýl `ToolRow`, `FolderWalk`. Obmedzenie: hardlinky sa ukážu ako duplikáty, hoci miesto nezaberajú. Screenshoty `129`–`136`; `132` a `136` naozaj mažú a kopírujú, výsledok je v logu CI.
 
-### 8.54 Plochy (31. 12. 2026)
+### 8.54 Licencia, nezávislosť a licencie knižníc (31. 12. 2026)
+- **Licencia programu je MIT** (`LICENSE`, držiteľ práv viaimagia.com). Použité knižnice to dovoľujú: všetky sú MIT alebo BSD, len libheif a libde265 (HEIC) sú LGPL 3. Tie ostávajú nezmenené v `heif.dll`; výmenu za inú verziu umožňuje verejný zdrojový kód a `build.cmd`.
+- **O aplikácii:** nezávislý open source, bez záruky, bez prepojenia s Apple a Microsoftom, ochranné známky, zmienka o LGPL knižniciach, odkazy Licencie a Zdrojový kód. `LicensesDialog` ukazuje celé texty vložené v .exe, takže ich má aj prenosný súbor.
+- **Nová knižnica = doplniť `THIRD-PARTY-NOTICES.md`** (jediné miesto; bývalé `docs/licencie-kniznic.md` je v ňom). Licencie GPL a nekomerčné sem nepatria.
+
+### 8.55 Plochy (31. 12. 2026)
 - Tlačidlo **Plochy** v druhom riadku lišty: uložené skupiny kariet (aj s dvoma panelmi a zobrazením). Klik vymení karty okna, pôvodné vráti Ctrl+Shift+T ako okno. Ďalej uložiť, otvoriť v novom okne, premenovať, odstrániť. Uloženie s rovnakým názvom plochu nahradí.
 - `Finder.Core/Tabs/Workspaces` s testami, `AppSettings.Workspaces`, UI `MainWindow.Workspaces.cs`. Zmeny kariet sa do plochy neukladajú samy. Screenshoty `137`–`139` (`--workspaces`, `--send-keys workspace:Názov`).
 
-### 8.55 Paleta príkazov, premenovanie, kontrolný súčet (31. 12. 2026)
+### 8.56 Paleta príkazov, premenovanie, kontrolný súčet (31. 12. 2026)
 - **Ctrl+Shift+P**: paleta príkazov (`CommandPalette`, zoznam v `MainWindow.Palette.cs`, hľadanie `Finder.Core/Search/CommandSearch`). Ponúka len to, čo sa práve dá použiť; tlačidlá druhého riadka a plochy sa pridajú samy.
 - **Premenovať viac položiek**: regulárny výraz ($1, $2…, časový limit 200 ms) a režim Dátum (odfotenia cez `ShellProperties.PhotoDateAsync`, inak zmeny). Nastavenie sa pamätá, kým Finder beží; pomenované predvoľby nie sú.
 - **Informácie › Kontrolný súčet (SHA-256)**: počíta sa až po kliknutí, dá sa porovnať so súčtom od výrobcu (`Finder.Core/Storage/FileChecksum`).
 - Screenshoty `151`–`156` (`--remote-dialog palette|rename-regex|rename-date|checksum`); `153` je skutočná klávesnica.
 
-### 8.56 Farba a symbol priečinka (31. 12. 2026)
+### 8.57 Farba a symbol priečinka (31. 12. 2026)
 - Pravý klik na priečinok (aj viac naraz) › „Farba a symbol ▸": 8 farieb a 20 symbolov. `Finder.Core/Appearance/FolderStyles`, uložené v nastaveniach (do priečinka sa nič nezapisuje, Prieskumník ich nevidí); pri premenovaní a presune vo Findri idú s ním.
 - Kreslí `FolderShape`, symbol jedným tmavším odtieňom (WPF farebné emoji nevie). Karty a cestná lišta majú pôvodnú farbu. Screenshoty `157`–`159` (`--folder-styles`).
 
-### 8.57 Hľadanie cez Everything (31. 12. 2026)
+### 8.58 Hľadanie cez Everything (31. 12. 2026)
 - Ak používateľ má spustený program Everything (1.4.1+ alebo 1.5), hľadanie podľa názvu sa opýta jeho (`Finder.Shell/EverythingSearch`, správa WM_COPYDATA QUERY2; formát a pravidlá v `Finder.Core/Search/EverythingProtocol` s testami). V stave je „· Everything". Vypína sa v Nastaveniach.
 - Výsledky sa zjednotia s bežným hľadaním: bez diakritiky, nič zo skrytých priečinkov (AppData), bližšie skôr. Keď nebeží, neodpovie do 4 s, priečinok nemá v indexe alebo je zhôd nad 100 000, hľadá sa bežne. Obsah súborov ide ďalej cez index Windows.
-- Finder Everything neinštaluje ani nespúšťa. V CI sa inštaluje len pre screenshoty `160`–`162`.
+- Finder Everything neinštaluje ani nespúšťa. V CI sa inštaluje len pre screenshoty `170`–`172`.
 
-### 8.58 WebDAV (31. 12. 2026)
+### 8.59 WebDAV (31. 12. 2026)
 - Ctrl+K má aj **WebDAV** (HTTPS = `davs://`, HTTP = `dav://` s upozornením). Funguje v ňom všetko ako pri SFTP (8.52), lebo je to len ďalší `IRemoteClient` (`Finder.Remote/WebDavRemoteClient` nad HttpClient, odpovede číta `Finder.Core/Remote/WebDavXml`). Do poľa Server sa dá vložiť adresa `https://…` z Nextcloudu.
 - Priečinok WebDAV sa pri pripojení nájde sám (`/`, `/remote.php/dav/files/meno`, `/remote.php/webdav`, `/webdav`, `/dav`), inak ho treba napísať.
 - Bezpečnosť: presmerovania sa nenasledujú (heslo nejde na iný server), vlastný certifikát sa potvrdzuje odtlačkom, `DELETE` na priečinok len keď je prázdny (server by ho zmazal aj s obsahom).
 - Obmedzenie: pôvodný dátum zmeny po nahratí zachová len Nextcloud a ownCloud (zo zdrojov, na skutočnom Nextcloude neskúšané); iné servery dajú čas nahratia.
-- Overenie: skúšobný server `wsgidav` (porty +3 a +4), testy `WebDavTests` a `RemoteServerTests.WebDav(s)`, screenshoty `163`, `164`.
+- Overenie: skúšobný server `wsgidav` (porty +3 a +4), testy `WebDavTests` a `RemoteServerTests.WebDav(s)`, screenshoty `173`, `174`.
