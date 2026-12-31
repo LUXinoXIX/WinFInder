@@ -186,6 +186,7 @@ public partial class DuplicatesWindow : ToolWindow
             IsEnabled = true;
         }
         BusyText.Text = T("Žiadne ďalšie duplikáty.");
+        if (_groups.Count == 0 && NoteText.Text == T("Z každej skupiny vždy ostane aspoň jeden súbor.")) NoteText.Text = "";
         ShowRows();
     }
 
