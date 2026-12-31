@@ -256,13 +256,18 @@ public partial class MainWindow
             var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleX;
             var a = element.PointToScreen(new Point(0, 0));
             var b = RootGrid.PointToScreen(new Point(0, 0));
-            return new Point((a.X - b.X) / dpi, (a.Y - b.Y) / dpi);
+            // Sprava doľava je bod (0, 0) prvku vpravo hore.
+            var x = Loc.IsRightToLeft ? size.Width + (a.X - b.X) / dpi - element.ActualWidth : (a.X - b.X) / dpi;
+            return new Point(x, (a.Y - b.Y) / dpi);
         }
 
         var visual = new System.Windows.Media.DrawingVisual();
         using (var dc = visual.RenderOpen())
         {
-            dc.DrawImage(Render(RootGrid), new Rect(size));
+            // Obsah okna sa pri RTL vykreslí zrkadlovo, treba ho prevrátiť späť (ako v SaveScreenshotAsync); ponuka nie.
+            System.Windows.Media.Imaging.BitmapSource back = Render(RootGrid);
+            if (Loc.IsRightToLeft) back = new System.Windows.Media.Imaging.TransformedBitmap(back, new System.Windows.Media.ScaleTransform(-1, 1));
+            dc.DrawImage(back, new Rect(size));
             foreach (var overlay in overlays)
                 if (overlay is { IsVisible: true, ActualWidth: > 0 })
                     dc.DrawImage(Render(overlay), new Rect(Offset(overlay), new Size(overlay.ActualWidth, overlay.ActualHeight)));

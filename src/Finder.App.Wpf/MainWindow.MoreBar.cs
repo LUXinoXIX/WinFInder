@@ -83,7 +83,7 @@ public partial class MainWindow
     private void ShowToolMenu(Button button, IReadOnlyList<Control> entries)
     {
         if (entries.Count == 0) return;
-        var menu = new ContextMenu { PlacementTarget = button, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, FlowDirection = button.FlowDirection };
+        var menu = new ContextMenu { PlacementTarget = button.IsVisible ? button : MoreToggle, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, FlowDirection = button.FlowDirection };
         foreach (var entry in entries) menu.Items.Add(entry);
         menu.IsOpen = true;
         _toolMenu = menu;

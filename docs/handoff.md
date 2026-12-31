@@ -686,3 +686,9 @@ Podľa návodu `docs/aktualizacie-github.md` (varianta **A**: repozitár je vere
 ### 8.54 Plochy (31. 12. 2026)
 - Tlačidlo **Plochy** v druhom riadku lišty: uložené skupiny kariet (aj s dvoma panelmi a zobrazením). Klik vymení karty okna, pôvodné vráti Ctrl+Shift+T ako okno. Ďalej uložiť, otvoriť v novom okne, premenovať, odstrániť. Uloženie s rovnakým názvom plochu nahradí.
 - `Finder.Core/Tabs/Workspaces` s testami, `AppSettings.Workspaces`, UI `MainWindow.Workspaces.cs`. Zmeny kariet sa do plochy neukladajú samy. Screenshoty `137`–`139` (`--workspaces`, `--send-keys workspace:Názov`).
+
+### 8.55 Paleta príkazov, premenovanie, kontrolný súčet (31. 12. 2026)
+- **Ctrl+Shift+P**: paleta príkazov (`CommandPalette`, zoznam v `MainWindow.Palette.cs`, hľadanie `Finder.Core/Search/CommandSearch`). Ponúka len to, čo sa práve dá použiť; tlačidlá druhého riadka a plochy sa pridajú samy.
+- **Premenovať viac položiek**: regulárny výraz ($1, $2…, časový limit 200 ms) a režim Dátum (odfotenia cez `ShellProperties.PhotoDateAsync`, inak zmeny). Nastavenie sa pamätá, kým Finder beží; pomenované predvoľby nie sú.
+- **Informácie › Kontrolný súčet (SHA-256)**: počíta sa až po kliknutí, dá sa porovnať so súčtom od výrobcu (`Finder.Core/Storage/FileChecksum`).
+- Screenshoty `151`–`156` (`--remote-dialog palette|rename-regex|rename-date|checksum`); `153` je skutočná klávesnica.

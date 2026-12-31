@@ -142,6 +142,9 @@ public partial class MainWindow
             case Key.E when ctrl && shift:
                 ToggleMoreBar();
                 return true;
+            case Key.P when ctrl && shift:
+                ShowCommandPalette();
+                return true;
             case Key.S when ctrl && shift:
                 ToggleDualPane();
                 return true;

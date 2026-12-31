@@ -135,6 +135,18 @@ public partial class MainWindow
     }
 
     /// <summary>F2 alebo menu pri viacerých položkách: Premenovať N položiek… (ako Finder).</summary>
+    private static async Task<IReadOnlyList<DateTime>> RenameDatesAsync(IReadOnlyList<FileSystemItem> items)
+    {
+        var dates = new List<DateTime>(items.Count);
+        foreach (var item in items)
+        {
+            var photo = !item.IsDirectory && IsRealFolderPath(item.FullPath) && Finder.Core.Models.FileKinds.Of(item) == Finder.Core.Models.FileKind.Image
+                ? await ShellProperties.PhotoDateAsync(item.FullPath) : null;
+            dates.Add(photo ?? item.Modified.LocalDateTime);
+        }
+        return dates;
+    }
+
     private async Task RenameManyAsync(IReadOnlyList<FileSystemItem> items)
     {
         if (items.Count == 0) return;
@@ -146,7 +158,7 @@ public partial class MainWindow
         var dirs = items.Select(i => i.IsDirectory).ToList();
         var siblings = _nav.Columns.FirstOrDefault(c => SamePath(c.Path, folder))?.AllItems.Select(i => i.Name).ToList()
                        ?? new List<string>();
-        if (BatchRenameDialog.Ask(this, names, dirs, siblings) is not { } newNames) return;
+        if (BatchRenameDialog.Ask(this, names, dirs, siblings, () => RenameDatesAsync(items)) is not { } newNames) return;
 
         var changes = items.Zip(newNames)
             .Where(p => p.First.Name != p.Second)

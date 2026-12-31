@@ -43,4 +43,25 @@ public class BatchRenameTests
         // Výmena názvov medzi vybranými položkami nie je kolízia s „ostatnými“.
         Assert.Null(BatchRename.Validate(Names, new[] { "IMG_002.JPG", "IMG_001.jpg", "c" }, Names));
     }
+
+    [Fact]
+    public void Regex_replaces_with_groups_and_reports_an_invalid_pattern()
+    {
+        var options = new BatchRenameOptions(BatchRenameMode.Replace) { Regex = true, Find = @"^img_0*(\d+)$", ReplaceWith = "Foto $1" };
+        Assert.Equal("Foto 1.jpg", BatchRename.Plan(Names, Dirs, options)[0]);
+        Assert.Null(BatchRename.Problem(options));
+        Assert.NotNull(BatchRename.Problem(options with { Find = "(" }));
+        Assert.Equal(Names, BatchRename.Plan(Names, Dirs, options with { Find = "(" }));
+    }
+
+    [Fact]
+    public void Date_goes_first_once_and_the_same_second_gets_a_number()
+    {
+        var time = new DateTime(2026, 7, 4, 9, 5, 3);
+        string[] names = ["a.jpg", "2026-07-04 b.jpg"];
+        bool[] files = [false, false];
+        var keep = new BatchRenameOptions(BatchRenameMode.Date);
+        Assert.Equal(new[] { "2026-07-04 a.jpg", "2026-07-04 b.jpg" }, BatchRename.Plan(names, files, keep, [time, time]));
+        Assert.Equal(new[] { "2026-07-04 09.05.03.jpg", "2026-07-04 09.05.03 (2).jpg" }, BatchRename.Plan(names, files, keep with { KeepName = false }, [time, time]));
+    }
 }

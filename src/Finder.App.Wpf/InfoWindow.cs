@@ -135,6 +135,8 @@ internal sealed class InfoWindow : Window
         root.Children.Add(Section(T("Viac informácií"), _more, expanded: true));
         _more.Children.Add(Secondary(T("Načítava sa…")));
 
+        if (!_item.IsDirectory && File.Exists(_item.FullPath)) root.Children.Add(Section(T("Kontrolný súčet (SHA-256)"), Checksum(), expanded: false));
+
         // Názov a prípona
         var names = new StackPanel();
         var nameBox = new TextBox { Text = _item.Name, Padding = new Thickness(4, 3, 4, 3) };
@@ -176,6 +178,66 @@ internal sealed class InfoWindow : Window
         sharing.Children.Add(properties);
         root.Children.Add(Section(T("Zdieľanie a povolenia"), sharing, expanded: false));
         return root;
+    }
+
+    /// <summary>Test v CI: rozbalí kontrolný súčet a vypočíta ho.</summary>
+    internal Func<Task>? ShowChecksumForTest { get; private set; }
+
+    /// <summary>Počíta sa až po kliknutí: číta celý súbor (súbor len online by sa tým stiahol).</summary>
+    private UIElement Checksum()
+    {
+        var panel = new StackPanel();
+        var start = new Button { Content = T("Vypočítať"), HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(10, 2, 10, 2) };
+        start.SetResourceReference(StyleProperty, "OutlineButton");
+        var value = new TextBox { IsReadOnly = true, TextWrapping = TextWrapping.Wrap, FontFamily = new FontFamily("Consolas"), FontSize = 12, Padding = new Thickness(4, 3, 4, 3), FlowDirection = FlowDirection.LeftToRight, Visibility = Visibility.Collapsed };
+        var compare = new TextBox { Padding = new Thickness(4, 3, 4, 3), FontFamily = new FontFamily("Consolas"), FontSize = 12, FlowDirection = FlowDirection.LeftToRight };
+        var verdict = new TextBlock { Margin = new Thickness(0, 4, 0, 0), FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
+        var check = new StackPanel { Margin = new Thickness(0, 6, 0, 0), Visibility = Visibility.Collapsed };
+        check.Children.Add(Secondary(T("Porovnať so súčtom od výrobcu:")));
+        check.Children.Add(compare);
+        check.Children.Add(verdict);
+        panel.Children.Add(start);
+        panel.Children.Add(value);
+        panel.Children.Add(check);
+        compare.TextChanged += (_, _) =>
+        {
+            var same = Finder.Core.Storage.FileChecksum.Matches(value.Text, compare.Text);
+            verdict.Text = string.IsNullOrWhiteSpace(compare.Text) ? "" : same ? T("Súčty sú rovnaké.") : T("Súčty sa líšia.");
+            verdict.Foreground = same ? Brushes.SeaGreen : Brushes.IndianRed;
+        };
+        start.Click += async (_, _) => await ComputeAsync();
+        ShowChecksumForTest = async () =>
+        {
+            for (FrameworkElement? element = panel; element is not null; element = element.Parent as FrameworkElement)
+                if (element is Expander expander) expander.IsExpanded = true;
+            await ComputeAsync();
+            compare.Text = value.Text.ToUpperInvariant();
+        };
+        return panel;
+
+        async Task ComputeAsync()
+        {
+            start.IsEnabled = false;
+            var progress = new Progress<double>(p =>
+            {
+                if (!start.IsEnabled) start.Content = T("Počíta sa…") + " " + p.ToString("0 %", Loc.Culture);
+            });
+            try
+            {
+                value.Text = await Task.Run(() => Finder.Core.Storage.FileChecksum.Sha256Async(_item.FullPath, progress, _cts.Token));
+                start.Visibility = Visibility.Collapsed;
+                value.Visibility = check.Visibility = Visibility.Visible;
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                start.IsEnabled = true;
+                start.Content = T("Vypočítať");
+                MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
     }
 
     private async Task LoadAsync()

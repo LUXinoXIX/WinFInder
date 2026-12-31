@@ -308,6 +308,13 @@ $spaces = "--more --workspaces `"Domáce účty=$folder\Projekty|*$folder\Fotky|
 Shot '137-workspaces-menu'    'light' $logo "$spaces --lang sk --context-menu tool:Plochy"
 Shot '138-workspaces-menu-he' 'dark'  $logo "$spaces --lang he --context-menu `"tool:סביבות עבודה`""
 Shot '139-workspaces-switch'  'light' $logo "$spaces --tabs 2 --lang sk --send-keys `"workspace:Domáce_účty`""
+# Paleta príkazov, premenovanie, kontrolný súčet
+Shot '151-palette'          'light' $logo '--remote-dialog palette --lang sk'
+Shot '152-palette-he'       'dark'  $logo '--remote-dialog palette --lang he'
+Shot '153-palette-keys'     'light' $logo '--lang sk --send-keys "ctrl+shift+P type:dva_pan enter"'
+Shot '154-rename-regex'     'light' $logo '--remote-dialog rename-regex --lang sk'
+Shot '155-rename-date'      'dark'  $logo '--remote-dialog rename-date --lang sk'
+Shot '156-info-checksum'    'light' $logo '--remote-dialog checksum --lang sk'
 Shot '110-more-bar-de'         'light' $logo '--more --lang de'
 # Skutočná klávesnica a myš: zapnúť, Tab, klik do druhého panela, kopírovať, presunúť, vrátiť, vypnúť.
 $dualDir = Join-Path $env:TEMP 'finder-dva-panely'
