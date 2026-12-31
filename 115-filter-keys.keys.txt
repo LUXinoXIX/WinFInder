@@ -1,0 +1,5 @@
+start: windows=1 tabs=1 focus=ListBoxItem selected=logo.png shelf=0(closed) undo=none redo=none folder=D:\a\WinFInder\WinFInder\tests\fixtures\Dokumenty\Projekty\Finder pre Windows items=6 panes=1
+ctrl+shift+F: windows=1 tabs=1 focus=TextBox selected=logo.png shelf=0(closed) undo=none redo=none folder=D:\a\WinFInder\WinFInder\tests\fixtures\Dokumenty\Projekty\Finder pre Windows items=6 filter= panes=1
+type:poz: tabs=1 focus=TextBox selected=Finder pre Windows shelf=0(closed) undo=none redo=none folder=D:\a\WinFInder\WinFInder\tests\fixtures\Dokumenty\Projekty\Finder pre Windows items=1 filter=poz panes=1
+enter: windows=1 tabs=1 focus=ListBoxItem selected=Poznámky.md shelf=0(closed) undo=none redo=none folder=D:\a\WinFInder\WinFInder\tests\fixtures\Dokumenty\Projekty\Finder pre Windows items=1 filter=poz panes=1
+esc: windows=1 tabs=1 focus=ListBoxItem selected=Poznámky.md shelf=0(closed) undo=none redo=none folder=D:\a\WinFInder\WinFInder\tests\fixtures\Dokumenty\Projekty\Finder pre Windows items=6 panes=1
