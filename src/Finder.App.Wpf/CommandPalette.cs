@@ -14,6 +14,7 @@ internal sealed record PaletteCommand(string Title, string? Gesture, Action Run)
 internal sealed class CommandPalette : ToolWindow
 {
     private readonly IReadOnlyList<PaletteCommand> _commands;
+    private readonly TextBlock _hint = new() { Text = T("Napíšte časť názvu príkazu"), FontSize = 16, Margin = new Thickness(11, 0, 11, 0), VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
     private readonly TextBox _box = new() { FontSize = 16, Padding = new Thickness(8, 7, 8, 7), BorderThickness = new Thickness(0) };
     private readonly ListBox _list = new() { BorderThickness = new Thickness(0), Padding = new Thickness(0, 4, 0, 4), HorizontalContentAlignment = HorizontalAlignment.Stretch };
     private readonly TextBlock _empty = new() { Text = T("Nič sa nenašlo."), Margin = new Thickness(16), Visibility = Visibility.Collapsed };
@@ -49,7 +50,11 @@ internal sealed class CommandPalette : ToolWindow
         _list.ItemContainerStyle = rowStyle;
         _list.ItemTemplate = Row();
 
-        var search = new Border { Child = _box, BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(6) };
+        _hint.SetResourceReference(TextBlock.ForegroundProperty, "FinderTextSecondaryBrush");
+        var input = new Grid();
+        input.Children.Add(_box);
+        input.Children.Add(_hint);
+        var search = new Border { Child = input, BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(6) };
         search.SetResourceReference(Border.BorderBrushProperty, "FinderBorderBrush");
         DockPanel.SetDock(search, Dock.Top);
         var body = new Grid();
@@ -98,6 +103,7 @@ internal sealed class CommandPalette : ToolWindow
 
     private void Update()
     {
+        _hint.Visibility = _box.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         var found = CommandSearch.Rank(_commands, c => c.Title, _box.Text);
         _list.ItemsSource = found;
         _list.SelectedIndex = found.Count > 0 ? 0 : -1;
