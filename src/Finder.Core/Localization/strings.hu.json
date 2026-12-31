@@ -730,5 +730,16 @@
  "Napíšte časť názvu príkazu": "Írja be a parancs nevének egy részét",
  "Hľadať názvy cez program Everything, ak je spustený": "Nevek keresése az Everything programmal, ha fut",
  "Everything beží, výsledky sú okamžité aj na celom disku.": "Az Everything fut, az eredmények a teljes meghajtón is azonnaliak.",
- "Everything teraz nebeží, Finder prehľadáva priečinky sám. Je to bezplatný program z voidtools.com.": "Az Everything most nem fut, a Finder maga keres a mappákban. Ingyenes program a voidtools.com oldalról."
+ "Everything teraz nebeží, Finder prehľadáva priečinky sám. Je to bezplatný program z voidtools.com.": "Az Everything most nem fut, a Finder maga keres a mappákban. Ingyenes program a voidtools.com oldalról.",
+ "Server neodpovedal ako WebDAV.": "A kiszolgáló nem WebDAV-ként válaszolt.",
+ "Server {0} neodpovedá.": "A(z) {0} kiszolgáló nem válaszol.",
+ "Súbor na serveri práve používa niekto iný: {0}": "A kiszolgálón lévő fájlt éppen más használja: {0}",
+ "Na serveri nie je dosť miesta.": "Nincs elég hely a kiszolgálón.",
+ "V tomto priečinku server neponúka WebDAV: {0}": "Ebben a mappában a kiszolgáló nem kínál WebDAV-ot: {0}",
+ "Priečinok na serveri nie je prázdny: {0}": "A kiszolgálón lévő mappa nem üres: {0}",
+ "Na serveri už existuje: {0}": "Már létezik a kiszolgálón: {0}",
+ "WebDAV (cez HTTPS, šifrované)": "WebDAV (HTTPS-en, titkosított)",
+ "WebDAV (cez HTTP, nešifrované)": "WebDAV (HTTP-n, titkosítatlan)",
+ "Pozor: WebDAV cez HTTP neposiela heslo ani súbory šifrovane. Ak to server vie, použite HTTPS.": "Figyelem: a HTTP-n keresztüli WebDAV titkosítatlanul küldi a jelszót és a fájlokat. Ha a kiszolgáló támogatja, használjon HTTPS-t.",
+ "Pre Nextcloud a ownCloud stačí adresa servera. Pri dvojfázovom prihlásení použite heslo aplikácie.": "Nextcloud és ownCloud esetén elég a kiszolgáló címe. Kétlépcsős bejelentkezésnél használjon alkalmazásjelszót."
 }

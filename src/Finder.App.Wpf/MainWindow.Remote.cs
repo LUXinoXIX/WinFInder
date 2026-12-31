@@ -423,6 +423,7 @@ public partial class MainWindow
                         : new(Finder.Core.Operations.BatchRenameMode.Replace) { Regex = true, Find = @"^IMG_0*(\d+)$", ReplaceWith = "Dovolenka $1" }, out _),
                 "checksum" => new InfoWindow(this, ActiveItem!, (_, _) => { }, _ => { }),
                 "login" => LoginDialog.Create(this, new RemoteAddress(RemoteProtocol.Ftp, "ftp.example.com", 21, "zaloha"), T("Server odmietol prihlásenie."), null, out _),
+                "connect-webdav" => new ConnectDialog(this, address: "davs://jana@cloud.example.com/"),
                 _ => new ConnectDialog(this, address: "sftp://web@www.example.com/var/www"),
             };
             dialog.WindowStartupLocation = WindowStartupLocation.Manual;

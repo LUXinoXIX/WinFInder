@@ -11,12 +11,25 @@ public enum RemoteProtocol
     Ftps,
     /// <summary>Obyčajné FTP (port 21). Heslo aj súbory idú po sieti nešifrované.</summary>
     Ftp,
+    /// <summary>WebDAV cez HTTPS (port 443): Nextcloud, ownCloud, NAS. Šifrované.</summary>
+    Davs,
+    /// <summary>WebDAV cez HTTP (port 80). Heslo aj súbory idú po sieti nešifrované.</summary>
+    Dav,
 }
 
 /// <summary>Server a používateľ. <see cref="Key"/> je zároveň koreň cesty (<c>sftp:\meno@server</c>).</summary>
 public sealed record RemoteAddress(RemoteProtocol Protocol, string Host, int Port, string User)
 {
-    public static int DefaultPort(RemoteProtocol protocol) => protocol == RemoteProtocol.Sftp ? 22 : 21;
+    public static int DefaultPort(RemoteProtocol protocol) => protocol switch
+    {
+        RemoteProtocol.Sftp => 22,
+        RemoteProtocol.Davs => 443,
+        RemoteProtocol.Dav => 80,
+        _ => 21,
+    };
+
+    /// <summary>Heslo a súbory idú po sieti čitateľne.</summary>
+    public bool IsUnencrypted => Protocol is RemoteProtocol.Ftp or RemoteProtocol.Dav;
 
     public string Scheme => Protocol.ToString().ToLowerInvariant();
 
@@ -98,6 +111,18 @@ public static class RemotePath
 
         var address = new RemoteAddress(scheme.Protocol, host.ToLowerInvariant(), port, user);
         return (address, "/" + string.Join('/', parts.Skip(1).Select(p => p.Replace(BackslashStandIn, '\\'))));
+    }
+
+    /// <summary>Webová adresa WebDAV (tak ju ukazuje Nextcloud) ako adresa Findra: <c>https://…</c> → <c>davs://…</c>. Iné nezmenené.</summary>
+    public static string FromWebAddress(string text)
+    {
+        var (web, scheme) = text.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? ("https://", "davs://")
+            : text.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ? ("http://", "dav://") : ("", "");
+        if (web.Length == 0) return text;
+        var rest = text[web.Length..].Split('?', '#')[0];
+        var slash = rest.IndexOf('/');
+        // V ceste sú medzery a diakritika zakódované (%20); meno pred serverom rozkóduje Parse.
+        return scheme + (slash < 0 ? rest : rest[..slash] + Uri.UnescapeDataString(rest[slash..]));
     }
 
     /// <summary>Cesta Findra zo servera a cesty na ňom.</summary>

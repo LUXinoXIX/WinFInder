@@ -730,5 +730,16 @@
  "Napíšte časť názvu príkazu": "הקלידו חלק משם הפקודה",
  "Hľadať názvy cez program Everything, ak je spustený": "חיפוש שמות באמצעות Everything כשהתוכנה פועלת",
  "Everything beží, výsledky sú okamžité aj na celom disku.": "Everything פועלת; התוצאות מיידיות גם בכונן שלם.",
- "Everything teraz nebeží, Finder prehľadáva priečinky sám. Je to bezplatný program z voidtools.com.": "Everything אינה פועלת כעת, ו-Finder מחפש בתיקיות בעצמו. זו תוכנה חינמית מאתר voidtools.com."
+ "Everything teraz nebeží, Finder prehľadáva priečinky sám. Je to bezplatný program z voidtools.com.": "Everything אינה פועלת כעת, ו-Finder מחפש בתיקיות בעצמו. זו תוכנה חינמית מאתר voidtools.com.",
+ "Server neodpovedal ako WebDAV.": "השרת לא השיב כשרת WebDAV.",
+ "Server {0} neodpovedá.": "השרת {0} אינו מגיב.",
+ "Súbor na serveri práve používa niekto iný: {0}": "מישהו אחר משתמש כעת בקובץ בשרת: {0}",
+ "Na serveri nie je dosť miesta.": "אין מספיק מקום בשרת.",
+ "V tomto priečinku server neponúka WebDAV: {0}": "השרת אינו מציע WebDAV בתיקייה זו: {0}",
+ "Priečinok na serveri nie je prázdny: {0}": "התיקייה בשרת אינה ריקה: {0}",
+ "Na serveri už existuje: {0}": "כבר קיים בשרת: {0}",
+ "WebDAV (cez HTTPS, šifrované)": "WebDAV (דרך HTTPS, מוצפן)",
+ "WebDAV (cez HTTP, nešifrované)": "WebDAV (דרך HTTP, לא מוצפן)",
+ "Pozor: WebDAV cez HTTP neposiela heslo ani súbory šifrovane. Ak to server vie, použite HTTPS.": "אזהרה: WebDAV דרך HTTP שולח את הסיסמה והקבצים ללא הצפנה. אם השרת תומך בכך, השתמשו ב-HTTPS.",
+ "Pre Nextcloud a ownCloud stačí adresa servera. Pri dvojfázovom prihlásení použite heslo aplikácie.": "עבור Nextcloud ו-ownCloud מספיקה כתובת השרת. בכניסה דו-שלבית השתמשו בסיסמת אפליקציה."
 }

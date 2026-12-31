@@ -1,5 +1,5 @@
-﻿# Spustí skúšobné servery SFTP, FTP a FTPS (tools/remote-test-server.py) a počká, kým začnú počúvať. Heslo aj meno: skuska.
-# Použitie: tools\start-test-server.cmd <priečinok> [prvý port]. Potrebuje: pip install asyncssh pyftpdlib pyopenssl
+﻿# Spustí skúšobné servery SFTP, FTP, FTPS a WebDAV (tools/remote-test-server.py) a počká, kým začnú počúvať. Heslo aj meno: skuska.
+# Použitie: tools\start-test-server.cmd <priečinok> [prvý port]. Potrebuje: pip install asyncssh pyftpdlib pyopenssl wsgidav cheroot
 param([Parameter(Mandatory)][string]$Folder, [int]$Port = 42022)
 $ErrorActionPreference = 'Stop'
 $log = Join-Path ([IO.Path]::GetTempPath()) "finder-server-$PID.log"

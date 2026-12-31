@@ -701,3 +701,10 @@ Podľa návodu `docs/aktualizacie-github.md` (varianta **A**: repozitár je vere
 - Ak používateľ má spustený program Everything (1.4.1+ alebo 1.5), hľadanie podľa názvu sa opýta jeho (`Finder.Shell/EverythingSearch`, správa WM_COPYDATA QUERY2; formát a pravidlá v `Finder.Core/Search/EverythingProtocol` s testami). V stave je „· Everything". Vypína sa v Nastaveniach.
 - Výsledky sa zjednotia s bežným hľadaním: bez diakritiky, nič zo skrytých priečinkov (AppData), bližšie skôr. Keď nebeží, neodpovie do 4 s, priečinok nemá v indexe alebo je zhôd nad 100 000, hľadá sa bežne. Obsah súborov ide ďalej cez index Windows.
 - Finder Everything neinštaluje ani nespúšťa. V CI sa inštaluje len pre screenshoty `160`–`162`.
+
+### 8.58 WebDAV (31. 12. 2026)
+- Ctrl+K má aj **WebDAV** (HTTPS = `davs://`, HTTP = `dav://` s upozornením). Funguje v ňom všetko ako pri SFTP (8.52), lebo je to len ďalší `IRemoteClient` (`Finder.Remote/WebDavRemoteClient` nad HttpClient, odpovede číta `Finder.Core/Remote/WebDavXml`). Do poľa Server sa dá vložiť adresa `https://…` z Nextcloudu.
+- Priečinok WebDAV sa pri pripojení nájde sám (`/`, `/remote.php/dav/files/meno`, `/remote.php/webdav`, `/webdav`, `/dav`), inak ho treba napísať.
+- Bezpečnosť: presmerovania sa nenasledujú (heslo nejde na iný server), vlastný certifikát sa potvrdzuje odtlačkom, `DELETE` na priečinok len keď je prázdny (server by ho zmazal aj s obsahom).
+- Obmedzenie: pôvodný dátum zmeny po nahratí zachová len Nextcloud a ownCloud (zo zdrojov, na skutočnom Nextcloude neskúšané); iné servery dajú čas nahratia.
+- Overenie: skúšobný server `wsgidav` (porty +3 a +4), testy `WebDavTests` a `RemoteServerTests.WebDav(s)`, screenshoty `163`, `164`.

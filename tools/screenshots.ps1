@@ -371,6 +371,8 @@ if ($env:FINDER_TEST_REMOTE) {
     Shot '145-sftp-columns'    'light' $logo '' "sftp://skuska@127.0.0.1:$port/"
     Shot '146-ftps-list'       'dark'  'Projekty' '--view list' "ftps://skuska@127.0.0.1:$($port + 2)/"
     Shot '147-ftp-menu'        'light' 'Zoznam úloh.txt' '--context-menu "Kopírovať do"' "ftp://skuska@127.0.0.1:$($port + 1)/"
+    Shot '163-webdav-connect'  'light' $logo '--remote-dialog connect-webdav --lang sk'
+    Shot '164-webdavs-columns' 'light' $logo '' "davs://skuska@127.0.0.1:$($port + 4)/"
     # Skutočné klávesy: kópia súboru vedľa originálu, potom nový priečinok s premenovaním. Mení súbory na serveri, preto posledné.
     Shot '148-sftp-copy-paste' 'light' 'Zoznam úloh.txt' '--send-keys "ctrl+C ctrl+V"' "sftp://skuska@127.0.0.1:$port/"
     Shot '149-sftp-new-folder' 'light' 'Zoznam úloh.txt' '--send-keys "ctrl+shift+N type:web enter"' "sftp://skuska@127.0.0.1:$port/"

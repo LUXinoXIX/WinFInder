@@ -730,5 +730,16 @@
  "Napíšte časť názvu príkazu": "اكتب جزءًا من اسم الأمر",
  "Hľadať názvy cez program Everything, ak je spustený": "البحث عن الأسماء عبر Everything إذا كان قيد التشغيل",
  "Everything beží, výsledky sú okamžité aj na celom disku.": "برنامج Everything قيد التشغيل؛ النتائج فورية حتى للقرص بأكمله.",
- "Everything teraz nebeží, Finder prehľadáva priečinky sám. Je to bezplatný program z voidtools.com.": "برنامج Everything لا يعمل الآن، لذا يبحث Finder في المجلدات بنفسه. وهو برنامج مجاني من voidtools.com."
+ "Everything teraz nebeží, Finder prehľadáva priečinky sám. Je to bezplatný program z voidtools.com.": "برنامج Everything لا يعمل الآن، لذا يبحث Finder في المجلدات بنفسه. وهو برنامج مجاني من voidtools.com.",
+ "Server neodpovedal ako WebDAV.": "لم يستجب الخادم كخادم WebDAV.",
+ "Server {0} neodpovedá.": "الخادم {0} لا يستجيب.",
+ "Súbor na serveri práve používa niekto iný: {0}": "يستخدم شخص آخر الملف على الخادم الآن: {0}",
+ "Na serveri nie je dosť miesta.": "لا توجد مساحة كافية على الخادم.",
+ "V tomto priečinku server neponúka WebDAV: {0}": "لا يوفر الخادم WebDAV في هذا المجلد: {0}",
+ "Priečinok na serveri nie je prázdny: {0}": "المجلد على الخادم ليس فارغًا: {0}",
+ "Na serveri už existuje: {0}": "موجود بالفعل على الخادم: {0}",
+ "WebDAV (cez HTTPS, šifrované)": "WebDAV (عبر HTTPS، مشفّر)",
+ "WebDAV (cez HTTP, nešifrované)": "WebDAV (عبر HTTP، غير مشفّر)",
+ "Pozor: WebDAV cez HTTP neposiela heslo ani súbory šifrovane. Ak to server vie, použite HTTPS.": "تحذير: يرسل WebDAV عبر HTTP كلمة المرور والملفات دون تشفير. إذا كان الخادم يدعم ذلك، فاستخدم HTTPS.",
+ "Pre Nextcloud a ownCloud stačí adresa servera. Pri dvojfázovom prihlásení použite heslo aplikácie.": "يكفي عنوان الخادم لكل من Nextcloud وownCloud. عند تسجيل الدخول بخطوتين استخدم كلمة مرور التطبيق."
 }

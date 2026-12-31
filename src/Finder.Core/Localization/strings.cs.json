@@ -730,5 +730,16 @@
  "Napíšte časť názvu príkazu": "Napište část názvu příkazu",
  "Hľadať názvy cez program Everything, ak je spustený": "Hledat názvy přes program Everything, pokud je spuštěný",
  "Everything beží, výsledky sú okamžité aj na celom disku.": "Everything běží, výsledky jsou okamžité i na celém disku.",
- "Everything teraz nebeží, Finder prehľadáva priečinky sám. Je to bezplatný program z voidtools.com.": "Everything teď neběží, Finder prohledává složky sám. Je to bezplatný program z voidtools.com."
+ "Everything teraz nebeží, Finder prehľadáva priečinky sám. Je to bezplatný program z voidtools.com.": "Everything teď neběží, Finder prohledává složky sám. Je to bezplatný program z voidtools.com.",
+ "Server neodpovedal ako WebDAV.": "Server neodpověděl jako WebDAV.",
+ "Server {0} neodpovedá.": "Server {0} neodpovídá.",
+ "Súbor na serveri práve používa niekto iný: {0}": "Soubor na serveru právě používá někdo jiný: {0}",
+ "Na serveri nie je dosť miesta.": "Na serveru není dost místa.",
+ "V tomto priečinku server neponúka WebDAV: {0}": "V této složce server nenabízí WebDAV: {0}",
+ "Priečinok na serveri nie je prázdny: {0}": "Složka na serveru není prázdná: {0}",
+ "Na serveri už existuje: {0}": "Na serveru už existuje: {0}",
+ "WebDAV (cez HTTPS, šifrované)": "WebDAV (přes HTTPS, šifrované)",
+ "WebDAV (cez HTTP, nešifrované)": "WebDAV (přes HTTP, nešifrované)",
+ "Pozor: WebDAV cez HTTP neposiela heslo ani súbory šifrovane. Ak to server vie, použite HTTPS.": "Pozor: WebDAV přes HTTP neposílá heslo ani soubory šifrovaně. Pokud to server umí, použijte HTTPS.",
+ "Pre Nextcloud a ownCloud stačí adresa servera. Pri dvojfázovom prihlásení použite heslo aplikácie.": "Pro Nextcloud a ownCloud stačí adresa serveru. Při dvoufázovém přihlášení použijte heslo aplikace."
 }

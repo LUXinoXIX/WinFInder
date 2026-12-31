@@ -1,8 +1,8 @@
-"""Skúšobné servery SFTP, FTP a FTPS pre testy (RemoteServerTests) a screenshoty.
+"""Skúšobné servery SFTP, FTP, FTPS a WebDAV pre testy (RemoteServerTests) a screenshoty.
 
-Potrebuje: pip install asyncssh pyftpdlib pyopenssl
+Potrebuje: pip install asyncssh pyftpdlib pyopenssl wsgidav cheroot
 Použitie:  python tools/remote-test-server.py <priečinok> [prvý port]
-Porty: SFTP = prvý (predvolene 42022), FTP = +1, FTPS = +2. Meno aj heslo: skuska.
+Porty: SFTP = prvý (predvolene 42022), FTP = +1, FTPS = +2, WebDAV cez HTTP = +3, cez HTTPS = +4. Meno aj heslo: skuska.
 Počúva len na 127.0.0.1. Priečinok sa pri testoch mení, preto dávať kópiu.
 """
 import asyncio
@@ -21,6 +21,9 @@ from pyftpdlib.authorizers import DummyAuthorizer
 from pyftpdlib.handlers import FTPHandler, TLS_FTPHandler
 from pyftpdlib.ioloop import IOLoop
 from pyftpdlib.servers import ThreadedFTPServer
+from cheroot import wsgi
+from cheroot.ssl.builtin import BuiltinSSLAdapter
+from wsgidav.wsgidav_app import WsgiDAVApp
 
 HOST, USER, PASSWORD = "127.0.0.1", "skuska", "skuska"
 
@@ -70,14 +73,33 @@ def serve_ftp(root, port, pem=None):
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
 
+def serve_webdav(root, port, pem=None):
+    app = WsgiDAVApp({
+        "provider_mapping": {"/": root},
+        "simple_dc": {"user_mapping": {"*": {USER: {"password": PASSWORD}}}},
+        "http_authenticator": {"accept_basic": True, "accept_digest": False, "default_to_digest": False},
+        "verbose": 1,
+        "property_manager": True,
+        "lock_storage": True,
+    })
+    server = wsgi.Server((HOST, port), app)
+    if pem:
+        server.ssl_adapter = BuiltinSSLAdapter(pem, pem)
+    server.prepare()
+    threading.Thread(target=server.serve, daemon=True).start()
+
+
 async def main():
     root = os.path.abspath(sys.argv[1])
     port = int(sys.argv[2]) if len(sys.argv) > 2 else 42022
     serve_ftp(root, port + 1)
-    serve_ftp(root, port + 2, certificate(tempfile.mkdtemp()))
+    pem = certificate(tempfile.mkdtemp())
+    serve_ftp(root, port + 2, pem)
+    serve_webdav(root, port + 3)
+    serve_webdav(root, port + 4, pem)
     await asyncssh.listen(HOST, port, server_factory=SshServer, server_host_keys=[asyncssh.generate_private_key("ssh-ed25519")],
                           sftp_factory=lambda chan: asyncssh.SFTPServer(chan, chroot=root.encode()))
-    print(f"SFTP {port}, FTP {port + 1}, FTPS {port + 2}: {root}", flush=True)
+    print(f"SFTP {port}, FTP {port + 1}, FTPS {port + 2}, WebDAV {port + 3} a {port + 4}: {root}", flush=True)
     await asyncio.Event().wait()
 
 

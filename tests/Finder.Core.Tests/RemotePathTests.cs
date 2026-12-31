@@ -12,6 +12,8 @@ public sealed class RemotePathTests
     [InlineData("ftp://server:2121/x/", @"ftp:\server:2121\x", "ftp://server:2121/x")]
     [InlineData("ftps://ja@firma.sk@server/x", @"ftps:\ja@firma.sk@server\x", "ftps://ja@firma.sk@server/x")]
     [InlineData("sftp://a@[fe80::1]:2222/x", @"sftp:\a@[fe80::1]:2222\x", "sftp://a@[fe80::1]:2222/x")]
+    [InlineData("davs://ja@cloud.sk:443/x", @"davs:\ja@cloud.sk\x", "davs://ja@cloud.sk/x")]
+    [InlineData("dav://nas:5005/x", @"dav:\nas:5005\x", "dav://nas:5005/x")]
     [InlineData(@"sftp:\\meno@server\x", @"sftp:\meno@server\x", "sftp://meno@server/x")]
     public void Normalize_And_Display(string input, string path, string display)
     {
@@ -20,6 +22,12 @@ public sealed class RemotePathTests
         Assert.Equal(display, RemotePath.Display(path));
         Assert.Equal(path, GoToPath.Expand(input, @"C:\Users\x"));
     }
+
+    [Theory]
+    [InlineData("https://cloud.sk/remote.php/dav/files/ja/Moje%20veci/?x=1", "davs://cloud.sk/remote.php/dav/files/ja/Moje veci/")]
+    [InlineData("http://nas:5005", "dav://nas:5005")]
+    [InlineData("sftp://a@server/x%20y", "sftp://a@server/x%20y")]
+    public void WebAddress_BecomesWebDav(string text, string expected) => Assert.Equal(expected, RemotePath.FromWebAddress(text));
 
     [Fact]
     public void Password_InUrl_IsDropped() => Assert.Equal(@"sftp:\meno@server\x", RemotePath.Normalize("sftp://meno:tajne@server/x"));
