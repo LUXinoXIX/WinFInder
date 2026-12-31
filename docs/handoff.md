@@ -719,4 +719,4 @@ Podľa návodu `docs/aktualizacie-github.md` (varianta **A**: repozitár je vere
 - `PaneViews.xaml` = Zoznam, Ikony a Galéria jedného panela, okno má dve. Stav je v `PaneState` (`View`, `ViewColumn`, `ResetViewColumn`); veľkosť ikon a písma (Ctrl+J) sa nastavuje pre každý panel podľa jeho priečinka. V polovičnom paneli sa stĺpce Zoznamu zúžia, kým ich používateľ nezmení ručne.
 - Kopírovať / Presunúť do druhého panela a hlavička panela berú **zobrazený** priečinok (`ShownPath`), nie vybraný podpriečinok.
 - Pamätá sa po reštarte, v Plochách aj pri znovuotvorení karty (`TabSession.SecondView`).
-- Screenshoty `175`–`178` (`--dual-view list|icons|columns|gallery`); `178` je skutočná myš a klávesnica (`view:<zobrazenie>`), výsledok súborov je v logu CI.
+- Prázdny priečinok má text aj v Zozname, Ikonách a Galérii. Screenshoty `175`–`179` (`--dual-view list|icons|columns|gallery`); `178` je skutočná myš a klávesnica (`view:<zobrazenie>`), výsledok súborov je v logu CI.

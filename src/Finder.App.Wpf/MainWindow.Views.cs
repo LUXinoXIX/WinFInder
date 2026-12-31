@@ -132,8 +132,18 @@ public partial class MainWindow
             view.Views.IconsList.Visibility = Shown(ViewMode.Icons);
             view.Views.GalleryHost.Visibility = Shown(ViewMode.Gallery);
 
+            UpdateEmptyText(pane);
+
             Visibility Shown(ViewMode mode) => pane.View == mode && !_searchActive ? Visibility.Visible : Visibility.Collapsed;
         }
+    }
+
+    private void UpdateEmptyText(PaneState pane)
+    {
+        var text = ViewOf(pane).Views.EmptyText;
+        var column = pane.View == ViewMode.Columns || _searchActive ? null : pane.Nav.Columns.ElementAtOrDefault(pane.ViewColumn);
+        text.Visibility = column is { Items.Count: 0 } ? Visibility.Visible : Visibility.Collapsed;
+        if (column is not null) text.Text = column.Error ?? (column.IsFiltered ? T("Filtru nič nezodpovedá") : T("Prázdny priečinok"));
     }
 
     /// <summary>Volá sa po každej zmene modelu.</summary>
@@ -162,6 +172,7 @@ public partial class MainWindow
         pane.ViewColumn = Math.Clamp(pane.ViewColumn, 0, last);
         var column = columns[pane.ViewColumn];
         if (ReferenceEquals(pane, _tab.Active)) SetActiveColumn(pane.ViewColumn);
+        UpdateEmptyText(pane);
 
         _syncingAltView = true;
         try

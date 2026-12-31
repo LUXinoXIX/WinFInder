@@ -249,7 +249,8 @@ Shot '102-dual-he'             'light' $logo '--dual Fotky --lang he'
 Shot '103-dual-hybrid'         'light' $logo '--dual Projekty --style hybrid'
 Shot '104-dual-search'         'light' $logo '--dual Fotky --search "a"'
 # Každý panel má vlastné zobrazenie
-Shot '175-dual-list-icons'     'light' $logo '--view list --dual Fotky --dual-view icons --lang sk'
+Shot '175-dual-list-icons'     'light' $logo '--view list --dual Projekty --dual-view icons --lang sk'
+Shot '179-dual-empty-icons'    'light' $logo '--view list --dual Fotky --dual-view icons --lang sk'
 Shot '176-dual-gallery-dark'   'dark'  $logo '--view gallery --dual . --dual-view list --dual-select "Zoznam úloh.txt" --lang sk'
 Shot '177-dual-icons-he'       'light' $logo '--view icons --dual Projekty --dual-view columns --lang he'
 # Druhý riadok lišty s ďalšími funkciami (dvojitá šípka vpravo)

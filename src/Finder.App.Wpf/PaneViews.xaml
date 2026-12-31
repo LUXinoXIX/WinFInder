@@ -115,7 +115,7 @@
     <Grid x:Name="GalleryHost" Visibility="Collapsed">
       <Grid.RowDefinitions>
         <RowDefinition Height="*"/>
-        <RowDefinition Height="144"/>
+        <RowDefinition Height="160"/>   <!-- dlaždica aj vodorovný posuvník -->
       </Grid.RowDefinitions>
       <Grid Grid.Row="0" Background="{DynamicResource FinderPreviewBackgroundBrush}">
         <Image x:Name="GalleryImage" Margin="24" Stretch="Uniform" StretchDirection="DownOnly"
@@ -160,5 +160,8 @@
         </ListBox.ItemTemplate>
       </ListBox>
     </Grid>
+    <!-- Prázdny priečinok alebo chyba (prístup zamietnutý…), ako v stĺpcoch -->
+    <TextBlock x:Name="EmptyText" Margin="16,52,16,0" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Top" Visibility="Collapsed"
+               IsHitTestVisible="False" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
   </Grid>
 </UserControl>
