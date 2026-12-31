@@ -30,6 +30,28 @@ public sealed class FileTransferTests : IDisposable
     private static readonly Func<IReadOnlyList<string>, Task<ConflictChoice>> NoConflicts =
         names => throw new InvalidOperationException("nečakaná zhoda: " + string.Join(", ", names));
 
+    /// <summary>WebDAV: server prerušené nahrávanie ešte len spracúva a súbor vytvorí až po prvom pokuse o zmazanie.</summary>
+    [Fact]
+    public async Task Cancelled_Upload_IsRemoved_EvenWhenServerCreatesItLater()
+    {
+        Local("a.txt", "ahoj");
+        var created = false;
+        _server.OnUpload = path =>
+        {
+            _server.Items.Remove(path);
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(100);
+                _server.File(path, "ah");
+                created = true;
+            });
+            throw new OperationCanceledException();
+        };
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => FileTransfer.CopyAsync(_local, [Local("a.txt")], _remote, "/", NoConflicts, null, default));
+        Assert.True(created);
+        Assert.Equal(new[] { "/" }, _server.Items.Keys);
+    }
+
     [Fact]
     public async Task Folder_ToServerAndBack()
     {

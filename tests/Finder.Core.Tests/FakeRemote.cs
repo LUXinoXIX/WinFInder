@@ -69,6 +69,7 @@ internal sealed class FakeServer
         }
         public Task DeleteFileAsync(string path, CancellationToken token)
         {
+            if (!server.Items.ContainsKey(path)) throw new FileNotFoundException(path);
             if (server.Items[path] is null && !server.Links.Contains(path)) throw new IOException("priečinok");
             server.Items.Remove(path);
             return Task.CompletedTask;
