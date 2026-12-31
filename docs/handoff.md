@@ -654,7 +654,7 @@ Podľa návodu `docs/aktualizacie-github.md` (varianta **A**: repozitár je vere
 
 ### 8.49 Druhý riadok lišty (30. 12. 2026, schválené používateľom)
 - Dvojitá šípka úplne vpravo alebo **Ctrl+Shift+E** ukáže pod lištou riadok ikoniek s popismi. V základe je skrytý; stav si Finder pamätá (`AppSettings.MoreToolbar`). „Štítky" sa z hornej lišty presunuli sem.
-- Tlačidlá sú v `MainWindow.MoreBar.cs`, `CreateMoreTools`: nová funkcia = jeden riadok. Schválené poradie: Štítky, Plochy | Zásobník, Akcie, Archív, Premenovať | Filter, Miesto, Duplikáty, Porovnať | Server. **Pridávať len hotové funkcie**, zatiaľ sú tam Štítky, Zásobník (s počtom), Akcie, Archív, Premenovať, Filter a Miesto.
+- Tlačidlá sú v `MainWindow.MoreBar.cs`, `CreateMoreTools`: nová funkcia = jeden riadok. Schválené poradie: Štítky, Plochy | Zásobník, Akcie, Archív, Premenovať | Filter, Miesto, Duplikáty, Porovnať | Server. **Pridávať len hotové funkcie**, zatiaľ sú tam Štítky, Zásobník (s počtom), Akcie, Archív, Premenovať, Filter, Miesto, Duplikáty a Porovnať.
 - Pravidlo používateľa: nové ikonky najprv ukázať na návrhu, základná lišta ostáva malá. Screenshoty `107`–`110` (`--more`).
 
 ### 8.50 Filter v priečinku (30. 12. 2026)
@@ -666,3 +666,10 @@ Podľa návodu `docs/aktualizacie-github.md` (varianta **A**: repozitár je vere
 - Tlačidlo **Miesto** v druhom riadku lišty alebo pravý klik na prázdne miesto: okno s obsahom vybraného (inak otvoreného) priečinka alebo disku od najväčšieho, s pásikom a podielom. Dvojklik, Enter alebo → vojde dovnútra, Backspace alebo ← späť. Záložka „Najväčšie súbory" ukáže 200 najväčších v celom strome. Okno nič nemaže, „Zobraziť v priečinku" ukáže položku vo Findri.
 - `Finder.Core/Storage/DiskUsage` prejde strom raz na pozadí (dá sa zrušiť), číta len výpisy. Junction a symlink sa neprechádzajú, súbory len online z OneDrive majú 0, neprístupné priečinky sa spočítajú do poznámky. V priečinku sa pamätá 100 najväčších súborov, ostatné sú „Ostatné menšie súbory".
 - Obmedzenie: ráta sa veľkosť súboru, nie obsadené bloky; hardlinky (WinSxS) sa rátajú viackrát. Screenshoty `117`–`119` (`--usage folders|files`).
+
+### 8.52 Duplikáty a Porovnať priečinky (31. 12. 2026)
+- **Duplikáty** (druhý riadok lišty): súbory s rovnakým obsahom vo vybranom alebo otvorenom priečinku. `Finder.Core/Storage/DuplicateFinder`: veľkosť → prvých 64 kB → SHA-256 celého súboru. Vynechá prázdne, skryté a systémové súbory, odkazy, priečinky programov a súbory len online (nič sa nesťahuje).
+- Nič nie je vopred vybrané. Posledný nevybraný súbor skupiny sa vybrať nedá a `SafeToDelete` to pred zmazaním overí ešte raz na disku (originál existuje a nezmenil sa). Maže `DeleteAsync` hlavného okna do Koša, funguje Ctrl+Z.
+- **Porovnať**: dva vybrané priečinky, inak priečinky v dvoch paneloch, inak sa druhý vyberie v dialógu. `FolderCompare`: rovnaká veľkosť a čas (± 2 s) = rovnaké; pri inom čase a rovnakej veľkosti rozhodne obsah. Chýbajúci priečinok je jeden riadok. Neprístupný priečinok sa vynechá na oboch stranách.
+- Kopíruje sa len zaškrtnuté v otvorenej záložke, `CopyAcrossAsync` = jedna operácia Windows a jedno Späť (vráti nové položky, nie prepísané súbory). Novší súbor sa starším neprepíše, nič sa nemaže.
+- Spoločné: `ToolWindow`, `CheckRow`, štýl `ToolRow`, `FolderWalk`. Obmedzenie: hardlinky sa ukážu ako duplikáty, hoci miesto nezaberajú. Screenshoty `129`–`136`; `132` a `136` naozaj mažú a kopírujú, výsledok je v logu CI.

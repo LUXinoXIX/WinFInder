@@ -266,6 +266,43 @@ Shot '117-usage'            'light' '' '--usage folders --lang sk' $usage
 Shot '118-usage-files-dark' 'dark'  '' '--usage files --lang sk' $usage
 Shot '119-usage-he'         'light' '' '--usage folders --lang he' $usage
 Remove-Item -Recurse -Force (Split-Path $usage)
+# Duplikáty: tri rovnaké fotky a dve rovnaké zmluvy; pri „delete" idú kópie naozaj do Koša
+$dup = Join-Path $env:TEMP 'finder-duplikaty\Dokumenty'
+$random = New-Object System.Random 7
+$made = Get-Date '2026-03-01'
+foreach ($set in @(@(4800KB, 'Fotky\Dovolenka\more.jpg', 'Fotky\more - kópia.jpg', 'Stiahnuté\more (1).jpg'), @(620KB, 'Zmluvy\Zmluva.pdf', 'Stiahnuté\Zmluva.pdf'), @(620KB, 'Zmluvy\Dodatok.pdf'))) {
+    $bytes = New-Object byte[] ([int]$set[0]); $random.NextBytes($bytes)
+    foreach ($f in $set[1..($set.Count - 1)]) {
+        $file = Join-Path $dup $f
+        New-Item -ItemType Directory -Force (Split-Path $file) | Out-Null
+        [System.IO.File]::WriteAllBytes($file, $bytes)
+        $made = $made.AddDays(9); $item = Get-Item $file; $item.CreationTime = $made; $item.LastWriteTime = $made
+    }
+}
+Shot '129-duplicates'         'light' '' '--duplicates list --lang sk' $dup
+Shot '130-duplicates-dark'    'dark'  '' '--duplicates select --lang sk' $dup
+Shot '131-duplicates-he'      'light' '' '--duplicates select --lang he' $dup
+Shot '132-duplicates-delete'  'light' '' '--duplicates delete --lang sk' $dup
+$left = (Get-ChildItem $dup -Recurse -File | ForEach-Object { $_.FullName.Substring($dup.Length + 1) } | Sort-Object) -join ', '
+Write-Host "duplikáty, ostalo (má byť Fotky\Dovolenka\more.jpg, Zmluvy\Dodatok.pdf, Zmluvy\Zmluva.pdf): $left"
+Remove-Item -Recurse -Force (Split-Path $dup)
+# Porovnať priečinky; „--compare-copy" naozaj skopíruje chýbajúce
+$cmp = Join-Path $env:TEMP 'finder-porovnanie'
+foreach ($f in @(@('Projekty\Navrh.txt', 'a', 1), @('Zaloha\Navrh.txt', 'a', 1), @('Projekty\Rozpocet.txt', 'novy rozpocet', 9), @('Zaloha\Rozpocet.txt', 'stary', 2),
+                 @('Projekty\Texty\Uvod.txt', 'uvod', 3), @('Zaloha\Texty\Uvod.txt', 'uvod po oprave', 7), @('Projekty\Texty\Zaver.txt', 'zaver', 5),
+                 @('Projekty\Fotky\a.txt', 'a', 4), @('Zaloha\Stare\b.txt', 'b', 2), @('Zaloha\Poznamky.txt', 'p', 6))) {
+    $file = Join-Path $cmp $f[0]
+    New-Item -ItemType Directory -Force (Split-Path $file) | Out-Null
+    Set-Content $file $f[1]; (Get-Item $file).LastWriteTime = (Get-Date '2026-05-01').AddDays($f[2])
+}
+$cmpRight = "--compare `"$(Join-Path $cmp 'Zaloha')`""
+Shot '133-compare'       'light' '' "$cmpRight --lang sk" (Join-Path $cmp 'Projekty')
+Shot '134-compare-dark'  'dark'  '' "$cmpRight --lang de" (Join-Path $cmp 'Projekty')
+Shot '135-compare-he'    'light' '' "$cmpRight --lang he" (Join-Path $cmp 'Projekty')
+Shot '136-compare-copy'  'light' '' "$cmpRight --compare-copy --lang sk" (Join-Path $cmp 'Projekty')
+$right = (Get-ChildItem (Join-Path $cmp 'Zaloha') -Recurse -File | ForEach-Object { $_.FullName.Substring($cmp.Length + 1) } | Sort-Object) -join ', '
+Write-Host "porovnanie, v Zaloha (má pribudnúť Fotky\a.txt a Texty\Zaver.txt): $right; Rozpocet: $(Get-Content (Join-Path $cmp 'Zaloha\Rozpocet.txt'))"
+Remove-Item -Recurse -Force $cmp
 Shot '110-more-bar-de'         'light' $logo '--more --lang de'
 # Skutočná klávesnica a myš: zapnúť, Tab, klik do druhého panela, kopírovať, presunúť, vrátiť, vypnúť.
 $dualDir = Join-Path $env:TEMP 'finder-dva-panely'
