@@ -1,0 +1,7 @@
+start: windows=1 tabs=1 focus=ListBoxItem selected=logo.png shelf=0(closed) undo=none redo=none folder=D:\a\WinFInder\WinFInder\tests\fixtures\Dokumenty\Projekty\Finder pre Windows items=6 panes=1
+tool:Actions: clicked menu=[Rotate left, Rotate right, Convert to JPG, Smaller copy, Create PDF] tabs=1 focus=ContextMenu selected=logo.png shelf=0(closed) undo=none redo=none folder=D:\a\WinFInder\WinFInder\tests\fixtures\Dokumenty\Projekty\Finder pre Windows items=6 panes=1
+tool:Archive: clicked menu=[Compress to ZIP, 7z (smallest, slower), TAR.GZ (Linux, Mac), TAR (no compression)] tabs=1 focus=ContextMenu selected=logo.png shelf=0(closed) undo=none redo=none folder=D:\a\WinFInder\WinFInder\tests\fixtures\Dokumenty\Projekty\Finder pre Windows items=6 panes=1
+tool:Shelf: clicked menu=[] tabs=1 focus=ListBoxItem selected=logo.png shelf=0(open) undo=none redo=none folder=D:\a\WinFInder\WinFInder\tests\fixtures\Dokumenty\Projekty\Finder pre Windows items=6 panes=1
+row:Zmluvy: tabs=1 focus=ListBoxItem selected=Zmluvy shelf=0(open) undo=none redo=none folder=D:\a\WinFInder\WinFInder\tests\fixtures\Dokumenty\Projekty\Zmluvy items=0 panes=1
+tool:Actions: disabled tabs=1 focus=ListBoxItem selected=Zmluvy shelf=0(open) undo=none redo=none folder=D:\a\WinFInder\WinFInder\tests\fixtures\Dokumenty\Projekty\Zmluvy items=0 panes=1
+tool:Filter: clicked menu=[] tabs=1 focus=ListBoxItem selected=Zmluvy shelf=0(open) undo=none redo=none folder=D:\a\WinFInder\WinFInder\tests\fixtures\Dokumenty\Projekty\Zmluvy items=0 filter= panes=1

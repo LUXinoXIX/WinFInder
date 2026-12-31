@@ -1,0 +1,18 @@
+OK otočenie JPG doprava: červená hore (1500, 3000, R, B)
+OK otočenie JPG bez prekódovania
+OK prúd NTFS (štítky) ostal
+OK otočenie PNG doľava: modrá hore (400, 800, B, R)
+OK otočenie PNG späť (800, 400, R, B)
+OK prevod otočeného JPG na PNG Pláž.png (1500, 3000, R, B)
+OK zmenšenie na 640 px Pláž 640 px.jpg (320, 640, R, B)
+OK menší obrázok sa nezväčší
+OK priehľadný PNG na JPG je biely (100, 50, W, W)
+OK HEIC na JPG iPhone.jpg (200, 400, R, B)
+OK HEIC na JPG: dátum fotenia
+OK HEIC zmenšenie (50, 100, R, B)
+OK HEIC do PDF iPhone.pdf
+OK HEIC náhľad
+OK PDF má dve strany Pláž.pdf
+OK PDF strana 1 (794, 1123, R, B)
+OK PDF strana 2 (1123, 794, R, B)
+OK poškodený obrázok má zrozumiteľnú chybu “zlý.webp”: Windows has no codec for this image format, or the file is damaged.
