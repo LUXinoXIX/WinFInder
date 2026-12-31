@@ -43,6 +43,7 @@ public partial class MainWindow
     private void SetView(ViewMode mode)
     {
         if (ColumnsScroll is null) return;   // počas InitializeComponent
+        if (_tab?.Right is not null) mode = ViewMode.Columns;   // dva panely majú vždy stĺpce
         _view = mode;
         if (_searchActive) EndSearch(restoreFocus: false);
         ColumnsScroll.Visibility = mode == ViewMode.Columns ? Visibility.Visible : Visibility.Collapsed;
@@ -50,6 +51,7 @@ public partial class MainWindow
         IconsList.Visibility = mode == ViewMode.Icons ? Visibility.Visible : Visibility.Collapsed;
         GalleryHost.Visibility = mode == ViewMode.Gallery ? Visibility.Visible : Visibility.Collapsed;
         _resetViewColumn = true;
+        UpdateDualLayout();
 
         if (mode == ViewMode.Columns)
         {
@@ -157,6 +159,7 @@ public partial class MainWindow
         if (index + 1 < _nav.Columns.Count)
         {
             _viewColumn = index + 1;
+            if (_nav.FilterPath is not null) _nav.SetFilter(null);   // filter patril priečinku, z ktorého sa odišlo
             UpdateAltView();
             FocusAltView();
         }

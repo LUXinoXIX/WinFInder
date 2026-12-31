@@ -46,8 +46,7 @@ public partial class MainWindow
         SaveTabState();
         var tabs = new List<TabSession>();
         foreach (var tab in _tabs.Tabs)
-            if (tab.Nav.CurrentPath is { } path)
-                tabs.Add(new TabSession(path, tab.Nav.RootPath, tab.View.ToString()));
+            if (SessionOf(tab) is { } session) tabs.Add(session);
         return new WindowSession(tabs, Math.Max(0, _tabs.ActiveIndex));
     }
 
@@ -87,14 +86,38 @@ public partial class MainWindow
     private async Task RestoreTabsAsync(WindowSession window)
     {
         ApplyViewName(window.Tabs[0].View);
+        RestoreSecondPane(window.Tabs[0]);
         for (var i = 1; i < window.Tabs.Count; i++)
         {
-            var tab = window.Tabs[i];
-            NewTab(tab.Path, tab.Root);
-            ApplyViewName(tab.View);
+            OpenTabSession(window.Tabs[i]);
             await Task.Delay(50);
         }
         SelectTab(window.Active);
+    }
+
+    /// <summary>Karta na uloženie alebo presun do iného okna (oba panely).</summary>
+    private static TabSession? SessionOf(TabState tab)
+    {
+        if (tab.Left.Nav.CurrentPath is not { } path) return null;
+        var view = tab.Right is null ? tab.View : tab.SingleView;
+        var session = new TabSession(path, tab.Left.Nav.RootPath, view.ToString());
+        return tab.Right?.Nav.CurrentPath is { } second
+            ? session with { Second = second, SecondRoot = tab.Right.Nav.RootPath, SecondActive = tab.RightActive }
+            : session;
+    }
+
+    private void OpenTabSession(TabSession session)
+    {
+        NewTab(session.Path, session.Root);
+        ApplyViewName(session.View);
+        RestoreSecondPane(session);
+    }
+
+    private void RestoreSecondPane(TabSession session)
+    {
+        if (session.Second is not { } second) return;
+        OpenSecondPane(second, session.SecondRoot);
+        if (session.SecondActive) SwitchPane(_tab.Right!, focus: true);
     }
 
     /// <summary>Ďalšie okná relácie, posunuté ako pri Ctrl+N.</summary>

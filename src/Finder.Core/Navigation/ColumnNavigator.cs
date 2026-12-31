@@ -63,6 +63,43 @@ public sealed class ColumnNavigator
         }
     }
 
+    /// <summary>Priečinok so zapnutým filtrom; null = žiadny. Zruší sa sám, keď sa priečinok prestane zobrazovať.</summary>
+    public string? FilterPath { get; private set; }
+    public string FilterText { get; private set; } = "";
+
+    /// <summary>Stĺpec so zapnutým filtrom.</summary>
+    public Column? FilteredColumn => FilterPath is { } path ? _columns.FirstOrDefault(c => NavigationHistory.Same(c.Path, path)) : null;
+
+    /// <summary>
+    /// Filter v zobrazenom priečinku (<see cref="NameFilter"/>); prázdny text ukáže všetko, <paramref name="path"/> null filter vypne.
+    /// Z disku sa nič nečíta. Ak filter skryje vybranú položku, výber sa zruší, aby sa nepracovalo s niečím, čo nevidno.
+    /// </summary>
+    public void SetFilter(string? path, string text = "")
+    {
+        FilterPath = path;
+        FilterText = path is null ? "" : text;
+        RaiseChanged();
+    }
+
+    private void RaiseChanged()
+    {
+        if (FilteredColumn is null)
+        {
+            FilterPath = null;
+            FilterText = "";
+        }
+        for (var i = 0; i < _columns.Count; i++)
+        {
+            var column = _columns[i];
+            var wanted = FilterPath is { } path && NavigationHistory.Same(column.Path, path) && !string.IsNullOrWhiteSpace(FilterText) ? FilterText : null;
+            if (column.Filter == wanted) continue;
+            var hadSelection = column.Selected is not null;
+            _columns[i] = column.WithFilter(wanted);
+            if (hadSelection && _columns[i].Selected is null) _columns.RemoveRange(i + 1, _columns.Count - i - 1);
+        }
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>Práve beží načítavanie (výber, otvorenie, obnovenie).</summary>
     public bool IsBusy => _running > 0;
 
@@ -109,7 +146,7 @@ public sealed class ColumnNavigator
             _columns[columnIndex + 1].Selected = null;
             _columns[columnIndex + 1].MultiSelection = null;
             column.MultiSelection = null;
-            Changed?.Invoke(this, EventArgs.Empty);
+            RaiseChanged();
             return;
         }
 
@@ -142,7 +179,7 @@ public sealed class ColumnNavigator
             _columns.Add(child);
             _history.Visit(child.Path, RootPath);
         }
-        Changed?.Invoke(this, EventArgs.Empty);
+        RaiseChanged();
     }
 
     /// <summary>
@@ -162,7 +199,7 @@ public sealed class ColumnNavigator
         column.MultiSelection = ordered;
         column.Selected = primary is not null && ordered.Contains(primary) ? primary : ordered[^1];
         _columns.RemoveRange(columnIndex + 1, _columns.Count - columnIndex - 1);
-        Changed?.Invoke(this, EventArgs.Empty);
+        RaiseChanged();
         return Task.CompletedTask;
     }
 
@@ -241,7 +278,7 @@ public sealed class ColumnNavigator
         token.ThrowIfCancellationRequested();
         _columns.Clear();
         _columns.AddRange(fresh);
-        Changed?.Invoke(this, EventArgs.Empty);
+        RaiseChanged();
     }
 
     private async Task OpenCoreAsync(string path, string? root, bool record, CancellationToken cancellationToken)
@@ -278,8 +315,9 @@ public sealed class ColumnNavigator
         token.ThrowIfCancellationRequested();
         _columns.Clear();
         _columns.AddRange(fresh);
+        FilterPath = null;   // otvorenie miesta ukáže jeho celý obsah
         if (record) _history.Visit(segments[^1].FullPath, fresh[0].Path);
-        Changed?.Invoke(this, EventArgs.Empty);
+        RaiseChanged();
     }
 
     /// <summary>Index časti cesty, ktorá je koreňom. Ak root nie je predkom cesty, koreň je samotná cesta.</summary>

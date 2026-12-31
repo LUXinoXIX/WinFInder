@@ -25,6 +25,22 @@ public class SessionStateTests
     }
 
     [Fact]
+    public void Prepare_keeps_second_pane_only_when_it_exists()
+    {
+        var saved = new List<WindowSession>
+        {
+            new([new(@"C:\a", Second: @"C:\b", SecondRoot: @"X:\", SecondActive: true),
+                 new(@"C:\c", Second: @"X:\odpojene", SecondActive: true)]),
+        };
+        var tabs = SessionState.Prepare(saved, p => !p.StartsWith("X:"))[0].Tabs;
+        Assert.Equal(@"C:\b", tabs[0].Second);
+        Assert.Null(tabs[0].SecondRoot);
+        Assert.True(tabs[0].SecondActive);
+        Assert.Null(tabs[1].Second);
+        Assert.False(tabs[1].SecondActive);
+    }
+
+    [Fact]
     public void Prepare_moves_active_when_active_tab_is_missing()
     {
         var saved = new List<WindowSession> { new([new(@"C:\a"), new(@"C:\zmazane")], Active: 1) };

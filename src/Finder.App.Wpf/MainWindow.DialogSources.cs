@@ -26,7 +26,7 @@ public partial class MainWindow
     {
         var windows = Application.Current.Windows.OfType<MainWindow>().ToList();
         if (LastActive is { } last && windows.Remove(last)) windows.Insert(0, last);
-        var tabs = windows.SelectMany(w => w._tabs.Tabs.Select(t => t.Nav.CurrentPath)).ToList();
+        var tabs = windows.SelectMany(w => w._tabs.Tabs.SelectMany(t => t.Panes).Select(p => p.Nav.CurrentPath)).ToList();
         return (LastActive?.CurrentFolderForDialogs, tabs);
     }
 }
