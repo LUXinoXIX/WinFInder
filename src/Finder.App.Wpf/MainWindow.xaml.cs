@@ -202,6 +202,7 @@ public partial class MainWindow : Window
         }
 
         if (options.About) AboutDialog.Show(RootGrid);
+        if (options.Licenses) LicensesDialog.Show(RootGrid);
         if (options.Settings) ShowSettings();
         if (options.QuickLook) ToggleQuickLook();
         if (options.Usage is { } usage && ShowDiskUsage(_nav.CurrentPath) is { } usageWindow)
@@ -667,6 +668,7 @@ public partial class MainWindow : Window
         if (AboutDialog.IsOpen(RootGrid))
         {
             if (e.Key is Key.Escape or Key.Enter) AboutDialog.Close(RootGrid);
+            else if (Keyboard.FocusedElement is TextBox { Tag: LicensesDialog.TextTag }) return;   // posúvanie, výber a kopírovanie textu licencií
             e.Handled = e.Key != Key.Tab;
             return;
         }

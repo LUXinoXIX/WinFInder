@@ -158,6 +158,10 @@ if (-not $dlg.HasExited) { $dlg.Kill() }
 # O aplikácii (dialóg v okne) a Kôš / Tento počítač vo Finderi
 Shot '23-about'             'light' $logo '--about'
 Shot '24-about-dark'        'dark'  $logo '--about'
+Shot '163-about-sk'         'light' $logo '--about --lang sk'
+Shot '160-about-de'         'light' $logo '--about --lang de'
+Shot '161-about-he'         'dark'  $logo '--about --lang he'
+Shot '162-licenses'         'light' $logo '--licenses'
 Shot '25-this-pc'           'light' '' '' 'shell:MyComputerFolder'
 # Do Koša dať pár ukážkových súborov (kópie mimo fixtures), aby nebol prázdny
 try {
