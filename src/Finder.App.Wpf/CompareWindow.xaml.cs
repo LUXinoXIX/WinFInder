@@ -54,6 +54,8 @@ public partial class CompareWindow : ToolWindow
         RightPath.Text = right;
         // Dva priečinky s rovnakým názvom (Fotky na disku a na zálohe) rozlíši celá cesta.
         if (_leftName.Equals(_rightName, StringComparison.OrdinalIgnoreCase)) (_leftName, _rightName) = (left, right);
+        // Hebrejčina a arabčina: značka smeru za latinským názvom, inak sa úvodzovka a počet v zátvorke prehodia.
+        if (Loc.IsRightToLeft) (_leftName, _rightName) = (_leftName + "\u200F", _rightName + "\u200F");
         Loading = ScanAsync();
     }
 
