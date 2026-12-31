@@ -541,5 +541,19 @@
  "Ukázať v priečinku len položky s daným textom v názve (Ctrl+Shift+F)": "Im Ordner nur Elemente mit diesem Text im Namen anzeigen (Strg+Umschalt+F)",
  "Akcie": "Aktionen",
  "Rýchle akcie s vybranými obrázkami": "Schnellaktionen für die ausgewählten Bilder",
- "Komprimovať alebo rozbaliť vybrané položky": "Ausgewählte Elemente komprimieren oder entpacken"
+ "Komprimovať alebo rozbaliť vybrané položky": "Ausgewählte Elemente komprimieren oder entpacken",
+ "Miesto": "Speicher",
+ "Čo zaberá miesto": "Speicherbelegung",
+ "Čo zaberá miesto v priečinku alebo na disku": "Was im Ordner oder auf dem Laufwerk Speicher belegt",
+ "Podľa priečinkov": "Nach Ordnern",
+ "Najväčšie súbory": "Größte Dateien",
+ "Ostatné menšie súbory": "Weitere kleinere Dateien",
+ "Počítanie sa zrušilo.": "Berechnung abgebrochen.",
+ "Spočítať znova": "Neu berechnen",
+ "Dvojklik na priečinok ukáže, čo je v ňom.": "Doppelklick auf einen Ordner zeigt seinen Inhalt.",
+ "{0} súbor je len online a miesto nezaberá.": "{0} Datei ist nur online und belegt keinen Speicher.",
+ "{0} súbory sú len online a miesto nezaberajú.": "{0} Dateien sind nur online und belegen keinen Speicher.",
+ "{0} súborov je len online a miesto nezaberá.": "{0} Dateien sind nur online und belegen keinen Speicher.",
+ "Do {0} priečinka sa nedalo pozrieť.": "{0} Ordner konnte nicht gelesen werden.",
+ "Do {0} priečinkov sa nedalo pozrieť.": "{0} Ordner konnten nicht gelesen werden."
 }
