@@ -100,6 +100,9 @@ public sealed class AppOptions
     /// <summary>--shelf "a.txt|Fotky": položky v zásobníku súborov, relatívne k --open (screenshot).</summary>
     public IReadOnlyList<string> Shelf { get; init; } = Array.Empty<string>();
 
+    /// <summary>--shelf-open: zásobník súborov otvorený (screenshot).</summary>
+    public bool ShelfOpen { get; init; }
+
     public static AppOptions Parse(string[] args)
     {
         string? Get(string name)
@@ -145,6 +148,7 @@ public sealed class AppOptions
             About = args.Any(a => a.Equals("--about", StringComparison.OrdinalIgnoreCase)),
             SendKeys = Get("--send-keys"),
             Dual = Get("--dual"),
+            ShelfOpen = args.Any(a => a.Equals("--shelf-open", StringComparison.OrdinalIgnoreCase)),
             More = args.Any(a => a.Equals("--more", StringComparison.OrdinalIgnoreCase)),
             DualSelect = Get("--dual-select"),
             Filter = Get("--filter"),
