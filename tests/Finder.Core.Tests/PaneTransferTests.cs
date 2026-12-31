@@ -37,6 +37,24 @@ public class PaneTransferTests
     }
 
     [Theory]
+    [InlineData(@"C:\a\logo.png", @"sftp:\web@server\var\www")]
+    [InlineData(@"sftp:\web@server\var\www\logo.png", @"C:\a")]
+    [InlineData(@"sftp:\web@server\a\logo.png", @"ftp:\iny\b")]
+    [InlineData(@"C:\a\logo.png", @"sftp:\web@server")]
+    public void Servers_behave_like_folders(string source, string target)
+    {
+        Assert.True(PaneTransfer.CanCopy([source], target));
+        Assert.True(PaneTransfer.CanMove([source], target));
+    }
+
+    [Fact]
+    public void Server_folder_never_goes_into_itself()
+    {
+        Assert.False(PaneTransfer.CanCopy([@"sftp:\web@server\a"], @"sftp:\web@server\a\pod"));
+        Assert.False(PaneTransfer.CanMove([@"sftp:\web@server\a\logo.png"], @"sftp:\web@server\a"));
+    }
+
+    [Theory]
     [InlineData(false, false, true)]
     [InlineData(true, false, false)]
     [InlineData(false, true, false)]

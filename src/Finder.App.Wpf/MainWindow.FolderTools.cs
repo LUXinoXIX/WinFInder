@@ -31,7 +31,8 @@ public partial class MainWindow
         if (SelectedItems is [{ IsDirectory: true } a, { IsDirectory: true } b]) (left, right) = (a.FullPath, b.FullPath);
         else if (_tab.Right is { } pane) (left, right) = (_tab.Left.Nav.CurrentPath, pane.Nav.CurrentPath);
         else left = DiskUsageTarget;
-        if (left is null || !IsRealFolderPath(left)) return;
+        if (left is null || !IsRealFolderPath(left)) (left, right) = (DiskUsageTarget, null);   // v jednom paneli je server alebo virtuálne miesto
+        if (left is null) return;
         if (right is null || !IsRealFolderPath(right) || SamePath(left, right))
         {
             var dialog = new Microsoft.Win32.OpenFolderDialog { Title = F("S čím porovnať „{0}“", Path.GetFileName(left.TrimEnd('\\'))) };

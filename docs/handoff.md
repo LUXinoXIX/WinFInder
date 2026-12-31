@@ -654,7 +654,7 @@ Podľa návodu `docs/aktualizacie-github.md` (varianta **A**: repozitár je vere
 
 ### 8.49 Druhý riadok lišty (30. 12. 2026, schválené používateľom)
 - Dvojitá šípka úplne vpravo alebo **Ctrl+Shift+E** ukáže pod lištou riadok ikoniek s popismi. V základe je skrytý; stav si Finder pamätá (`AppSettings.MoreToolbar`). „Štítky" sa z hornej lišty presunuli sem.
-- Tlačidlá sú v `MainWindow.MoreBar.cs`, `CreateMoreTools`: nová funkcia = jeden riadok. Schválené poradie: Štítky, Plochy | Zásobník, Akcie, Archív, Premenovať | Filter, Miesto, Duplikáty, Porovnať | Server. **Pridávať len hotové funkcie**, zatiaľ sú tam Štítky, Zásobník (s počtom), Akcie, Archív, Premenovať, Filter, Miesto, Duplikáty a Porovnať.
+- Tlačidlá sú v `MainWindow.MoreBar.cs`, `CreateMoreTools`: nová funkcia = jeden riadok. Schválené poradie: Štítky, Plochy | Zásobník, Akcie, Archív, Premenovať | Filter, Miesto, Duplikáty, Porovnať | Server. **Pridávať len hotové funkcie**, zatiaľ sú tam Štítky, Zásobník (s počtom), Akcie, Archív, Premenovať, Filter, Miesto, Duplikáty, Porovnať a Server.
 - Pravidlo používateľa: nové ikonky najprv ukázať na návrhu, základná lišta ostáva malá. Screenshoty `107`–`110` (`--more`).
 
 ### 8.50 Filter v priečinku (30. 12. 2026)
@@ -667,7 +667,16 @@ Podľa návodu `docs/aktualizacie-github.md` (varianta **A**: repozitár je vere
 - `Finder.Core/Storage/DiskUsage` prejde strom raz na pozadí (dá sa zrušiť), číta len výpisy. Junction a symlink sa neprechádzajú, súbory len online z OneDrive majú 0, neprístupné priečinky sa spočítajú do poznámky. V priečinku sa pamätá 100 najväčších súborov, ostatné sú „Ostatné menšie súbory".
 - Obmedzenie: ráta sa veľkosť súboru, nie obsadené bloky; hardlinky (WinSxS) sa rátajú viackrát. Screenshoty `117`–`119` (`--usage folders|files`).
 
-### 8.52 Duplikáty a Porovnať priečinky (31. 12. 2026)
+### 8.52 Servery SFTP, FTPS a FTP (30. 12. 2026)
+- **Pripojenie:** Ctrl+K, pravý klik na Sieť / Počítače v sieti / Tento počítač → „Pripojiť sa k serveru…", alebo adresa `sftp://meno@server/priečinok` do adresného riadka. Do poľa Server sa dá vložiť celá adresa. SFTP vie heslo aj súkromný kľúč (OpenSSH, PEM, PPK), FTP aj anonymne. Tlačidlo Server je v druhom riadku lišty (Ctrl+Shift+E).
+- **Cesty:** vnútri `sftp:\meno@server\priečinok` (jedno `\`, aby cestu nepokazil `Path.GetDirectoryName`), používateľ vidí `sftp://…` (`RemotePath.Display`). Rozlišuje sa cez `RemotePath.IsRemote`.
+- **Jadro** `Finder.Core/Remote`: `RemoteConnections` (najviac 3 pripojenia na server, heslo a totožnosť servera), `RemoteFolderProvider` (stĺpce, zoznam, hľadanie), `FileTransfer` (kopírovanie, presun, premenovanie, mazanie), `LocalFileStore`. **Klienti** `Finder.Remote`: SSH.NET, FluentFTP (obe MIT, `docs/licencie-kniznic.md`).
+- **Bezpečnosť:** heslo len v Správcovi poverení Windowsu a len na želanie. Kľúč servera SSH a neoverený certifikát TLS potvrdí používateľ ešte pred odoslaním hesla; pri zmene odtlačku je varovanie. Nahrávaný súbor má dočasný názov a pôvodný nahradí až celý. Stiahnuté súbory z internetu majú Mark of the Web, názvy zo servera sa očistia (`RemotePath.LocalName`).
+- **Práca so súbormi:** kopírovať, vystrihnúť, prilepiť, ťahať medzi oknami Findra, kopírovať a presúvať medzi dvoma panelmi, Kopírovať do / Presunúť do (aj uložené servery), premenovať, duplikovať, nový priečinok, zmazať. Okno priebehu so Zrušiť sa ukáže po 0,6 s. Otvorený súbor je dočasná kópia; po uložení Finder ponúkne nahratie zmien (`RemoteFiles.cs`).
+- **Obmedzenia:** mazanie na serveri je natrvalo a zmeny na serveri sa nedajú vrátiť cez Ctrl+Z. Ťahať zo servera priamo do Prieskumníka alebo iného programu sa nedá. Náhľad a Quick Look zo servera nič nesťahujú (ikona a údaje). Po skončení Findra sa už otvorené súbory na server neponúknu. Karty so serverom sa po reštarte neobnovia. Zmeny od iných ľudí sa ukážu po F5. FTPS servery, ktoré vyžadujú obnovenie relácie TLS pre dátové spojenie, môžu prenos odmietnuť (.NET to nevie riadiť). SSH agent (Pageant) nie je podporený.
+- **Overenie v CI:** `tools/remote-test-server.py` (SFTP 42022, FTP 42023, FTPS 42024), testy `RemoteServerTests`, screenshoty `140`–`150` (`150`: kopírovanie a presun medzi serverom a počítačom v dvoch paneloch). **Neoverené:** skutočné servery používateľa, úprava súboru vo Worde a nahratie späť, otázky na heslo a odtlačok (v CI sa preskakujú).
+
+### 8.53 Duplikáty a Porovnať priečinky (31. 12. 2026)
 - **Duplikáty** (druhý riadok lišty): súbory s rovnakým obsahom vo vybranom alebo otvorenom priečinku. `Finder.Core/Storage/DuplicateFinder`: veľkosť → prvých 64 kB → SHA-256 celého súboru. Vynechá prázdne, skryté a systémové súbory, odkazy, priečinky programov a súbory len online (nič sa nesťahuje).
 - Nič nie je vopred vybrané. Posledný nevybraný súbor skupiny sa vybrať nedá a `SafeToDelete` to pred zmazaním overí ešte raz na disku (originál existuje a nezmenil sa). Maže `DeleteAsync` hlavného okna do Koša, funguje Ctrl+Z.
 - **Porovnať**: dva vybrané priečinky, inak priečinky v dvoch paneloch, inak sa druhý vyberie v dialógu. `FolderCompare`: rovnaká veľkosť a čas (± 2 s) = rovnaké; pri inom čase a rovnakej veľkosti rozhodne obsah. Chýbajúci priečinok je jeden riadok. Neprístupný priečinok sa vynechá na oboch stranách.

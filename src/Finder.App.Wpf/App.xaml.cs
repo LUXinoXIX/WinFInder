@@ -137,6 +137,8 @@ public partial class App : Application
                 FinderApp.MainWindow.OpenFromOtherInstance(args, from);
             }));
             KeepExplorerIntegration();
+            Exit += (_, _) => RemoteFiles.CleanUp();
+            _ = System.Threading.Tasks.Task.Run(RemoteFiles.DeleteOld);
             TaskbarJumpList.Schedule();   // ponuka ikony na paneli úloh: Pripnuté, Často používané
             DialogSwitcher.Apply();       // Ctrl+G a tlačidlo pri dialógoch Otvoriť / Uložiť ako iných aplikácií
         }

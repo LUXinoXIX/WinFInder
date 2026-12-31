@@ -49,7 +49,7 @@ public partial class MainWindow
 
     private PaneState CreatePane()
     {
-        var nav = new ColumnNavigator(new Finder.Core.Archives.ZipFolderProvider(new VirtualFolderProvider(new FileSystemProvider())), new ItemComparer(_sortField, _sortDescending))
+        var nav = new ColumnNavigator(CreateProvider(new Finder.Core.Archives.ZipFolderProvider(new VirtualFolderProvider(new FileSystemProvider()))), new ItemComparer(_sortField, _sortDescending))
         {
             IncludeHidden = HiddenToggle?.IsChecked == true,
             ComparerFor = ComparerFor,
@@ -94,7 +94,7 @@ public partial class MainWindow
     {
         while (_closedTabs.Take() is { } closed)
         {
-            if (await ExistingSessionAsync(new() { closed.Session }) is not [var window, ..]) continue;
+            if (await ExistingSessionAsync(new() { closed.Session }, servers: true) is not [var window, ..]) continue;
             if (closed.Index is { } index)
             {
                 NewTab(window.Tabs[0].Path, window.Tabs[0].Root, index);

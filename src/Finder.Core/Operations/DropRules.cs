@@ -27,7 +27,9 @@ public static class DropRules
             if (normalizedTarget.StartsWith(s + "\\", StringComparison.OrdinalIgnoreCase)) return DropAction.None;   // do vlastného podpriečinka
         }
 
-        if (alt || (ctrl && shift)) return DropAction.Link;
+        // Na server ani z neho sa odkaz vytvoriť nedá.
+        var remote = Remote.RemotePath.IsRemote(target) || sources.Any(Remote.RemotePath.IsRemote);
+        if (alt || (ctrl && shift)) return remote ? DropAction.None : DropAction.Link;
         if (ctrl) return DropAction.Copy;
         var allHere = sources.All(s => string.Equals(Parent(s), normalizedTarget, StringComparison.OrdinalIgnoreCase));
         if (shift) return allHere ? DropAction.None : DropAction.Move;
@@ -38,6 +40,7 @@ public static class DropRules
     /// <summary>Koreň zväzku: „C:" alebo „\\server\share". Null pre neznáme cesty.</summary>
     public static string? Volume(string path)
     {
+        if (Remote.RemotePath.Root(path) is { } server) return server;
         var p = path.Replace('/', '\\');
         if (p.Length >= 2 && char.IsLetter(p[0]) && p[1] == ':') return char.ToUpperInvariant(p[0]) + ":";
         return DriveGroups.UncShareRoot(p)?.ToLowerInvariant();
