@@ -160,7 +160,7 @@ public partial class MainWindow
     /// <summary>Ctrl+Shift+A alebo pravý klik: vybrané položky do zásobníka (súbory sa nikam nepresúvajú).</summary>
     private void AddToShelf(IReadOnlyList<FileSystemItem> items)
     {
-        if (items.Any(i => InArchive(i.FullPath, isFolder: false))) return;
+        if (items.Any(i => NotOnServer(i.FullPath) || InArchive(i.FullPath, isFolder: false))) return;
         if (App.Shelf.Add(items.Select(i => new ShelfItem(i.FullPath, i.IsDirectory))) == 0) return;
         ShelfScroll.ScrollToEnd();
         // Zásobník môže byť zavretý: potvrdenie v dolnej lište, do ďalšej zmeny výberu.
@@ -170,7 +170,7 @@ public partial class MainWindow
     private void OnShelfDragOver(object sender, DragEventArgs e)
     {
         e.Handled = true;
-        var accept = !e.Data.GetDataPresent(ShelfDragFormat) && DroppedFiles(e.Data) is not null;
+        var accept = !e.Data.GetDataPresent(ShelfDragFormat) && e.Data.GetDataPresent(DataFormats.FileDrop) && DroppedFiles(e.Data) is not null;
         // Do zásobníka sa ukladá len cesta. Zdroj nesmie dostať „Presun", inak by súbor zmazal.
         e.Effects = !accept ? DragDropEffects.None
             : (e.AllowedEffects & DragDropEffects.Link) != 0 ? DragDropEffects.Link : e.AllowedEffects & DragDropEffects.Copy;
@@ -237,7 +237,7 @@ public partial class MainWindow
 
     private async Task ShelfZipAsync()
     {
-        if (ShelfTarget is not { } folder || InArchive(folder, isFolder: true)) return;
+        if (ShelfTarget is not { } folder || NotOnServer(folder) || InArchive(folder, isFolder: true)) return;
         if (await AvailableShelfItemsAsync() is not { } items) return;
         var existing = await NamesAsync(folder);
         var zip = FileShelf.UniqueName(T("Archív") + ".zip", isDirectory: false, existing);

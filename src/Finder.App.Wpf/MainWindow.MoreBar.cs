@@ -53,6 +53,9 @@ public partial class MainWindow
         yield return new(T("Porovnať"), T("Porovnať priečinky v dvoch paneloch alebo dva vybrané priečinky"),
             "M2,5 H10 M9.5,2.5 L12,5 L9.5,7.5 M14,11 H4 M6.5,8.5 L4,11 L6.5,13.5",
             _ => ShowCompare(), () => DiskUsageTarget is not null || SelectedItems is [{ IsDirectory: true }, { IsDirectory: true }]);
+        yield return new(T("Server"), T("Pripojiť sa k serveru (Ctrl+K)"),
+            "M2.5,2.5 H13.5 V6.5 H2.5 Z M2.5,9.5 H13.5 V13.5 H2.5 Z M5,4.5 H5.1 M5,11.5 H5.1",
+            _ => ShowConnectDialog(), StartsGroup: true);
     }
 
     /// <summary>Vybraný priečinok alebo disk, inak otvorený priečinok. Null pri virtuálnych miestach a v archíve.</summary>

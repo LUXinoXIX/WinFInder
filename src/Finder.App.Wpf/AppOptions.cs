@@ -90,6 +90,9 @@ public sealed class AppOptions
     public bool ViewOptionsShot { get; init; }
     public bool DemoDrives { get; init; }
 
+    /// <summary>--remote-dialog connect|login|transfer: screenshot okna pripojenia, prihlásenia alebo prenosu.</summary>
+    public string? RemoteDialog { get; init; }
+
     /// <summary>--sidebar-end: ľavý panel posunutý na koniec (screenshot Koša naspodku).</summary>
     public bool SidebarEnd { get; init; }
     public bool About { get; init; }
@@ -170,6 +173,7 @@ public sealed class AppOptions
             QuickLook = args.Any(a => a.Equals("--quicklook", StringComparison.OrdinalIgnoreCase)),
             Settings = args.Any(a => a.Equals("--settings", StringComparison.OrdinalIgnoreCase)),
             UpdateDemo = Get("--update-demo"),
+            RemoteDialog = Get("--remote-dialog"),
             DemoDrives = args.Any(a => a.Equals("--demo-drives", StringComparison.OrdinalIgnoreCase)),
             SidebarEnd = args.Any(a => a.Equals("--sidebar-end", StringComparison.OrdinalIgnoreCase)),
             Tabs = int.TryParse(Get("--tabs"), out var tabs) ? Math.Clamp(tabs, 1, 9) : 1,

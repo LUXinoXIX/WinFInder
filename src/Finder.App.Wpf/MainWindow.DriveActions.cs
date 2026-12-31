@@ -81,6 +81,7 @@ public partial class MainWindow
         if (network && root is not null)
             menu.Items.Add(Item(T("Odpojiť sieťovú jednotku"), null, () => _ = DisconnectDriveAsync(root), "\uE8CD"));
         if (network) menu.Items.Add(Item(T("Pripojiť sieťovú jednotku…"), null, ConnectNetworkDrive, "\uE8CE"));
+        if (network) menu.Items.Add(ConnectItem());
         button.ContextMenu = menu;
     }
 
@@ -92,6 +93,7 @@ public partial class MainWindow
         menu.Items.Add(Item(T("Otvoriť na novej karte"), null, () => NewTab(path), "\uE8A7"));
         menu.Items.Add(new Separator());
         menu.Items.Add(Item(T("Pripojiť sieťovú jednotku…"), null, ConnectNetworkDrive, "\uE8CE"));
+        menu.Items.Add(ConnectItem());
         button.ContextMenu = menu;
     }
 
