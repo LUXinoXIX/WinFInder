@@ -1,0 +1,86 @@
+<local:ToolWindow x:Class="FinderApp.DuplicatesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:FinderApp"
+        Title="{local:T 'Duplikáty'}" Width="760" Height="580" MinWidth="560" MinHeight="340"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource FinderContentBrush}" Foreground="{DynamicResource FinderTextBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" UseLayoutRounding="True">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Background="{DynamicResource FinderToolbarBrush}" BorderThickness="0,0,0,1"
+            BorderBrush="{DynamicResource FinderBorderBrush}" Padding="12,10">
+      <DockPanel>
+        <Button x:Name="RefreshButton" DockPanel.Dock="Right" Style="{StaticResource OutlineButton}" Height="30" Margin="12,0,0,0" Click="OnRefreshClick"/>
+        <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0">
+          <TextBlock x:Name="TotalText" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+          <TextBlock x:Name="CountText" FontSize="12" HorizontalAlignment="Right" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+        </StackPanel>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock x:Name="FolderText" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="PathText" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource FinderToolbarBrush}" BorderThickness="0,1,0,0"
+            BorderBrush="{DynamicResource FinderBorderBrush}" Padding="12,8">
+      <StackPanel>
+        <TextBlock x:Name="NoteText" FontSize="12" Margin="0,0,0,8" TextWrapping="Wrap" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+        <DockPanel>
+          <Button x:Name="DeleteButton" DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Height="28" Margin="8,0,0,0" IsEnabled="False"
+                  Content="{local:T 'Presunúť do Koša'}" Click="OnDeleteClick"/>
+          <Button x:Name="RevealButton" DockPanel.Dock="Right" Style="{StaticResource OutlineButton}" Height="28" Margin="8,0,0,0" IsEnabled="False"
+                  Content="{local:T 'Zobraziť v priečinku'}" Click="OnRevealClick"/>
+          <Button x:Name="SelectButton" DockPanel.Dock="Left" Style="{StaticResource OutlineButton}" Height="28" IsEnabled="False" Click="OnSelectClick"/>
+          <TextBlock x:Name="SelectedText" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+      </StackPanel>
+    </Border>
+    <Grid>
+      <ListBox x:Name="List" BorderThickness="0" Background="Transparent" Padding="0,6" HorizontalContentAlignment="Stretch"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True"
+               VirtualizingPanel.VirtualizationMode="Recycling" SelectionChanged="OnSelectionChanged"
+               MouseDoubleClick="OnDoubleClick" PreviewKeyDown="OnListKeyDown">
+        <ListBox.ItemContainerStyle>
+          <Style TargetType="ListBoxItem" BasedOn="{StaticResource ToolRow}">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding IsHeader}" Value="True">
+                <Setter Property="IsEnabled" Value="False"/>
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </ListBox.ItemContainerStyle>
+        <ListBox.Resources>
+          <DataTemplate DataType="{x:Type local:DuplicateHeader}">
+            <DockPanel Margin="0,8,0,0">
+              <TextBlock DockPanel.Dock="Right" Text="{Binding WastedText}" FontSize="12" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+              <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+            </DockPanel>
+          </DataTemplate>
+          <DataTemplate DataType="{x:Type local:DuplicateRow}">
+            <Grid ToolTip="{Binding File.Path}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="28"/>
+                <ColumnDefinition Width="28"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="130"/>
+              </Grid.ColumnDefinitions>
+              <CheckBox IsChecked="{Binding IsChecked}" IsEnabled="{Binding CanCheck}" Focusable="False" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}"/>
+              <local:FileIcon Grid.Column="1" Width="16" Height="16" HorizontalAlignment="Left" DataContext="{Binding Item}"/>
+              <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding Folder}" FontSize="11.5" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+              </StackPanel>
+              <TextBlock Grid.Column="3" Text="{Binding DateText}" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+            </Grid>
+          </DataTemplate>
+        </ListBox.Resources>
+      </ListBox>
+      <StackPanel x:Name="BusyPanel" VerticalAlignment="Center" Margin="40,0" Visibility="Collapsed">
+        <TextBlock x:Name="BusyText" FontSize="15" HorizontalAlignment="Center" TextWrapping="Wrap"/>
+        <ProgressBar x:Name="BusyBar" Height="4" Width="260" Margin="0,12,0,0" Maximum="1" BorderThickness="0" Visibility="Collapsed"
+                     Background="{DynamicResource FinderSelectionInactiveBrush}" Foreground="{DynamicResource FinderAccentBrush}"/>
+      </StackPanel>
+    </Grid>
+  </DockPanel>
+</local:ToolWindow>

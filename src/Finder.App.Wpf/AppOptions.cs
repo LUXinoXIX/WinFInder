@@ -63,6 +63,13 @@ public sealed class AppOptions
     /// <summary>--usage folders|files: okno „Čo zaberá miesto" pre otvorený priečinok (screenshot).</summary>
     public string? Usage { get; init; }
 
+    /// <summary>--duplicates list|select|delete: okno Duplikáty pre otvorený priečinok, prípadne vybrať kópie alebo ich dať do Koša (test v CI).</summary>
+    public string? Duplicates { get; init; }
+
+    /// <summary>--compare priečinok: porovnať otvorený priečinok s daným; --compare-copy skopíruje chýbajúce (test v CI).</summary>
+    public string? Compare { get; init; }
+    public bool CompareCopy { get; init; }
+
     /// <summary>--filter text: filter v otvorenom priečinku (screenshot).</summary>
     public string? Filter { get; init; }
     public string? DualSelect { get; init; }
@@ -162,6 +169,9 @@ public sealed class AppOptions
             DualSelect = Get("--dual-select"),
             Filter = Get("--filter"),
             Usage = Get("--usage")?.ToLowerInvariant(),
+            Duplicates = Get("--duplicates")?.ToLowerInvariant(),
+            Compare = Get("--compare"),
+            CompareCopy = args.Any(a => a.Equals("--compare-copy", StringComparison.OrdinalIgnoreCase)),
             Language = Get("--lang")?.ToLowerInvariant(),
             QuickLook = args.Any(a => a.Equals("--quicklook", StringComparison.OrdinalIgnoreCase)),
             Settings = args.Any(a => a.Equals("--settings", StringComparison.OrdinalIgnoreCase)),

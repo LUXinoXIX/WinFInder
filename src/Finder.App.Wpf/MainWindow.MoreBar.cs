@@ -47,6 +47,12 @@ public partial class MainWindow
         yield return new(T("Miesto"), T("Čo zaberá miesto v priečinku alebo na disku"),
             "M8,2 A6,6 0 1 0 14,8 H8 Z M10.5,1.7 A5,5 0 0 1 14.3,5.5 H10.5 Z",
             _ => ShowDiskUsage(), () => DiskUsageTarget is not null);
+        yield return new(T("Duplikáty"), T("Nájsť súbory s rovnakým obsahom vo vybranom alebo otvorenom priečinku"),
+            "M5.5,5.5 H13.5 V13.5 H5.5 Z M10.5,5.5 V2.5 H2.5 V10.5 H5.5",
+            _ => ShowDuplicates(), () => DiskUsageTarget is not null);
+        yield return new(T("Porovnať"), T("Porovnať priečinky v dvoch paneloch alebo dva vybrané priečinky"),
+            "M2,5 H10 M9.5,2.5 L12,5 L9.5,7.5 M14,11 H4 M6.5,8.5 L4,11 L6.5,13.5",
+            _ => ShowCompare(), () => DiskUsageTarget is not null || SelectedItems is [{ IsDirectory: true }, { IsDirectory: true }]);
         yield return new(T("Server"), T("Pripojiť sa k serveru (Ctrl+K)"),
             "M2.5,2.5 H13.5 V6.5 H2.5 Z M2.5,9.5 H13.5 V13.5 H2.5 Z M5,4.5 H5.1 M5,11.5 H5.1",
             _ => ShowConnectDialog(), StartsGroup: true);
@@ -65,11 +71,7 @@ public partial class MainWindow
     private DiskUsageWindow? ShowDiskUsage(string? folder = null)
     {
         if ((folder ?? DiskUsageTarget) is not { } path || (folder is null && InArchive(path, isFolder: true))) return null;
-        var window = new DiskUsageWindow(this, path, item =>
-        {
-            RevealInFolder(item);
-            Activate();
-        });
+        var window = new DiskUsageWindow(this, path, RevealFromTool);
         window.Show();
         return window;
     }

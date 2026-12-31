@@ -1,0 +1,122 @@
+<local:ToolWindow x:Class="FinderApp.CompareWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:FinderApp"
+        Title="{local:T 'Porovnať priečinky'}" Width="900" Height="580" MinWidth="560" MinHeight="340"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource FinderContentBrush}" Foreground="{DynamicResource FinderTextBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" UseLayoutRounding="True">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Background="{DynamicResource FinderToolbarBrush}" BorderThickness="0,0,0,1"
+            BorderBrush="{DynamicResource FinderBorderBrush}" Padding="12,10">
+      <StackPanel>
+        <DockPanel>
+          <Button x:Name="RefreshButton" DockPanel.Dock="Right" Style="{StaticResource OutlineButton}" Height="30" Margin="12,0,0,0" Click="OnRefreshClick"/>
+          <Grid VerticalAlignment="Center">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition/>
+            <ColumnDefinition/>
+          </Grid.ColumnDefinitions>
+          <StackPanel Grid.Column="0" Margin="0,0,12,0">
+            <TextBlock x:Name="LeftName" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="LeftPath" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Margin="0">
+            <TextBlock x:Name="RightName" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="RightPath" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+          </StackPanel>
+          </Grid>
+        </DockPanel>
+        <WrapPanel Margin="0,10,0,0">
+          <RadioButton x:Name="AllTab" Style="{StaticResource ScopeButton}" GroupName="Compare" IsChecked="True" Click="OnTabClick"/>
+          <RadioButton x:Name="MissingRightTab" Style="{StaticResource ScopeButton}" GroupName="Compare" Click="OnTabClick"/>
+          <RadioButton x:Name="MissingLeftTab" Style="{StaticResource ScopeButton}" GroupName="Compare" Click="OnTabClick"/>
+          <RadioButton x:Name="DifferentTab" Style="{StaticResource ScopeButton}" GroupName="Compare" Click="OnTabClick"/>
+        </WrapPanel>
+      </StackPanel>
+    </Border>
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource FinderToolbarBrush}" BorderThickness="0,1,0,0"
+            BorderBrush="{DynamicResource FinderBorderBrush}" Padding="12,8">
+      <StackPanel>
+        <TextBlock x:Name="NoteText" FontSize="12" Margin="0,0,0,8" TextWrapping="Wrap" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+        <DockPanel LastChildFill="False">
+          <Button x:Name="SelectButton" DockPanel.Dock="Left" Style="{StaticResource OutlineButton}" Height="28" IsEnabled="False" Click="OnSelectClick"/>
+          <Button x:Name="ToRightButton" DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Height="28" MaxWidth="300" Margin="8,0,0,0" IsEnabled="False" Click="OnToRightClick"/>
+          <Button x:Name="ToLeftButton" DockPanel.Dock="Right" Style="{StaticResource AccentButton}" Height="28" MaxWidth="300" Margin="8,0,0,0" IsEnabled="False" Click="OnToLeftClick"/>
+        </DockPanel>
+      </StackPanel>
+    </Border>
+    <Grid>
+      <ListBox x:Name="List" BorderThickness="0" Background="Transparent" Padding="0,6" HorizontalContentAlignment="Stretch"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True"
+               VirtualizingPanel.VirtualizationMode="Recycling"
+               MouseDoubleClick="OnDoubleClick" PreviewKeyDown="OnListKeyDown">
+        <ListBox.ItemContainerStyle>
+          <Style TargetType="ListBoxItem" BasedOn="{StaticResource ToolRow}">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+          </Style>
+        </ListBox.ItemContainerStyle>
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <Grid ToolTip="{Binding Entry.RelativePath}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="28"/>
+                <ColumnDefinition Width="28"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="200"/>
+                <ColumnDefinition Width="200"/>
+              </Grid.ColumnDefinitions>
+              <CheckBox IsChecked="{Binding IsChecked}" IsEnabled="{Binding CanCheck}" Focusable="False" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}"/>
+              <local:FileIcon x:Name="Icon" Grid.Column="1" Width="16" Height="16" HorizontalAlignment="Left" DataContext="{Binding Item}"/>
+              <local:FolderShape x:Name="FolderIcon" Grid.Column="1" Width="18" Height="16" HorizontalAlignment="Left" Item="{Binding Item}" Visibility="Collapsed"/>
+              <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="Folder" Text="{Binding Folder}" FontSize="11.5" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+              </StackPanel>
+              <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="12,0,0,0">
+                <TextBlock Text="{Binding Left.Text}" FontSize="12" TextTrimming="CharacterEllipsis">
+                  <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding Left.Newer}" Value="True"><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger>
+                        <DataTrigger Binding="{Binding Left.Missing}" Value="True"><Setter Property="Foreground" Value="{DynamicResource FinderTextSecondaryBrush}"/></DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
+                <TextBlock Text="{Binding Left.Detail}" FontSize="11.5" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+              </StackPanel>
+              <StackPanel Grid.Column="4" VerticalAlignment="Center" Margin="12,0,0,0">
+                <TextBlock Text="{Binding Right.Text}" FontSize="12" TextTrimming="CharacterEllipsis">
+                  <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding Right.Newer}" Value="True"><Setter Property="FontWeight" Value="SemiBold"/></DataTrigger>
+                        <DataTrigger Binding="{Binding Right.Missing}" Value="True"><Setter Property="Foreground" Value="{DynamicResource FinderTextSecondaryBrush}"/></DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
+                <TextBlock Text="{Binding Right.Detail}" FontSize="11.5" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
+              </StackPanel>
+            </Grid>
+            <DataTemplate.Triggers>
+              <DataTrigger Binding="{Binding Item.IsDirectory}" Value="True">
+                <Setter TargetName="Icon" Property="Visibility" Value="Collapsed"/>
+                <Setter TargetName="FolderIcon" Property="Visibility" Value="Visible"/>
+              </DataTrigger>
+              <DataTrigger Binding="{Binding Folder}" Value="">
+                <Setter TargetName="Folder" Property="Visibility" Value="Collapsed"/>
+              </DataTrigger>
+            </DataTemplate.Triggers>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <StackPanel x:Name="BusyPanel" VerticalAlignment="Center" Margin="40,0" Visibility="Collapsed">
+        <TextBlock x:Name="BusyText" FontSize="15" HorizontalAlignment="Center" TextWrapping="Wrap"/>
+        <ProgressBar x:Name="BusyBar" Height="4" Width="260" Margin="0,12,0,0" Maximum="1" BorderThickness="0" Visibility="Collapsed"
+                     Background="{DynamicResource FinderSelectionInactiveBrush}" Foreground="{DynamicResource FinderAccentBrush}"/>
+      </StackPanel>
+    </Grid>
+  </DockPanel>
+</local:ToolWindow>
