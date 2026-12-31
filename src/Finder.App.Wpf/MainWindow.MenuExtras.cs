@@ -88,7 +88,7 @@ public partial class MainWindow
     /// <summary>Položky „Kopírovať do ›" a „Presunúť do ›" pre vybrané súbory a priečinky.</summary>
     private IEnumerable<MenuItem> CopyMoveSubmenus(IReadOnlyList<FileSystemItem> items)
     {
-        if (items.Count == 0 || items.Any(i => !IsRealFolderPath(i.FullPath))) yield break;
+        if (items.Count == 0 || items.Any(i => !IsRealFolderPath(i.FullPath) && !Finder.Core.Remote.RemotePath.IsRemote(i.FullPath))) yield break;
         yield return DestinationSubmenu(T("Kopírovať do"), "\uF413", items, move: false);
         yield return DestinationSubmenu(T("Presunúť do"), "\uE8DE", items, move: true);
     }
@@ -107,7 +107,7 @@ public partial class MainWindow
             if (move && sources.Count == 1 && string.Equals(RecentDestinations.Normalize(sources[0]), key, StringComparison.OrdinalIgnoreCase)) return;
             if (items.Any(i => i.IsDirectory && string.Equals(RecentDestinations.Normalize(i.FullPath), key, StringComparison.OrdinalIgnoreCase))) return;
             var entry = Item(title, null, () => _ = CopyMoveToAsync(items, folder, move), glyphText);
-            entry.ToolTip = tooltip ?? folder;
+            entry.ToolTip = tooltip ?? Finder.Core.Remote.RemotePath.Display(folder);
             menu.Items.Add(entry);
         }
 
@@ -127,6 +127,7 @@ public partial class MainWindow
             var (favGlyph, title) = FavoriteLook(folder);
             AddTarget(folder, title, favGlyph);
         }
+        foreach (var server in SidebarServers()) AddTarget(server.Path, server.Title, server.Glyph);
         if (menu.Items.Count > 0 && menu.Items[^1] is not Separator) menu.Items.Add(new Separator());
         menu.Items.Add(Item(T("Vybrať priečinok…"), null, () => ChooseDestination(items, move), "\uE8DA"));
         return menu;
@@ -137,7 +138,7 @@ public partial class MainWindow
         var dialog = new Microsoft.Win32.OpenFolderDialog
         {
             Title = move ? T("Presunúť do priečinka") : T("Kopírovať do priečinka"),
-            InitialDirectory = App.Settings.RecentDestinations.FirstOrDefault() ?? _nav.CurrentPath,
+            InitialDirectory = App.Settings.RecentDestinations.Append(_nav.CurrentPath).FirstOrDefault(p => p is not null && IsRealFolderPath(p)),
         };
         if (dialog.ShowDialog(this) == true) _ = CopyMoveToAsync(items, dialog.FolderName, move);
     }

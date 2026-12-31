@@ -47,6 +47,9 @@ public partial class MainWindow
         yield return new(T("Miesto"), T("Čo zaberá miesto v priečinku alebo na disku"),
             "M8,2 A6,6 0 1 0 14,8 H8 Z M10.5,1.7 A5,5 0 0 1 14.3,5.5 H10.5 Z",
             _ => ShowDiskUsage(), () => DiskUsageTarget is not null);
+        yield return new(T("Server"), T("Pripojiť sa k serveru (Ctrl+K)"),
+            "M2.5,2.5 H13.5 V6.5 H2.5 Z M2.5,9.5 H13.5 V13.5 H2.5 Z M5,4.5 H5.1 M5,11.5 H5.1",
+            _ => ShowConnectDialog(), StartsGroup: true);
     }
 
     /// <summary>Vybraný priečinok alebo disk, inak otvorený priečinok. Null pri virtuálnych miestach a v archíve.</summary>

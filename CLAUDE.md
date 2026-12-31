@@ -30,6 +30,7 @@ Moje hypotézy (nepotvrdené):
 
 ## Architektúra
 - `Finder.Core` (net10.0, bez Windows): modely, `ColumnNavigator`, história, cesty, mapovanie stavov OneDrive. Všetko nové má unit testy.
+- `Finder.Remote` (net10.0, bez Windows): klienti SFTP / FTPS / FTP nad `Finder.Core/Remote`; heslá len v Správcovi poverení (`Finder.Shell/CredentialStore`).
 - `Finder.Shell` (net10.0-windows): všetko, čo sa dotýka Windows (Shell API, COM, atribúty, Cloud Files).
 - `Finder.App.Wpf` (WPF): jediné UI zatiaľ (spustiteľný prototyp, náhrada WinUI do rozhodnutia). `Finder.App/Themes/FinderTheme.xaml` je pripravené pre prípadné WinUI.
 - Zdroj pravdy pre farby a rozmery: `design/tokens.json` a `src/Finder.App.Wpf/Themes/*.xaml`.
@@ -37,7 +38,7 @@ Moje hypotézy (nepotvrdené):
 ## Pravidlá
 - Core nesmie závisieť na Windows ani na UI.
 - Žiadna práca so súbormi na UI vlákne; všetko dlhšie je asynchrónne a zrušiteľné.
-- Operácie so súbormi iba cez `IFileOperation`, virtuálne miesta iba cez Shell API, cudzí kód (shell rozšírenia) v samostatnom procese.
+- Operácie so súbormi iba cez `IFileOperation` (výnimka: servery SFTP / FTP cez `FileTransfer`), virtuálne miesta iba cez Shell API, cudzí kód (shell rozšírenia) v samostatnom procese.
 - Nikdy nestiahnuť obsah z OneDrive len kvôli ikonke alebo náhľadu.
 - Texty pre používateľa píš po slovensky cez `T("…")`, `F("… {0}", x)`, `Plural(n, "{0} položka", "{0} položky", "{0} položiek")` (v XAML `{local:T '…'}`); slovenský text je kľúč. Preklady (EN, CS, DE, HU, PL, UK, HE, AR) sú v `src/Finder.Core/Localization/strings.<jazyk>.json` a **každý nový text treba doplniť do všetkých**, inak zlyhá test `LocalizationTests`. Identifikátory po anglicky.
 - Hebrejčina a arabčina zrkadlia okno (sprava doľava): každé nové okno nastaví `FlowDirection` v konštruktore, smerové šípky ber z `Glyphs` (symboly písma sa nezrkadlia).

@@ -305,6 +305,30 @@ Remove-Item -Recurse -Force $shelfDir -ErrorAction SilentlyContinue
 # Zavretá karta späť (Ctrl+Shift+T) a pridanie do zásobníka (Ctrl+Shift+A)
 Shot '127-reopen-tab-add-shelf' 'light' 'Projekty' '--send-keys "ctrl+T ctrl+W ctrl+shift+T ctrl+shift+A"'
 
+# Servery SFTP / FTPS / FTP: okná, ľavý panel (vymyslené servery) a skutočné priečinky zo skúšobného servera v CI
+Shot '140-server-connect'      'light' $logo '--remote-dialog connect'
+Shot '141-server-connect-he'   'dark'  $logo '--remote-dialog connect --lang he'
+Shot '142-server-login'        'light' $logo '--remote-dialog login'
+Shot '143-server-transfer'     'dark'  $logo '--remote-dialog transfer'
+Shot '144-server-sidebar-menu' 'light' 'Fotky' '--demo-drives --context-menu "sidebar:Firemný web"'
+if ($env:FINDER_TEST_REMOTE) {
+    $env:FINDER_REMOTE_PASSWORD = 'skuska'
+    $port = [int]$env:FINDER_TEST_REMOTE
+    Shot '145-sftp-columns'    'light' $logo '' "sftp://skuska@127.0.0.1:$port/"
+    Shot '146-ftps-list'       'dark'  'Projekty' '--view list' "ftps://skuska@127.0.0.1:$($port + 2)/"
+    Shot '147-ftp-menu'        'light' 'Zoznam úloh.txt' '--context-menu "Kopírovať do"' "ftp://skuska@127.0.0.1:$($port + 1)/"
+    # Skutočné klávesy: kópia súboru vedľa originálu, potom nový priečinok s premenovaním. Mení súbory na serveri, preto posledné.
+    Shot '148-sftp-copy-paste' 'light' 'Zoznam úloh.txt' '--send-keys "ctrl+C ctrl+V"' "sftp://skuska@127.0.0.1:$port/"
+    Shot '149-sftp-new-folder' 'light' 'Zoznam úloh.txt' '--send-keys "ctrl+shift+N type:web enter"' "sftp://skuska@127.0.0.1:$port/"
+    # Dva panely: zo servera do počítača (kópia), potom z počítača na server (presun)
+    $serverPane = Join-Path $env:TEMP 'finder-server-panel'
+    Remove-Item $serverPane -Recurse -Force -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Force -Path $serverPane | Out-Null
+    'x' | Set-Content (Join-Path $serverPane 'na-server.txt')
+    Shot '150-dual-sftp' 'light' 'Zoznam úloh.txt' "--more --dual `"$serverPane`" --send-keys `"pane:copy row:na-server.txt pane:move`"" "sftp://skuska@127.0.0.1:$port/"
+    Write-Host "server a počítač, súbory v počítači po teste (má byť len Zoznam úloh.txt): $((Get-ChildItem $serverPane -File).Name -join ', ')"
+}
+
 # ZIP ako priečinok (archív sa vytvorí mimo ukážkových súborov)
 $zip = Join-Path $out 'Ukážka.zip'
 Compress-Archive -Path (Join-Path $folder 'Projekty') -DestinationPath $zip -Force

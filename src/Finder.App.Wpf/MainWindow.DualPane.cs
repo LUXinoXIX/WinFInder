@@ -8,6 +8,7 @@ using System.Windows.Threading;
 using Finder.Core.Models;
 using Finder.Core.Navigation;
 using Finder.Core.Operations;
+using Finder.Core.Remote;
 using Finder.Shell;
 
 namespace FinderApp;
@@ -339,7 +340,7 @@ public partial class MainWindow
         if (view.CrumbsFor == key) return;
         view.CrumbsFor = key;
         view.Crumbs.Children.Clear();
-        view.Header.ToolTip = path is null || VirtualPlaces.IsVirtual(path) ? null : path;
+        view.Header.ToolTip = path is null || VirtualPlaces.IsVirtual(path) ? null : RemotePath.Display(path);
         if (path is null) return;
 
         var icon = MakeIcon("FolderGeometry", stroke: false);
@@ -389,7 +390,7 @@ public partial class MainWindow
 
     private async Task OpenDualForOptionsAsync(string folder, string? select)
     {
-        var path = VirtualPlaces.IsVirtual(folder) ? folder : Path.GetFullPath(folder, Path.GetFullPath(App.Options.StartPath ?? "."));
+        var path = VirtualPlaces.IsVirtual(folder) ? folder : RemotePath.IsRemote(folder) ? RemotePath.Normalize(folder) : Path.GetFullPath(folder, Path.GetFullPath(App.Options.StartPath ?? "."));
         await RunAsync(() => OpenSecondPaneAsync(path, null));
         if (select is null || _tab.Right is not { } right) return;
         SwitchPane(right, focus: true);
