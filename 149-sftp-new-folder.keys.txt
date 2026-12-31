@@ -1,0 +1,4 @@
+start: windows=1 tabs=1 focus=ListBoxItem selected=Zoznam úloh.txt shelf=0(closed) undo=none redo=none folder=sftp:\skuska@127.0.0.1:42022 items=7 panes=1
+ctrl+shift+N: windows=1 tabs=1 focus=TextBox(NameEdit) selected=New folder shelf=0(closed) undo=none redo=none folder=sftp:\skuska@127.0.0.1:42022\New folder items=0 panes=1
+type:web: tabs=1 focus=TextBox(NameEdit) selected=New folder shelf=0(closed) undo=none redo=none folder=sftp:\skuska@127.0.0.1:42022\New folder items=0 panes=1
+enter: windows=1 tabs=1 focus=ListBoxItem selected=web shelf=0(closed) undo=none redo=none folder=sftp:\skuska@127.0.0.1:42022\web items=0 panes=1
