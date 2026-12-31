@@ -307,6 +307,23 @@ Shot '136-compare-copy'  'light' '' "$cmpRight --compare-copy --lang sk" (Join-P
 $right = (Get-ChildItem (Join-Path $cmp 'Zaloha') -Recurse -File | ForEach-Object { $_.FullName.Substring($cmp.Length + 1) } | Sort-Object) -join ', '
 Write-Host "porovnanie, v Zaloha (má pribudnúť Fotky\a.txt a Texty\Zaver.txt): $right; Rozpocet: $(Get-Content (Join-Path $cmp 'Zaloha\Rozpocet.txt'))"
 Remove-Item -Recurse -Force $cmp
+# Plochy: ponuka a skutočné prepnutie kariet (výsledok v logu keys), Ctrl+Shift+T vráti pôvodné karty ako okno
+$spaces = "--more --workspaces `"Domáce účty=$folder\Projekty|*$folder\Fotky|$folder\Hudba;Fotky z dovolenky=$folder\Fotky|$folder\Projekty`""
+Shot '137-workspaces-menu'    'light' $logo "$spaces --lang sk --context-menu tool:Plochy"
+Shot '138-workspaces-menu-he' 'dark'  $logo "$spaces --lang he --context-menu `"tool:סביבות עבודה`""
+Shot '139-workspaces-switch'  'light' $logo "$spaces --tabs 2 --lang sk --send-keys `"workspace:Domáce_účty`""
+# Farba a symbol priečinka
+$styles = '--folder-styles "Fotky=#E57BB0,📷|Hudba=#A077DB,🎵|Projekty=#4F9BE8,★|Školenia=#5DB56B,🎓|Účtovníctvo=,💰"'
+Shot '157-folder-style'       'light' 'Projekty' "$styles --lang sk"
+Shot '158-folder-style-menu'  'light' 'Projekty' "$styles --lang sk --context-menu `"Farba a symbol`""
+Shot '159-folder-style-icons' 'dark'  'Hudba' "$styles --lang he --view icons"
+# Paleta príkazov, premenovanie, kontrolný súčet
+Shot '151-palette'          'light' $logo '--remote-dialog palette --lang sk'
+Shot '152-palette-he'       'dark'  $logo '--remote-dialog palette --lang he'
+Shot '153-palette-keys'     'light' $logo '--lang sk --send-keys "ctrl+shift+P type:dva_pan enter"'
+Shot '154-rename-regex'     'light' $logo '--remote-dialog rename-regex --lang sk'
+Shot '155-rename-date'      'dark'  $logo '--remote-dialog rename-date --lang sk'
+Shot '156-info-checksum'    'light' $logo '--remote-dialog checksum --lang sk'
 Shot '110-more-bar-de'         'light' $logo '--more --lang de'
 # Skutočná klávesnica a myš: zapnúť, Tab, klik do druhého panela, kopírovať, presunúť, vrátiť, vypnúť.
 $dualDir = Join-Path $env:TEMP 'finder-dva-panely'
@@ -358,6 +375,8 @@ if ($env:FINDER_TEST_REMOTE) {
     Shot '145-sftp-columns'    'light' $logo '' "sftp://skuska@127.0.0.1:$port/"
     Shot '146-ftps-list'       'dark'  'Projekty' '--view list' "ftps://skuska@127.0.0.1:$($port + 2)/"
     Shot '147-ftp-menu'        'light' 'Zoznam úloh.txt' '--context-menu "Kopírovať do"' "ftp://skuska@127.0.0.1:$($port + 1)/"
+    Shot '173-webdav-connect'  'light' $logo '--remote-dialog connect-webdav --lang sk'
+    Shot '174-webdavs-columns' 'light' $logo '' "davs://skuska@127.0.0.1:$($port + 4)/"
     # Skutočné klávesy: kópia súboru vedľa originálu, potom nový priečinok s premenovaním. Mení súbory na serveri, preto posledné.
     Shot '148-sftp-copy-paste' 'light' 'Zoznam úloh.txt' '--send-keys "ctrl+C ctrl+V"' "sftp://skuska@127.0.0.1:$port/"
     Shot '149-sftp-new-folder' 'light' 'Zoznam úloh.txt' '--send-keys "ctrl+shift+N type:web enter"' "sftp://skuska@127.0.0.1:$port/"
@@ -368,6 +387,20 @@ if ($env:FINDER_TEST_REMOTE) {
     'x' | Set-Content (Join-Path $serverPane 'na-server.txt')
     Shot '150-dual-sftp' 'light' 'Zoznam úloh.txt' "--more --dual `"$serverPane`" --send-keys `"pane:copy row:na-server.txt pane:move`"" "sftp://skuska@127.0.0.1:$port/"
     Write-Host "server a počítač, súbory v počítači po teste (má byť len Zoznam úloh.txt): $((Get-ChildItem $serverPane -File).Name -join ', ')"
+}
+
+# Hľadanie cez Everything (len v CI, na počítači používateľa sa nič neinštaluje): v stave má byť „· Everything"
+if ($env:CI) {
+    choco install everything -y --no-progress | Select-Object -Last 3 | ForEach-Object { Write-Host "  $_" }
+    $everything = "$env:ProgramFiles\Everything\Everything.exe"
+    if (Test-Path $everything) {
+        Start-Process $everything -ArgumentList '-startup'
+        Start-Sleep 15
+        Shot '170-everything'          'light' '' '--search "logo"'
+        Shot '171-everything-disk'     'dark'  '' '--search "poznamky"' "$((Get-Item $root).PSDrive.Name):\\"
+        Shot '172-everything-settings' 'light' '' '--settings'
+        Start-Process $everything -ArgumentList '-exit' -Wait
+    } else { Write-Warning 'Everything sa nepodarilo nainštalovať' }
 }
 
 # ZIP ako priečinok (archív sa vytvorí mimo ukážkových súborov)

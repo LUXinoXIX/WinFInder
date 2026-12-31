@@ -70,6 +70,9 @@ public sealed class AppSettings
     /// <summary>Okná a karty pri poslednom zatvorení (pozri <see cref="Finder.Core.Tabs.SessionState"/>).</summary>
     public List<Finder.Core.Tabs.WindowSession> Session { get; set; } = new();
 
+    /// <summary>Hľadať názvy cez program Everything, ak práve beží.</summary>
+    public bool UseEverything { get; set; } = true;
+
     /// <summary>Prepínanie dialógov Otvoriť / Uložiť ako iných aplikácií na priečinky z Findra (Ctrl+G, tlačidlo pri dialógu).</summary>
     public bool DialogSwitch { get; set; } = true;
 
@@ -84,6 +87,12 @@ public sealed class AppSettings
 
     /// <summary>Uložené hľadania (inteligentné priečinky) v ľavom paneli pod Obľúbenými.</summary>
     public List<SavedSearch> SavedSearches { get; set; } = new();
+
+    /// <summary>Farby a symboly priečinkov (cesta → vzhľad).</summary>
+    public Dictionary<string, Finder.Core.Appearance.FolderStyle> FolderStyles { get; set; } = new();
+
+    /// <summary>Plochy: uložené skupiny kariet (druhý riadok lišty).</summary>
+    public List<Finder.Core.Tabs.Workspace> Workspaces { get; set; } = new();
 
     /// <summary>Zásobník súborov (cesty), aby prežil reštart.</summary>
     public List<Finder.Core.Operations.ShelfItem> Shelf { get; set; } = new();

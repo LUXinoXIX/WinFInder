@@ -30,6 +30,8 @@ public partial class MainWindow
     {
         yield return new(T("Štítky"), T("Štítky vybraných položiek"), "M2,2.5 H7.5 L14,9 L9,14 L2,7.5 Z M5,5.5 H5.1",
             button => OnTagsClick(button, new RoutedEventArgs()));
+        yield return new(T("Plochy"), T("Uložené skupiny kariet"), "M2,5.5 H11 V12.5 H2 Z M5,5.5 V3.5 H14 V10.5 H11",
+            button => ShowToolMenu(button, WorkspaceItems()));
         yield return new(T("Zásobník"), T("Otvoriť alebo zavrieť zásobník súborov"),
             "M2,9.5 V12.5 H14 V9.5 M2,9.5 H5.5 L6.5,11 H9.5 L10.5,9.5 H14 M4,7 H12 M5,4.5 H11",
             _ => ToggleShelf(), Count: () => App.Shelf.Count, StartsGroup: true);
@@ -81,7 +83,7 @@ public partial class MainWindow
     private void ShowToolMenu(Button button, IReadOnlyList<Control> entries)
     {
         if (entries.Count == 0) return;
-        var menu = new ContextMenu { PlacementTarget = button, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, FlowDirection = button.FlowDirection };
+        var menu = new ContextMenu { PlacementTarget = button.IsVisible ? button : MoreToggle, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, FlowDirection = button.FlowDirection };
         foreach (var entry in entries) menu.Items.Add(entry);
         menu.IsOpen = true;
         _toolMenu = menu;

@@ -50,6 +50,35 @@ public static class ShellProperties
     public static Task<IReadOnlyList<(string Label, string Value)>> GetAsync(string path, CancellationToken cancellationToken = default) =>
         ShellThread.Default.RunAsync<IReadOnlyList<(string, string)>>(() => Read(path), cancellationToken);
 
+    /// <summary>Dátum odfotenia (miestny čas), alebo null. Tiež len rýchla vlastnosť: z OneDrive sa nič nesťahuje.</summary>
+    public static Task<DateTime?> PhotoDateAsync(string path, CancellationToken cancellationToken = default) =>
+        ShellThread.Default.RunAsync<DateTime?>(() =>
+        {
+            IPropertyStore? store = null;
+            try
+            {
+                var iid = IidPropertyStore;
+                if (SHGetPropertyStoreFromParsingName(path, IntPtr.Zero, GpsFastPropertiesOnly, ref iid, out store) != 0 || store is null
+                    || PSGetPropertyKeyFromName("System.Photo.DateTaken", out var key) != 0 || store.GetValue(ref key, out var value) != 0) return null;
+                try
+                {
+                    return value.vt == 64 /* VT_FILETIME */ && value.p1.ToInt64() > 0 ? DateTime.FromFileTime(value.p1.ToInt64()) : null;
+                }
+                finally
+                {
+                    PropVariantClear(ref value);
+                }
+            }
+            catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException or NotImplementedException)
+            {
+                return null;
+            }
+            finally
+            {
+                if (store is not null) Marshal.ReleaseComObject(store);
+            }
+        }, cancellationToken);
+
     private static IReadOnlyList<(string, string)> Read(string path)
     {
         var result = new List<(string, string)>();

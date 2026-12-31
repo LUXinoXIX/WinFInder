@@ -142,6 +142,9 @@ public partial class MainWindow
             case Key.E when ctrl && shift:
                 ToggleMoreBar();
                 return true;
+            case Key.P when ctrl && shift:
+                ShowCommandPalette();
+                return true;
             case Key.S when ctrl && shift:
                 ToggleDualPane();
                 return true;
@@ -398,6 +401,7 @@ public partial class MainWindow
         menu.Items.Add(Item(T("Kopírovať ako cestu"), "Ctrl+Shift+C", () => CopyAsPath(item), ""));
         menu.Items.Add(new Separator());
         menu.Items.Add(TagRow(menu, item));
+        if (FolderStyleSubmenu(menu, new[] { item }) is { } folderStyle) menu.Items.Add(folderStyle);
         menu.Items.Add(new Separator());
         menu.Items.Add(Item(T("Vlastnosti"), "Alt+Enter", () => ShellOperations.ShowProperties(Hwnd, item.FullPath), "\uE946"));   // pôvodné okno Windowsu
         menu.Items.Add(Item(T("Zobraziť ďalšie možnosti"), "Shift+F10", () => ShowNativeMenu(item, atMouse: true), ""));
@@ -568,6 +572,7 @@ public partial class MainWindow
         {
             RecordRecycled(item.FullPath);
             App.Tags.Remove(item.FullPath);
+            App.FolderStyles.Remove(item.FullPath);
             App.Shelf.RemoveTree(new[] { item.FullPath });
             if (_searchActive) _searchResults.Remove(item);
         }

@@ -67,9 +67,9 @@ public sealed class RemoteStore(RemoteConnections connections, RemoteAddress add
                 direct = true;
                 source.Position = 0;
             }
-            catch
+            catch (Exception ex)
             {
-                await DiscardAsync(part).ConfigureAwait(false);
+                await DiscardAsync(part, interrupted: ex is OperationCanceledException).ConfigureAwait(false);
                 throw;
             }
         }
@@ -115,14 +115,27 @@ public sealed class RemoteStore(RemoteConnections connections, RemoteAddress add
         }
     }
 
-    private async Task DiscardAsync(string part)
+    /// <summary>
+    /// Zmaže nedokončený súbor. Po prerušenom nahrávaní (<paramref name="interrupted"/>) ho server ešte chvíľu drží otvorený alebo
+    /// ho len ide vytvoriť, preto viac pokusov a kontrola, že naozaj zmizol.
+    /// </summary>
+    private async Task DiscardAsync(string part, bool interrupted = false)
     {
-        try
+        foreach (var wait in interrupted ? (int[])[0, 300, 1000, 2000] : [0])
         {
-            await DeleteFileAsync(part, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException or TimeoutException)
-        {
+            await Task.Delay(wait).ConfigureAwait(false);
+            try
+            {
+                await DeleteFileAsync(part, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+                if (!interrupted || await StatAsync(part, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(false) is null) return;
+            }
+            catch (Exception ex) when (ex is RemoteConnectionException or RemoteAuthenticationException or OperationCanceledException or TimeoutException)
+            {
+                return;   // server nie je dostupný, ďalšie pokusy by len zdržali
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+            }
         }
     }
 }

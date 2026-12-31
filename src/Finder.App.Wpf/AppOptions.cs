@@ -70,6 +70,12 @@ public sealed class AppOptions
     public string? Compare { get; init; }
     public bool CompareCopy { get; init; }
 
+    /// <summary>--workspaces "Účty=*C:\a|C:\b;Fotky=C:\c": uložené plochy (test a screenshot, zápis kariet v SessionState.Parse).</summary>
+    public string? Workspaces { get; init; }
+
+    /// <summary>--folder-styles "Projekty=#4F9BE8,★|Hudba=,🎵": farby a symboly priečinkov v otvorenom priečinku (screenshot).</summary>
+    public string? FolderStyles { get; init; }
+
     /// <summary>--filter text: filter v otvorenom priečinku (screenshot).</summary>
     public string? Filter { get; init; }
     public string? DualSelect { get; init; }
@@ -171,6 +177,8 @@ public sealed class AppOptions
             Usage = Get("--usage")?.ToLowerInvariant(),
             Duplicates = Get("--duplicates")?.ToLowerInvariant(),
             Compare = Get("--compare"),
+            Workspaces = Get("--workspaces"),
+            FolderStyles = Get("--folder-styles"),
             CompareCopy = args.Any(a => a.Equals("--compare-copy", StringComparison.OrdinalIgnoreCase)),
             Language = Get("--lang")?.ToLowerInvariant(),
             QuickLook = args.Any(a => a.Equals("--quicklook", StringComparison.OrdinalIgnoreCase)),

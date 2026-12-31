@@ -99,7 +99,11 @@ public partial class MainWindow
     /// <summary>Súbory zmenili miesto alebo názov: štítky a zásobník idú s nimi.</summary>
     private static void PathsMoved(IReadOnlyCollection<(string From, string To)> moves)
     {
-        foreach (var (from, to) in moves) App.Tags.Move(from, to);
+        foreach (var (from, to) in moves)
+        {
+            App.Tags.Move(from, to);
+            App.FolderStyles.Move(from, to);
+        }
         App.Shelf.Relocate(moves);
     }
 

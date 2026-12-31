@@ -28,6 +28,8 @@ public sealed class RemoteServerTests : IDisposable
     [ServerFact] public Task Sftp() => WholeRound(RemoteProtocol.Sftp);
     [ServerFact] public Task Ftp() => WholeRound(RemoteProtocol.Ftp);
     [ServerFact] public Task Ftps() => WholeRound(RemoteProtocol.Ftps);
+    [ServerFact] public Task WebDav() => WholeRound(RemoteProtocol.Dav);
+    [ServerFact] public Task WebDavs() => WholeRound(RemoteProtocol.Davs);
 
     /// <summary>Kľúč SSH chránený heslom „tajne" (FINDER_TEST_KEY = súbor; server ho dostane cez FINDER_TEST_PUBLIC_KEY).</summary>
     [ServerFact("FINDER_TEST_KEY")]
@@ -48,7 +50,7 @@ public sealed class RemoteServerTests : IDisposable
         RemoteClients.ConnectAsync(new RemoteAddress(RemoteProtocol.Sftp, "127.0.0.1", 1, "a"), new RemoteCredentials(""), null, default));
 
     private static RemoteAddress Address(RemoteProtocol protocol) =>
-        new(protocol, "127.0.0.1", Port + protocol switch { RemoteProtocol.Sftp => 0, RemoteProtocol.Ftp => 1, _ => 2 }, "skuska");
+        new(protocol, "127.0.0.1", Port + protocol switch { RemoteProtocol.Sftp => 0, RemoteProtocol.Ftp => 1, RemoteProtocol.Ftps => 2, RemoteProtocol.Dav => 3, _ => 4 }, "skuska");
 
     private static FakePrompts Prompts(params string[] passwords)
     {
@@ -67,7 +69,7 @@ public sealed class RemoteServerTests : IDisposable
         Assert.StartsWith("/", await connections.HomeDirectoryAsync(address, default));
         Assert.Equal(2, prompts.Errors.Count);
         Assert.NotNull(prompts.Errors[1]);
-        Assert.Equal(protocol == RemoteProtocol.Ftp ? 0 : 1, prompts.Confirmations.Count);
+        Assert.Equal(address.IsUnencrypted ? 0 : 1, prompts.Confirmations.Count);
 
         var local = new LocalFileStore();
         var data = RandomNumberGenerator.GetBytes(3_000_000);
@@ -95,7 +97,8 @@ public sealed class RemoteServerTests : IDisposable
         var inside = target + "/Priečinok č. 1/vnútri";
         var entry = Assert.Single(await remote.ListAsync(inside, default));
         Assert.Equal(("veľký súbor.bin", (long)data.Length, false), (entry.Name, entry.Size, entry.IsDirectory));
-        Assert.Equal(new DateTime(2025, 5, 6, 7, 8, 9), entry.Modified.UtcDateTime);
+        // Dátum zmeny štandard WebDAV nastaviť nedovoľuje (vie to Nextcloud, skúšobný server nie).
+        if (protocol is not (RemoteProtocol.Dav or RemoteProtocol.Davs)) Assert.Equal(new DateTime(2025, 5, 6, 7, 8, 9), entry.Modified.UtcDateTime);
 
         await remote.RenameAsync(inside, target + "/premenovaný", default);
         Assert.Null(await remote.StatAsync(inside, default));

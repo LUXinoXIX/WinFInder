@@ -416,12 +416,20 @@ public partial class MainWindow
             Window dialog = kind switch
             {
                 "transfer" => TransferWindow.Demo(this),
+                "palette" => new CommandPalette(this, PaletteCommands()),
+                "rename-regex" or "rename-date" => BatchRenameDialog.Create(this, ["IMG_0412.jpg", "IMG_0413.jpg"], [false, false], [],
+                    () => Task.FromResult<IReadOnlyList<DateTime>>([new DateTime(2026, 7, 4, 9, 5, 3), new DateTime(2026, 7, 4, 9, 6, 0)]),
+                    kind == "rename-date" ? new(Finder.Core.Operations.BatchRenameMode.Date)
+                        : new(Finder.Core.Operations.BatchRenameMode.Replace) { Regex = true, Find = @"^IMG_0*(\d+)$", ReplaceWith = "Dovolenka $1" }, out _),
+                "checksum" => new InfoWindow(this, ActiveItem!, (_, _) => { }, _ => { }),
                 "login" => LoginDialog.Create(this, new RemoteAddress(RemoteProtocol.Ftp, "ftp.example.com", 21, "zaloha"), T("Server odmietol prihlásenie."), null, out _),
+                "connect-webdav" => new ConnectDialog(this, address: "davs://jana@cloud.example.com/"),
                 _ => new ConnectDialog(this, address: "sftp://web@www.example.com/var/www"),
             };
             dialog.WindowStartupLocation = WindowStartupLocation.Manual;
             dialog.Left = dialog.Top = 0;
             if (!dialog.IsVisible) dialog.Show();
+            if (dialog is InfoWindow { ShowChecksumForTest: { } checksum }) await checksum();
             await Task.Delay(1500);
             SaveScreenRegion(dialog, path);
         }

@@ -37,6 +37,15 @@ internal static class ServerFields
         return note;
     }
 
+    /// <summary>Upozornenie alebo rada k protokolu.</summary>
+    public static string? ProtocolNote(RemoteProtocol protocol) => protocol switch
+    {
+        RemoteProtocol.Ftp => T("Pozor: FTP neposiela heslo ani súbory šifrovane. Ak to server vie, použite SFTP alebo FTPS."),
+        RemoteProtocol.Dav => T("Pozor: WebDAV cez HTTP neposiela heslo ani súbory šifrovane. Ak to server vie, použite HTTPS."),
+        RemoteProtocol.Davs => T("Pre Nextcloud a ownCloud stačí adresa servera. Pri dvojfázovom prihlásení použite heslo aplikácie."),
+        _ => null,
+    };
+
     public static TextBlock Error() => new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.IndianRed, Margin = new Thickness(0, 2, 0, 10), Visibility = Visibility.Collapsed };
 
     public static CheckBox Check(string text, bool on)
@@ -97,7 +106,7 @@ internal static class ServerFields
 /// <summary>Pripojiť sa k serveru (Ctrl+K): protokol, adresa, prihlásenie. Zavrie sa až po úspešnom pripojení.</summary>
 internal sealed class ConnectDialog : Window
 {
-    private static readonly RemoteProtocol[] Protocols = { RemoteProtocol.Sftp, RemoteProtocol.Ftps, RemoteProtocol.Ftp };
+    private static readonly RemoteProtocol[] Protocols = { RemoteProtocol.Sftp, RemoteProtocol.Ftps, RemoteProtocol.Davs, RemoteProtocol.Ftp, RemoteProtocol.Dav };
 
     private readonly RemoteServer? _edited;
     private readonly ComboBox _protocol = new() { Margin = new Thickness(0, 2, 0, 8) };
@@ -109,7 +118,7 @@ internal sealed class ConnectDialog : Window
     private readonly TextBox _folder = ServerFields.CodeBox();
     private readonly TextBox _name = ServerFields.Box();
     private readonly TextBlock _passwordLabel = ServerFields.Label(T("Heslo:"));
-    private readonly TextBlock _warning = ServerFields.Note(T("Pozor: FTP neposiela heslo ani súbory šifrovane. Ak to server vie, použite SFTP alebo FTPS."));
+    private readonly TextBlock _warning = ServerFields.Note("");
     private readonly TextBlock _error = ServerFields.Error();
     private readonly CheckBox _save;
     private readonly CheckBox _remember;
@@ -134,7 +143,9 @@ internal sealed class ConnectDialog : Window
 
         _protocol.Items.Add(T("SFTP (cez SSH, šifrované)"));
         _protocol.Items.Add(T("FTPS (FTP so šifrovaním TLS)"));
+        _protocol.Items.Add(T("WebDAV (cez HTTPS, šifrované)"));
         _protocol.Items.Add(T("FTP (nešifrované)"));
+        _protocol.Items.Add(T("WebDAV (cez HTTP, nešifrované)"));
 
         var hostRow = new Grid();
         hostRow.ColumnDefinitions.Add(new ColumnDefinition());
@@ -228,11 +239,11 @@ internal sealed class ConnectDialog : Window
         UpdateFields();
     }
 
-    /// <summary>Do poľa Server sa dá vložiť celá adresa sftp://meno@server/priečinok.</summary>
+    /// <summary>Do poľa Server sa dá vložiť celá adresa sftp://meno@server/priečinok alebo adresa WebDAV z Nextcloudu (https://…).</summary>
     private void OnHostChanged()
     {
         if (_updating || !_host.Text.Contains("://", StringComparison.Ordinal)) return;
-        if (RemotePath.Parse(_host.Text.Trim()) is not { } parsed) return;
+        if (RemotePath.Parse(RemotePath.FromWebAddress(_host.Text.Trim())) is not { } parsed) return;
         Fill(parsed.Address, parsed.ServerPath);
         _host.CaretIndex = _host.Text.Length;
         UpdateFields();
@@ -242,7 +253,8 @@ internal sealed class ConnectDialog : Window
     {
         var sftp = Protocol == RemoteProtocol.Sftp;
         _keyPanel.Visibility = sftp ? Visibility.Visible : Visibility.Collapsed;
-        _warning.Visibility = Protocol == RemoteProtocol.Ftp ? Visibility.Visible : Visibility.Collapsed;
+        _warning.Text = ServerFields.ProtocolNote(Protocol) ?? "";
+        _warning.Visibility = _warning.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         _passwordLabel.Text = sftp && _key.Text.Trim().Length > 0 ? T("Heslo ku kľúču:") : T("Heslo:");
         AutomationPropertiesHelper.SetName(_password, _passwordLabel.Text.TrimEnd(':'));
     }
@@ -375,8 +387,7 @@ internal static class LoginDialog
             panel.Children.Add(ServerFields.Label(T("Súkromný kľúč SSH (nepovinné):"), key));
             panel.Children.Add(ServerFields.KeyRow(dialog, key));
         }
-        if (address.Protocol == RemoteProtocol.Ftp)
-            panel.Children.Add(ServerFields.Note(T("Pozor: FTP neposiela heslo ani súbory šifrovane. Ak to server vie, použite SFTP alebo FTPS.")));
+        if (address.IsUnencrypted) panel.Children.Add(ServerFields.Note(ServerFields.ProtocolNote(address.Protocol)!));
         panel.Children.Add(remember);
         var ok = new Button { Content = T("Pripojiť"), IsDefault = true, MinWidth = 96, Margin = new Thickness(0, 0, 8, 0) };
         panel.Children.Add(ServerFields.Buttons(dialog, ok, new Button { Content = T("Zrušiť"), IsCancel = true, MinWidth = 80 }));

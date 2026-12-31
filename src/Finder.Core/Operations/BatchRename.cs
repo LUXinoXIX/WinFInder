@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
 namespace Finder.Core.Operations;
 
 /// <summary>Spôsob hromadného premenovania (ako „Premenovať N položiek…" vo Finderi).</summary>
@@ -9,6 +12,8 @@ public enum BatchRenameMode
     Add,
     /// <summary>Nový názov + poradové číslo.</summary>
     Format,
+    /// <summary>Dátum (odfotenia alebo zmeny) pred názvom, alebo dátum a čas namiesto neho.</summary>
+    Date,
 }
 
 /// <summary>Formát čísla pri <see cref="BatchRenameMode.Format"/>.</summary>
@@ -24,6 +29,10 @@ public sealed record BatchRenameOptions(BatchRenameMode Mode)
 {
     public string Find { get; init; } = "";
     public string ReplaceWith { get; init; } = "";
+    /// <summary><see cref="Find"/> je regulárny výraz, v náhrade platí $1, $2…</summary>
+    public bool Regex { get; init; }
+    /// <summary>Pri <see cref="BatchRenameMode.Date"/>: nechať pôvodný názov za dátumom (inak dátum a čas bez názvu).</summary>
+    public bool KeepName { get; init; } = true;
     public string Text { get; init; } = "";
     /// <summary>Pri <see cref="BatchRenameMode.Add"/>: za názov (inak pred).</summary>
     public bool After { get; init; } = true;
@@ -44,8 +53,11 @@ public static class BatchRename
 
     /// <param name="names">Názvy (bez cesty) v poradí, v akom sa číslujú.</param>
     /// <param name="isDirectory">Pre každý názov: priečinok (prípona sa neoddeľuje).</param>
-    public static IReadOnlyList<string> Plan(IReadOnlyList<string> names, IReadOnlyList<bool> isDirectory, BatchRenameOptions options)
+    /// <param name="dates">Dátumy pre režim <see cref="BatchRenameMode.Date"/> (miestny čas).</param>
+    public static IReadOnlyList<string> Plan(IReadOnlyList<string> names, IReadOnlyList<bool> isDirectory, BatchRenameOptions options, IReadOnlyList<DateTime>? dates = null)
     {
+        var regex = options is { Mode: BatchRenameMode.Replace, Regex: true, Find.Length: > 0 } ? Pattern(options.Find) : null;
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var result = new List<string>(names.Count);
         for (var i = 0; i < names.Count; i++)
         {
@@ -53,16 +65,58 @@ public static class BatchRename
             var number = options.StartAt + i;
             var newStem = options.Mode switch
             {
-                BatchRenameMode.Replace => options.Find.Length == 0
+                BatchRenameMode.Replace => options.Find.Length == 0 || (options.Regex && regex is null)
                     ? stem
+                    : regex is not null ? Replace(regex, stem, options.ReplaceWith)
                     : stem.Replace(options.Find, options.ReplaceWith, StringComparison.OrdinalIgnoreCase),
                 BatchRenameMode.Add => options.After ? stem + options.Text : options.Text + stem,
                 BatchRenameMode.Format => FormatName(options, number),
+                BatchRenameMode.Date when dates is not null => DateName(dates[i], options.KeepName ? stem : null),
                 _ => stem,
             };
-            result.Add(newStem.Trim() + ext);
+            var name = newStem.Trim() + ext;
+            // Sériové fotky majú rovnakú sekundu: ďalšie dostanú číslo.
+            if (options is { Mode: BatchRenameMode.Date, KeepName: false })
+                for (var n = 2; !used.Add(name); n++) name = $"{newStem} ({n}){ext}";
+            result.Add(name);
         }
         return result;
+    }
+
+    /// <summary>Chyba v nastavení (neplatný regulárny výraz), alebo null.</summary>
+    public static string? Problem(BatchRenameOptions options) =>
+        options is { Mode: BatchRenameMode.Replace, Regex: true, Find.Length: > 0 } && Pattern(options.Find) is null ? T("Regulárny výraz nie je platný.") : null;
+
+    private static Regex? Pattern(string text)
+    {
+        try
+        {
+            return new Regex(text, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200));
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    private static string Replace(Regex regex, string stem, string with)
+    {
+        try
+        {
+            return regex.Replace(stem, with);
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return stem;   // výraz, ktorý by zamrzol okno
+        }
+    }
+
+    /// <summary>Poradie rok-mesiac-deň, aby sa názvy zoradili podľa času. Dátum, ktorý už na začiatku je, sa nezdvojí.</summary>
+    private static string DateName(DateTime date, string? stem)
+    {
+        if (stem is null) return date.ToString("yyyy-MM-dd HH.mm.ss", CultureInfo.InvariantCulture);
+        var day = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        return stem.StartsWith(day, StringComparison.Ordinal) ? stem : $"{day} {stem}";
     }
 
     /// <summary>Chyba plánu (prázdny / neplatný / zdvojený názov), alebo null, ak je v poriadku.</summary>
