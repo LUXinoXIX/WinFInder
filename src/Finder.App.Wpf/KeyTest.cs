@@ -56,6 +56,14 @@ internal static class KeyTest
                 await Task.Delay(800);
                 continue;
             }
+            // „workspace:Účty" = otvoriť uloženú plochu v tomto okne
+            if (chord.StartsWith("workspace:", StringComparison.OrdinalIgnoreCase))
+            {
+                if (Finder.Core.Tabs.Workspaces.Find(App.Settings.Workspaces, chord[10..].Replace('_', ' ')) is { } workspace) await window.OpenWorkspaceAsync(workspace, newWindow: false);
+                await Task.Delay(800);
+                log.Add($"{chord}: {window.DescribeTabsForKeyTest()}");
+                continue;
+            }
             // „click:ShelfMoveButton" = klik na pomenované tlačidlo okna
             if (chord.StartsWith("click:", StringComparison.OrdinalIgnoreCase))
             {

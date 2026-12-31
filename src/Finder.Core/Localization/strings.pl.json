@@ -689,5 +689,18 @@
  "Líši sa": "Różni się",
  "chýba": "brak",
  "novší": "nowszy",
- "Kopírovať do „{0}“": "Kopiuj do „{0}”"
+ "Kopírovať do „{0}“": "Kopiuj do „{0}”",
+ "Plochy": "Obszary robocze",
+ "Uložené skupiny kariet": "Zapisane grupy kart",
+ "{0} karta": "{0} karta",
+ "{0} karty": "{0} karty",
+ "{0} kariet": "{0} kart",
+ "Uložiť karty ako plochu…": "Zapisz karty jako obszar roboczy…",
+ "Uložiť karty ako plochu": "Zapisz karty jako obszar roboczy",
+ "Názov plochy:": "Nazwa obszaru roboczego:",
+ "Odstrániť plochu": "Usuń obszar roboczy",
+ "Plocha „{0}“ už existuje. Nahradiť ju kartami tohto okna?": "Obszar roboczy „{0}” już istnieje. Zastąpić go kartami tego okna?",
+ "Plocha „{0}“ už existuje.": "Obszar roboczy „{0}” już istnieje.",
+ "Odstrániť plochu „{0}“? Priečinkov ani súborov sa to netýka.": "Usunąć obszar roboczy „{0}”? Nie dotyczy to folderów ani plików.",
+ "Priečinky plochy „{0}“ už neexistujú alebo nie sú dostupné.": "Foldery obszaru roboczego „{0}” już nie istnieją lub są niedostępne."
 }

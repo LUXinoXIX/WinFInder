@@ -689,5 +689,18 @@
  "Líši sa": "Unterschiedlich",
  "chýba": "fehlt",
  "novší": "neuer",
- "Kopírovať do „{0}“": "Nach „{0}“ kopieren"
+ "Kopírovať do „{0}“": "Nach „{0}“ kopieren",
+ "Plochy": "Arbeitsbereiche",
+ "Uložené skupiny kariet": "Gespeicherte Tab-Gruppen",
+ "{0} karta": "{0} Tab",
+ "{0} karty": "{0} Tabs",
+ "{0} kariet": "{0} Tabs",
+ "Uložiť karty ako plochu…": "Tabs als Arbeitsbereich speichern…",
+ "Uložiť karty ako plochu": "Tabs als Arbeitsbereich speichern",
+ "Názov plochy:": "Name des Arbeitsbereichs:",
+ "Odstrániť plochu": "Arbeitsbereich entfernen",
+ "Plocha „{0}“ už existuje. Nahradiť ju kartami tohto okna?": "Der Arbeitsbereich „{0}“ existiert bereits. Durch die Tabs dieses Fensters ersetzen?",
+ "Plocha „{0}“ už existuje.": "Der Arbeitsbereich „{0}“ existiert bereits.",
+ "Odstrániť plochu „{0}“? Priečinkov ani súborov sa to netýka.": "Arbeitsbereich „{0}“ entfernen? Ordner und Dateien sind nicht betroffen.",
+ "Priečinky plochy „{0}“ už neexistujú alebo nie sú dostupné.": "Die Ordner des Arbeitsbereichs „{0}“ existieren nicht mehr oder sind nicht verfügbar."
 }

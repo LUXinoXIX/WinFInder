@@ -85,6 +85,9 @@ public sealed class AppSettings
     /// <summary>Uložené hľadania (inteligentné priečinky) v ľavom paneli pod Obľúbenými.</summary>
     public List<SavedSearch> SavedSearches { get; set; } = new();
 
+    /// <summary>Plochy: uložené skupiny kariet (druhý riadok lišty).</summary>
+    public List<Finder.Core.Tabs.Workspace> Workspaces { get; set; } = new();
+
     /// <summary>Zásobník súborov (cesty), aby prežil reštart.</summary>
     public List<Finder.Core.Operations.ShelfItem> Shelf { get; set; } = new();
 

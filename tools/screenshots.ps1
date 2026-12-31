@@ -303,6 +303,11 @@ Shot '136-compare-copy'  'light' '' "$cmpRight --compare-copy --lang sk" (Join-P
 $right = (Get-ChildItem (Join-Path $cmp 'Zaloha') -Recurse -File | ForEach-Object { $_.FullName.Substring($cmp.Length + 1) } | Sort-Object) -join ', '
 Write-Host "porovnanie, v Zaloha (má pribudnúť Fotky\a.txt a Texty\Zaver.txt): $right; Rozpocet: $(Get-Content (Join-Path $cmp 'Zaloha\Rozpocet.txt'))"
 Remove-Item -Recurse -Force $cmp
+# Plochy: ponuka a skutočné prepnutie kariet (výsledok v logu keys), Ctrl+Shift+T vráti pôvodné karty ako okno
+$spaces = "--more --workspaces `"Domáce účty=$folder\Projekty|*$folder\Fotky|$folder\Hudba;Fotky z dovolenky=$folder\Fotky|$folder\Projekty`""
+Shot '137-workspaces-menu'    'light' $logo "$spaces --lang sk --context-menu tool:Plochy"
+Shot '138-workspaces-menu-he' 'dark'  $logo "$spaces --lang he --context-menu `"tool:סביבות עבודה`""
+Shot '139-workspaces-switch'  'light' $logo "$spaces --tabs 2 --lang sk --send-keys `"workspace:Domáce_účty`""
 Shot '110-more-bar-de'         'light' $logo '--more --lang de'
 # Skutočná klávesnica a myš: zapnúť, Tab, klik do druhého panela, kopírovať, presunúť, vrátiť, vypnúť.
 $dualDir = Join-Path $env:TEMP 'finder-dva-panely'

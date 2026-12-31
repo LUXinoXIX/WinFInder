@@ -209,6 +209,9 @@ public partial class MainWindow : Window
             await usageWindow.Loading;
             if (usage == "files") usageWindow.ShowLargestFiles();
         }
+        foreach (var entry in options.Workspaces?.Split(';') ?? [])
+            if (entry.Split('=', 2) is [var workspaceName, var workspaceTabs] && Finder.Core.Tabs.SessionState.Parse(workspaceTabs) is [var workspaceWindow, ..])
+                App.Settings.Workspaces = Finder.Core.Tabs.Workspaces.Save(App.Settings.Workspaces, workspaceName, workspaceWindow);
         if (options.Duplicates is { } duplicates && _nav.CurrentPath is { } duplicatesRoot && ShowDuplicates(duplicatesRoot) is { } duplicatesWindow)
         {
             await duplicatesWindow.Loading;

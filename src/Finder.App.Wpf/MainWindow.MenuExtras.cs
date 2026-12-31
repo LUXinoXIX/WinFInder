@@ -192,6 +192,15 @@ public partial class MainWindow
     private async Task RenderContextMenuAsync(string submenuHeader, string path)
     {
         await Task.Delay(2500);
+        if (submenuHeader.StartsWith("tool:", StringComparison.Ordinal))
+        {
+            // --context-menu "tool:Plochy": ponuka tlačidla druhého riadka lišty (s --more).
+            if (_moreButtons.FirstOrDefault(b => b.Tool.Name == submenuHeader[5..]).Button is not { } tool) return;
+            tool.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            await Task.Delay(800);
+            if (_toolMenu is not null) await ComposeScreenshotAsync(path, _toolMenu);
+            return;
+        }
         if (submenuHeader.StartsWith("sidebar:", StringComparison.Ordinal))
         {
             // --context-menu "sidebar:USB disk (E:)": kontextové menu položky ľavého panela.

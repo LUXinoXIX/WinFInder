@@ -689,5 +689,18 @@
  "Líši sa": "Eltérő",
  "chýba": "hiányzik",
  "novší": "újabb",
- "Kopírovať do „{0}“": "Másolás ide: „{0}”"
+ "Kopírovať do „{0}“": "Másolás ide: „{0}”",
+ "Plochy": "Munkaterületek",
+ "Uložené skupiny kariet": "Mentett lapcsoportok",
+ "{0} karta": "{0} lap",
+ "{0} karty": "{0} lap",
+ "{0} kariet": "{0} lap",
+ "Uložiť karty ako plochu…": "Lapok mentése munkaterületként…",
+ "Uložiť karty ako plochu": "Lapok mentése munkaterületként",
+ "Názov plochy:": "Munkaterület neve:",
+ "Odstrániť plochu": "Munkaterület eltávolítása",
+ "Plocha „{0}“ už existuje. Nahradiť ju kartami tohto okna?": "A(z) „{0}” munkaterület már létezik. Lecseréli ennek az ablaknak a lapjaira?",
+ "Plocha „{0}“ už existuje.": "A(z) „{0}” munkaterület már létezik.",
+ "Odstrániť plochu „{0}“? Priečinkov ani súborov sa to netýka.": "Eltávolítja a(z) „{0}” munkaterületet? A mappákat és fájlokat ez nem érinti.",
+ "Priečinky plochy „{0}“ už neexistujú alebo nie sú dostupné.": "A(z) „{0}” munkaterület mappái már nem léteznek vagy nem érhetők el."
 }

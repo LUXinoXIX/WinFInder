@@ -689,5 +689,18 @@
  "Líši sa": "Different",
  "chýba": "missing",
  "novší": "newer",
- "Kopírovať do „{0}“": "Copy to “{0}”"
+ "Kopírovať do „{0}“": "Copy to “{0}”",
+ "Plochy": "Workspaces",
+ "Uložené skupiny kariet": "Saved groups of tabs",
+ "{0} karta": "{0} tab",
+ "{0} karty": "{0} tabs",
+ "{0} kariet": "{0} tabs",
+ "Uložiť karty ako plochu…": "Save tabs as workspace…",
+ "Uložiť karty ako plochu": "Save tabs as workspace",
+ "Názov plochy:": "Workspace name:",
+ "Odstrániť plochu": "Remove workspace",
+ "Plocha „{0}“ už existuje. Nahradiť ju kartami tohto okna?": "The workspace “{0}” already exists. Replace it with the tabs of this window?",
+ "Plocha „{0}“ už existuje.": "The workspace “{0}” already exists.",
+ "Odstrániť plochu „{0}“? Priečinkov ani súborov sa to netýka.": "Remove the workspace “{0}”? Folders and files are not affected.",
+ "Priečinky plochy „{0}“ už neexistujú alebo nie sú dostupné.": "The folders of the workspace “{0}” no longer exist or are not available."
 }

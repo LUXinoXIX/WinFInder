@@ -689,5 +689,18 @@
  "Líši sa": "שונה",
  "chýba": "חסר",
  "novší": "חדש יותר",
- "Kopírovať do „{0}“": "העתקה אל „{0}”"
+ "Kopírovať do „{0}“": "העתקה אל „{0}”",
+ "Plochy": "סביבות עבודה",
+ "Uložené skupiny kariet": "קבוצות כרטיסיות שמורות",
+ "{0} karta": "כרטיסייה {0}",
+ "{0} karty": "{0} כרטיסיות",
+ "{0} kariet": "{0} כרטיסיות",
+ "Uložiť karty ako plochu…": "שמירת הכרטיסיות כסביבת עבודה…",
+ "Uložiť karty ako plochu": "שמירת הכרטיסיות כסביבת עבודה",
+ "Názov plochy:": "שם סביבת העבודה:",
+ "Odstrániť plochu": "הסרת סביבת עבודה",
+ "Plocha „{0}“ už existuje. Nahradiť ju kartami tohto okna?": "סביבת העבודה „{0}” כבר קיימת. להחליף אותה בכרטיסיות של חלון זה?",
+ "Plocha „{0}“ už existuje.": "סביבת העבודה „{0}” כבר קיימת.",
+ "Odstrániť plochu „{0}“? Priečinkov ani súborov sa to netýka.": "להסיר את סביבת העבודה „{0}”? התיקיות והקבצים לא יושפעו.",
+ "Priečinky plochy „{0}“ už neexistujú alebo nie sú dostupné.": "התיקיות של סביבת העבודה „{0}” אינן קיימות עוד או אינן זמינות."
 }

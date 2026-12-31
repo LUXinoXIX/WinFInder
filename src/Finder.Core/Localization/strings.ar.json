@@ -689,5 +689,18 @@
  "Líši sa": "مختلف",
  "chýba": "غير موجود",
  "novší": "أحدث",
- "Kopírovať do „{0}“": "نسخ إلى «{0}»"
+ "Kopírovať do „{0}“": "نسخ إلى «{0}»",
+ "Plochy": "مساحات العمل",
+ "Uložené skupiny kariet": "مجموعات علامات التبويب المحفوظة",
+ "{0} karta": "{0} علامة تبويب",
+ "{0} karty": "{0} علامات تبويب",
+ "{0} kariet": "{0} علامة تبويب",
+ "Uložiť karty ako plochu…": "حفظ علامات التبويب كمساحة عمل…",
+ "Uložiť karty ako plochu": "حفظ علامات التبويب كمساحة عمل",
+ "Názov plochy:": "اسم مساحة العمل:",
+ "Odstrániť plochu": "إزالة مساحة عمل",
+ "Plocha „{0}“ už existuje. Nahradiť ju kartami tohto okna?": "مساحة العمل «{0}» موجودة بالفعل. هل تريد استبدالها بعلامات تبويب هذه النافذة؟",
+ "Plocha „{0}“ už existuje.": "مساحة العمل «{0}» موجودة بالفعل.",
+ "Odstrániť plochu „{0}“? Priečinkov ani súborov sa to netýka.": "هل تريد إزالة مساحة العمل «{0}»؟ لن تتأثر المجلدات والملفات.",
+ "Priečinky plochy „{0}“ už neexistujú alebo nie sú dostupné.": "مجلدات مساحة العمل «{0}» لم تعد موجودة أو غير متاحة."
 }

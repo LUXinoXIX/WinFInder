@@ -689,5 +689,18 @@
  "Líši sa": "Liší se",
  "chýba": "chybí",
  "novší": "novější",
- "Kopírovať do „{0}“": "Kopírovat do „{0}“"
+ "Kopírovať do „{0}“": "Kopírovat do „{0}“",
+ "Plochy": "Pracovní plochy",
+ "Uložené skupiny kariet": "Uložené skupiny karet",
+ "{0} karta": "{0} karta",
+ "{0} karty": "{0} karty",
+ "{0} kariet": "{0} karet",
+ "Uložiť karty ako plochu…": "Uložit karty jako pracovní plochu…",
+ "Uložiť karty ako plochu": "Uložit karty jako pracovní plochu",
+ "Názov plochy:": "Název pracovní plochy:",
+ "Odstrániť plochu": "Odstranit pracovní plochu",
+ "Plocha „{0}“ už existuje. Nahradiť ju kartami tohto okna?": "Pracovní plocha „{0}“ už existuje. Nahradit ji kartami tohoto okna?",
+ "Plocha „{0}“ už existuje.": "Pracovní plocha „{0}“ už existuje.",
+ "Odstrániť plochu „{0}“? Priečinkov ani súborov sa to netýka.": "Odstranit pracovní plochu „{0}“? Složek ani souborů se to netýká.",
+ "Priečinky plochy „{0}“ už neexistujú alebo nie sú dostupné.": "Složky pracovní plochy „{0}“ už neexistují nebo nejsou dostupné."
 }
