@@ -132,7 +132,7 @@ public partial class MainWindow
             VirtualFolderProvider.ThisPcOverride = () => demo.Where(i => !i.Name.StartsWith("Home")).ToList();
             // Sieť: ukážkové počítače a zariadenia (PC, Mac, NAS, TV…), ukazujú na podpriečinky.
             var target = demoTarget;
-            VirtualFolderProvider.NetworkOverride = () => new[] { "DESKTOP-UCTOVNICTVO", "nas.local", "Mac", "MacBook-Pro", "Samsung-TV", "SRV-FILE01" }
+            VirtualFolderProvider.NetworkOverride = () => new[] { "DESKTOP-UCTOVNICTVO", "nas.local", "Mac", "MacBook-Pro-Jana", "Samsung-TV", "SRV-FILE01" }
                 .Select((name, i) => new FileSystemItem(name, Path.Combine(target, i % 2 == 0 ? "Fotky" : "Hudba"), true, 0, DateTimeOffset.MinValue))
                 .ToList();
         }

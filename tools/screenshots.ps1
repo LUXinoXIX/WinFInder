@@ -91,7 +91,7 @@ Shot '49-network-drives-he'   'light' $logo '--demo-drives --lang he'
 # Tento počítač: skupiny Pevné disky / Sieťové jednotky / Vysúvateľné médiá, náhľad sieťovej jednotky so sieťovou cestou
 Shot '62-this-pc-groups'      'light' 'nav_objednavky (T:)' "--demo-drives --demo-root `"$folder`"" 'shell:MyComputerFolder'
 Shot '63-this-pc-groups-list' 'dark'  'nav_objednavky (T:)' "--demo-drives --demo-root `"$folder`" --view list" 'shell:MyComputerFolder'
-Shot '64-network-devices'     'light' 'MacBook-Pro' "--demo-drives --demo-root `"$folder`"" 'shell:NetworkPlacesFolder'
+Shot '64-network-devices'     'light' 'MacBook-Pro-Jana' "--demo-drives --demo-root `"$folder`"" 'shell:NetworkPlacesFolder'
 Shot '65-network-devices-icons' 'dark' 'nas.local' "--demo-drives --demo-root `"$folder`" --view icons" 'shell:NetworkPlacesFolder'
 Shot '73-this-pc-icons'        'light' '' "--demo-drives --demo-root `"$folder`" --view icons" 'shell:MyComputerFolder'
 Shot '74-this-pc-list-dark'    'dark'  '' "--demo-drives --demo-root `"$folder`" --view list" 'shell:MyComputerFolder'
