@@ -281,7 +281,12 @@ Shot '111-dual-reopen' 'light' $logo '--send-keys "ctrl+T ctrl+shift+S ctrl+W ct
 
 # Zásobník súborov: súbory z rôznych priečinkov naspodku ľavého panela
 $shelf = '--shelf "Zoznam úloh.txt|Fotky|Projekty\Finder pre Windows\logo.png|Projekty\Finder pre Windows\Poznámky.md"'
-Shot '120-shelf'               'light' $logo $shelf
+# V základe skrytý (len počet pri tlačidle), otvára ho tlačidlo; prázdny otvorený ukáže návod
+Shot '118-shelf-closed'        'light' $logo "$shelf --more --lang sk"
+Shot '119-shelf-empty-open'    'light' $logo '--shelf-open --more --lang sk'
+Shot '128-shelf-toggle'        'light' $logo "$shelf --more --send-keys `"tool:Shelf tool:Shelf tool:Shelf`""
+$shelf += ' --shelf-open'
+Shot '120-shelf'               'light' $logo "$shelf --more --lang sk"
 Shot '121-shelf-dark'          'dark'  $logo "$shelf --style hybrid"
 Shot '122-shelf-he'            'light' $logo "$shelf --lang he"
 Shot '123-shelf-de-compact'    'light' $logo "$shelf --lang de --style compact"
@@ -291,7 +296,7 @@ $shelfDir = Join-Path $env:TEMP 'finder-shelf'
 Remove-Item -Recurse -Force $shelfDir -ErrorAction SilentlyContinue
 foreach ($d in 'A', 'B', 'Ciel') { New-Item -ItemType Directory -Force -Path (Join-Path $shelfDir $d) | Out-Null }
 foreach ($d in 'A', 'B') { Set-Content -Path (Join-Path $shelfDir "$d\foto.txt") -Value $d -Encoding UTF8 }
-$shelfTest = '--shelf "A\foto.txt|B\foto.txt" --send-keys'
+$shelfTest = '--shelf "A\foto.txt|B\foto.txt" --shelf-open --send-keys'
 Shot '125-shelf-move-undo-redo' 'light' 'Ciel' "$shelfTest `"click:ShelfMoveButton ctrl+Z ctrl+Y ctrl+Z`"" $shelfDir
 Get-ChildItem -Recurse -File $shelfDir | ForEach-Object { Write-Host "  po Späť: $($_.FullName) = $(Get-Content $_.FullName)" }
 Shot '126-shelf-copy-undo-redo' 'light' 'Ciel' "$shelfTest `"click:ShelfCopyButton ctrl+Z ctrl+Y`"" $shelfDir
