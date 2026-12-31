@@ -34,7 +34,8 @@ Jemne bledší než ostatné plochy. Sekcie: **Obľúbené** (Nedávne, Plocha, 
 4. Výber inej položky v stĺpci N **zruší všetky stĺpce vpravo od N**.
 5. Zvýraznenie: v **aktívnom** stĺpci (má klávesnicový fokus) výber akcentovou farbou + 3 px čiarka vľavo; v ostatných stĺpcoch neutrálne sivý výber (cesta ostáva čitateľná).
 6. Klávesnica: ↑↓ pohyb v stĺpci (stĺpce vpravo sa priebežne menia) · → vojde do otvoreného stĺpca a vyberie prvú položku · ← vráti fokus do predchádzajúceho stĺpca · Enter otvorí súbor · medzerník = Quick Look (zatiaľ nie je).
-7. Nový stĺpec sa vždy posunie do zorného poľa (posun doprava na koniec).
+7. Posledný stĺpec siaha až po náhľadový panel (medzi nimi nie je prázdny pás); keď pribudne ďalší, vráti sa na svoju šírku.
+8. Nový stĺpec sa vždy posunie do zorného poľa (posun doprava na koniec).
 8. Dolná cestná lišta zodpovedá výberu (vrátane súboru ako poslednej položky). Klik na časť cesty ide do toho priečinka.
 
 ## Náhľadový panel

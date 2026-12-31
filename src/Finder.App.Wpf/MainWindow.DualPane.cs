@@ -83,6 +83,7 @@ public partial class MainWindow
     {
         var view = new PaneView { Scroll = scroll, Host = host };
         host.ItemsSource = view.Vms;
+        scroll.SizeChanged += (_, e) => { if (e.WidthChanged) FillColumns(view); };
 
         view.Header.SetResourceReference(Border.BackgroundProperty, "FinderToolbarBrush");
         view.Header.SetResourceReference(Border.BorderBrushProperty, "FinderBorderBrush");
