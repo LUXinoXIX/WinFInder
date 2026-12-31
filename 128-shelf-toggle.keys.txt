@@ -1,0 +1,4 @@
+start: windows=1 tabs=1 focus=ListBoxItem selected=logo.png shelf=4(closed) undo=none redo=none folder=D:\a\WinFInder\WinFInder\tests\fixtures\Dokumenty\Projekty\Finder pre Windows items=6 panes=1
+tool:Shelf: clicked menu=[] tabs=1 focus=ListBoxItem selected=logo.png shelf=4(open) undo=none redo=none folder=D:\a\WinFInder\WinFInder\tests\fixtures\Dokumenty\Projekty\Finder pre Windows items=6 panes=1
+tool:Shelf: clicked menu=[] tabs=1 focus=ListBoxItem selected=logo.png shelf=4(closed) undo=none redo=none folder=D:\a\WinFInder\WinFInder\tests\fixtures\Dokumenty\Projekty\Finder pre Windows items=6 panes=1
+tool:Shelf: clicked menu=[] tabs=1 focus=ListBoxItem selected=logo.png shelf=4(open) undo=none redo=none folder=D:\a\WinFInder\WinFInder\tests\fixtures\Dokumenty\Projekty\Finder pre Windows items=6 panes=1
