@@ -220,13 +220,15 @@
             <RadioButton x:Name="ViewGalleryButton" Style="{StaticResource ViewSegment}" GroupName="View" ToolTip="{local:T 'Galéria'}" Tag="Gallery" Checked="OnViewChecked">
               <Path Style="{StaticResource ViewIcon}" Data="{StaticResource ViewGalleryGeometry}"/>
             </RadioButton>
+            <!-- Jeden / dva panely (MainWindow.MoreBar.cs, UpdateDualButton): ikonka režimu, do ktorého sa prepne -->
+            <Rectangle Width="1" Height="18" Margin="4,0" Fill="{DynamicResource FinderBorderBrush}"/>
+            <Button x:Name="DualButton" Style="{StaticResource FlatButton}" Width="40" Height="28" Padding="0" Click="OnDualToggleClick">
+              <Path x:Name="DualIcon" Style="{StaticResource ViewIcon}" Data="{StaticResource ViewDualPaneGeometry}"/>
+            </Button>
           </StackPanel>
         </Border>
         <Button x:Name="SortButton" Style="{StaticResource FlatButton}" ToolTip="{local:T 'Zoradiť'}" Click="OnSortClick">
           <TextBlock><Run Text="{local:T 'Zoradiť'}"/><Run Text=" ▾" FontSize="10"/></TextBlock>
-        </Button>
-        <Button Style="{StaticResource FlatButton}" ToolTip="{local:T 'Štítky'}" Click="OnTagsClick">
-          <TextBlock><Run Text="{local:T 'Štítky'}"/><Run Text=" ▾" FontSize="10"/></TextBlock>
         </Button>
         <Button Style="{StaticResource FlatButton}" ToolTip="{local:T 'Zdieľať vybraný súbor'}" Content="{local:T 'Zdieľať'}" Click="OnShareClick"/>
         <ToggleButton x:Name="AddressToggle" Style="{StaticResource FlatToggle}" IsChecked="True" Margin="4,0,0,0"
@@ -261,6 +263,13 @@
             </Grid>
           </DockPanel>
         </Border>
+        <!-- Druhý riadok s ďalšími funkciami (MainWindow.MoreBar.cs) -->
+        <ToggleButton x:Name="MoreToggle" Style="{StaticResource FlatToggle}" Margin="6,0,0,0" Click="OnMoreToggleClick">
+          <Path Width="16" Height="16" Data="M4,3.5 L8,7.5 L12,3.5 M4,8.5 L8,12.5 L12,8.5" StrokeThickness="1.3" RenderTransformOrigin="0.5,0.5"
+                Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}">
+            <Path.RenderTransform><RotateTransform x:Name="MoreGlyphRotate"/></Path.RenderTransform>
+          </Path>
+        </ToggleButton>
       </StackPanel>
 
       <Grid Margin="8,0,10,0" VerticalAlignment="Center">
@@ -300,7 +309,11 @@
     </DockPanel>
 
     <!-- ============ Telo ============ -->
-    <Grid Grid.Row="2">
+    <Border x:Name="MoreBar" Grid.Row="2" Height="58" VerticalAlignment="Top" Visibility="Collapsed" Padding="8,0"
+            BorderThickness="0,1,0,0" BorderBrush="{DynamicResource FinderBorderBrush}">
+      <StackPanel x:Name="MoreBarPanel" Orientation="Horizontal" VerticalAlignment="Center"/>
+    </Border>
+    <Grid x:Name="BodyGrid" Grid.Row="2">
       <Grid.ColumnDefinitions>
         <ColumnDefinition x:Name="SidebarColumn" Width="200" MinWidth="140" MaxWidth="420"/>
         <ColumnDefinition Width="*" MinWidth="300"/>
@@ -343,8 +356,18 @@
 
       <Border Grid.Column="1" Background="{DynamicResource FinderContentBrush}" BorderThickness="1,1,0,0"
               CornerRadius="{DynamicResource FinderContentCornerRadius}" BorderBrush="{DynamicResource FinderBorderBrush}">
-        <Grid>
-        <ScrollViewer x:Name="ColumnsScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+        <!-- Dva panely (Ctrl+Shift+S, MainWindow.DualPane.cs): vpravo druhý panel so stĺpcami; v jednom paneli má šírku 0 -->
+        <Grid x:Name="PanesGrid">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition x:Name="LeftPaneColumn" Width="*"/>
+          <ColumnDefinition x:Name="RightPaneColumn" Width="0"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="*"/>
+          <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <ScrollViewer x:Name="ColumnsScroll" Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
           <ItemsControl x:Name="ColumnsHost" Focusable="False">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
@@ -399,6 +422,9 @@
                   <DataTrigger Binding="{Binding Items.Count}" Value="0">
                     <Setter TargetName="EmptyText" Property="Visibility" Value="Visible"/>
                   </DataTrigger>
+                  <DataTrigger Binding="{Binding Column.IsFiltered}" Value="True">
+                    <Setter TargetName="EmptyText" Property="Text" Value="{local:T 'Filtru nič nezodpovedá'}"/>
+                  </DataTrigger>
                   <DataTrigger Binding="{Binding HasError}" Value="True">
                     <Setter TargetName="EmptyText" Property="Text" Value="{Binding Column.Error}"/>
                   </DataTrigger>
@@ -408,8 +434,27 @@
           </ItemsControl>
         </ScrollViewer>
 
+        <!-- ============ Druhý panel ============ -->
+        <Border x:Name="RightPane" Grid.Column="1" Grid.RowSpan="3" BorderThickness="1,0,0,0" Visibility="Collapsed"
+                BorderBrush="{DynamicResource FinderBorderBrush}">
+          <Grid x:Name="RightPaneGrid">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="*"/>
+              <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <ScrollViewer x:Name="ColumnsScroll2" Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+              <!-- Rovnaké stĺpce ako vľavo -->
+              <ItemsControl x:Name="ColumnsHost2" Focusable="False" ItemsPanel="{Binding ItemsPanel, ElementName=ColumnsHost}"
+                            ItemTemplate="{Binding ItemTemplate, ElementName=ColumnsHost}"/>
+            </ScrollViewer>
+          </Grid>
+        </Border>
+        <GridSplitter x:Name="PanesSplitter" Grid.Column="1" Grid.RowSpan="3" Width="5" HorizontalAlignment="Left" Background="Transparent"
+                      Margin="-2,0,0,0" ResizeBehavior="PreviousAndCurrent" ResizeDirection="Columns" Focusable="False" Visibility="Collapsed"/>
+
         <!-- ============ Zoznam ============ -->
-        <ListView x:Name="DetailsList" GridViewColumnHeader.Click="OnListHeaderClick" Visibility="Collapsed" ItemContainerStyle="{StaticResource RowStyle}" BorderThickness="0" Background="Transparent"
+        <ListView x:Name="DetailsList" Grid.Row="1" GridViewColumnHeader.Click="OnListHeaderClick" Visibility="Collapsed" ItemContainerStyle="{StaticResource RowStyle}" BorderThickness="0" Background="Transparent"
                   Foreground="{DynamicResource FinderTextBrush}" SelectionMode="Extended"
                   VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
                   SelectionChanged="OnAltViewSelectionChanged" MouseDoubleClick="OnAltViewDoubleClick"
@@ -431,7 +476,7 @@
         </ListView>
 
         <!-- ============ Ikony ============ -->
-        <ListBox x:Name="IconsList" SelectionMode="Extended" Visibility="Collapsed" ScrollViewer.CanContentScroll="True"
+        <ListBox x:Name="IconsList" Grid.Row="1" SelectionMode="Extended" Visibility="Collapsed" ScrollViewer.CanContentScroll="True"
                  VirtualizingPanel.IsVirtualizing="True" BorderThickness="0" Background="Transparent" Padding="8"
                  Foreground="{DynamicResource FinderTextBrush}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  SelectionChanged="OnAltViewSelectionChanged" MouseDoubleClick="OnAltViewDoubleClick"
@@ -514,7 +559,7 @@
         </ListBox>
 
         <!-- ============ Galéria ============ -->
-        <Grid x:Name="GalleryHost" Visibility="Collapsed">
+        <Grid x:Name="GalleryHost" Grid.Row="1" Visibility="Collapsed">
           <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
             <RowDefinition Height="144"/>
@@ -566,7 +611,7 @@
         </Grid>
 
         <!-- ============ Výsledky hľadania ============ -->
-        <DockPanel x:Name="SearchHost" Visibility="Collapsed">
+        <DockPanel x:Name="SearchHost" Grid.Row="1" Visibility="Collapsed">
           <Border DockPanel.Dock="Top" MinHeight="40" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource FinderBorderBrush}"
                   Background="{DynamicResource FinderToolbarBrush}">
             <DockPanel Margin="12,4">
@@ -611,7 +656,7 @@
             </ListView.View>
           </ListView>
         </DockPanel>
-        <TextBlock x:Name="SearchEmpty" Visibility="Collapsed" Text="{local:T 'Nič sa nenašlo'}" HorizontalAlignment="Center" Margin="0,90,0,0"
+        <TextBlock x:Name="SearchEmpty" Grid.Row="1" Visibility="Collapsed" Text="{local:T 'Nič sa nenašlo'}" HorizontalAlignment="Center" Margin="0,90,0,0"
                    VerticalAlignment="Top" FontSize="15" Foreground="{DynamicResource FinderTextSecondaryBrush}" IsHitTestVisible="False"/>
         </Grid>
       </Border>
@@ -619,11 +664,11 @@
       <!-- Zmena šírky ľavého panela a náhľadu -->
       <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Left" Background="Transparent" Margin="-2,0,0,0"
                     ResizeBehavior="PreviousAndCurrent" ResizeDirection="Columns" Focusable="False"/>
-      <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Right" Background="Transparent" Margin="0,0,-2,0"
+      <GridSplitter x:Name="PreviewSplitter" Grid.Column="1" Width="5" HorizontalAlignment="Right" Background="Transparent" Margin="0,0,-2,0"
                     ResizeBehavior="CurrentAndNext" ResizeDirection="Columns" Focusable="False"/>
 
       <!-- ============ Náhľadový panel ============ -->
-      <Border Grid.Column="2" Background="{DynamicResource FinderContentBrush}" BorderThickness="1,1,0,0"
+      <Border x:Name="PreviewPane" Grid.Column="2" Background="{DynamicResource FinderContentBrush}" BorderThickness="1,1,0,0"
               BorderBrush="{DynamicResource FinderBorderBrush}">
         <ScrollViewer x:Name="PreviewScroll" VerticalScrollBarVisibility="Auto" ScrollChanged="OnPreviewScrollChanged">
           <StackPanel x:Name="PreviewContent" Margin="16,20,16,16" Visibility="Collapsed">

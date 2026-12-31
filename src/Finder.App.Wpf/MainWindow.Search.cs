@@ -211,6 +211,7 @@ public partial class MainWindow
             _searchActive = true;
             ColumnsScroll.Visibility = DetailsList.Visibility = IconsList.Visibility = GalleryHost.Visibility = Visibility.Collapsed;
             SearchHost.Visibility = Visibility.Visible;
+            UpdateDualLayout();
         }
         ScopeFolder.Visibility = ScopeHome.Visibility = Visibility.Visible;
         SetFilterVisibility(Visibility.Visible);

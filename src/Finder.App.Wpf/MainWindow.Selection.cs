@@ -144,7 +144,7 @@ public partial class MainWindow
 
         var names = items.Select(i => i.Name).ToList();
         var dirs = items.Select(i => i.IsDirectory).ToList();
-        var siblings = _nav.Columns.FirstOrDefault(c => SamePath(c.Path, folder))?.Items.Select(i => i.Name).ToList()
+        var siblings = _nav.Columns.FirstOrDefault(c => SamePath(c.Path, folder))?.AllItems.Select(i => i.Name).ToList()
                        ?? new List<string>();
         if (BatchRenameDialog.Ask(this, names, dirs, siblings) is not { } newNames) return;
 

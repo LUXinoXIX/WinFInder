@@ -186,14 +186,17 @@ public partial class MainWindow
     /// <summary>Obnoví stĺpce a vyberie položku podľa názvu v priečinku (po vytvorení / premenovaní). Voliteľne hneď premenovanie.</summary>
     private async Task SelectByNameAsync(string folder, string name, bool rename)
     {
-        await RunAsync(() => _nav.RefreshAsync());
+        await RunAsync(RefreshPanesAsync);
         var index = -1;
         for (var i = 0; i < _nav.Columns.Count; i++)
             if (SamePath(_nav.Columns[i].Path, folder)) index = i;
         if (index < 0) return;
-        var names = _nav.Columns[index].Items;
-        // Na serveri môžu byť vedľa seba „Readme" aj „readme": najprv presná zhoda.
-        var match = names.FirstOrDefault(i => i.Name == name) ?? names.FirstOrDefault(i => i.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        var match = Find();
+        if (match is null && _nav.FilterPath is not null)
+        {
+            _nav.SetFilter(null);   // nová položka nesmie ostať skrytá filtrom
+            match = Find();
+        }
         if (match is null) return;
 
         SetActiveColumn(index);
@@ -207,6 +210,13 @@ public partial class MainWindow
         if (selected is null) return;
         ItemsControl? list = _view == ViewMode.Columns ? _vms.ElementAtOrDefault(index)?.List : AltList;
         if (list is not null) BeginInlineRename(list, selected);
+
+        // Na serveri môžu byť vedľa seba „Readme" aj „readme": najprv presná zhoda.
+        FileSystemItem? Find()
+        {
+            var names = _nav.Columns.ElementAtOrDefault(index)?.Items;
+            return names?.FirstOrDefault(i => i.Name == name) ?? names?.FirstOrDefault(i => i.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        }
     }
 
     private static T? FindNamed<T>(DependencyObject root, string name) where T : FrameworkElement
@@ -223,8 +233,8 @@ public partial class MainWindow
 
     // ---------------------------------------------------------------- šírka stĺpcov
 
-    private double WidthFor(int index) =>
-        index < _tab.ColumnWidths.Count && _tab.ColumnWidths[index] > 0 ? _tab.ColumnWidths[index] : _defaultColumnWidth;
+    private double WidthFor(PaneState pane, int index) =>
+        index < pane.ColumnWidths.Count && pane.ColumnWidths[index] > 0 ? pane.ColumnWidths[index] : _defaultColumnWidth;
 
     private void RememberWidth(int index, double width)
     {

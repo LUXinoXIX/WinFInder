@@ -289,8 +289,8 @@ public partial class MainWindow
     internal async Task RefreshRemoteAsync()
     {
         var tabs = Application.Current.Windows.OfType<MainWindow>().SelectMany(w => w._tabs.Tabs)
-            .Where(t => ReferenceEquals(t, _tab) || RemotePath.IsRemote(t.Nav.CurrentPath)).ToList();
-        await Task.WhenAll(tabs.Select(t => RunAsync(() => t.Nav.RefreshAsync())));
+            .Where(t => ReferenceEquals(t, _tab) || t.Panes.Any(p => RemotePath.IsRemote(p.Nav.CurrentPath))).ToList();
+        await Task.WhenAll(tabs.SelectMany(t => t.Panes).Select(p => RunAsync(() => p.Nav.RefreshAsync())));
     }
 
     /// <summary>Kopírovanie alebo presun, keď je zdroj alebo cieľ na serveri. Vráti presunuté položky (pôvodné cesty).</summary>

@@ -238,6 +238,35 @@ Shot '92-update-button'       'light' $logo '--update-demo 1.0.999'
 Shot '93-update-about'        'light' $logo '--update-demo 1.0.999 --about'
 Shot '94-update-about-dark'   'dark'  $logo '--update-demo 1.0.999 --about --lang en'
 
+# Dva panely vedľa seba (Ctrl+Shift+S)
+Shot '100-dual'                'light' $logo '--dual Fotky --lang sk'
+Shot '101-dual-dark'           'dark'  $logo '--dual . --dual-select "Zoznam úloh.txt"'
+Shot '102-dual-he'             'light' $logo '--dual Fotky --lang he'
+Shot '103-dual-hybrid'         'light' $logo '--dual Projekty --style hybrid'
+Shot '104-dual-search'         'light' $logo '--dual Fotky --search "a"'
+# Druhý riadok lišty s ďalšími funkciami (dvojitá šípka vpravo)
+Shot '107-more-bar'            'light' $logo '--more --lang sk'
+Shot '108-more-bar-dual-dark'  'dark'  $logo '--shelf "Zoznam úloh.txt|Fotky" --more --dual Fotky --lang sk'
+Shot '109-more-bar-hybrid'     'light' $logo '--more --style hybrid'
+# Filter v priečinku (Ctrl+Shift+F): skutočné písanie, Enter do zoznamu, Esc filter zruší
+Shot '112-filter'              'light' $logo '--more --filter o --lang sk'
+Shot '113-filter-dual-dark'    'dark'  $logo '--dual Fotky --filter nic-take --lang sk'
+Shot '114-filter-list-he'      'light' $logo '--view list --filter *.p* --lang he'
+Shot '115-filter-keys'         'light' $logo '--send-keys "ctrl+shift+F type:poz enter esc"'
+Shot '116-more-tools'          'light' $logo '--more --send-keys "tool:Actions tool:Archive tool:Shelf row:Zmluvy tool:Actions tool:Filter"'
+Shot '110-more-bar-de'         'light' $logo '--more --lang de'
+# Skutočná klávesnica a myš: zapnúť, Tab, klik do druhého panela, kopírovať, presunúť, vrátiť, vypnúť.
+$dualDir = Join-Path $env:TEMP 'finder-dva-panely'
+Remove-Item $dualDir -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force -Path (Join-Path $dualDir 'A'), (Join-Path $dualDir 'B') | Out-Null
+'a' | Set-Content (Join-Path $dualDir 'A\kopia.txt'); 'b' | Set-Content (Join-Path $dualDir 'B\presun.txt')
+Shot '105-dual-keys' 'light' 'kopia.txt' "--dual `"$(Join-Path $dualDir 'B')`" --send-keys `"pane:copy tab tab row:presun.txt pane:move`"" (Join-Path $dualDir 'A')
+$dualFiles = (Get-ChildItem $dualDir -Recurse -File | ForEach-Object { $_.FullName.Substring($dualDir.Length + 1) } | Sort-Object) -join ', '
+Write-Host "dva panely, súbory po teste (má byť A\kopia.txt, A\presun.txt, B\kopia.txt): $dualFiles"
+Shot '106-dual-toggle' 'light' $logo '--send-keys "ctrl+shift+S tab ctrl+shift+S"'
+# Zavretá karta s dvoma panelmi sa vráti aj s druhým panelom (posledný riadok keys: panes=2)
+Shot '111-dual-reopen' 'light' $logo '--send-keys "ctrl+T ctrl+shift+S ctrl+W ctrl+shift+T"'
+
 # Zásobník súborov: súbory z rôznych priečinkov naspodku ľavého panela
 $shelf = '--shelf "Zoznam úloh.txt|Fotky|Projekty\Finder pre Windows\logo.png|Projekty\Finder pre Windows\Poznámky.md"'
 Shot '120-shelf'               'light' $logo $shelf
@@ -274,6 +303,13 @@ if ($env:FINDER_TEST_REMOTE) {
     # Skutočné klávesy: kópia súboru vedľa originálu, potom nový priečinok s premenovaním. Mení súbory na serveri, preto posledné.
     Shot '148-sftp-copy-paste' 'light' 'Zoznam úloh.txt' '--send-keys "ctrl+C ctrl+V"' "sftp://skuska@127.0.0.1:$port/"
     Shot '149-sftp-new-folder' 'light' 'Zoznam úloh.txt' '--send-keys "ctrl+shift+N type:web enter"' "sftp://skuska@127.0.0.1:$port/"
+    # Dva panely: zo servera do počítača (kópia), potom z počítača na server (presun)
+    $serverPane = Join-Path $env:TEMP 'finder-server-panel'
+    Remove-Item $serverPane -Recurse -Force -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Force -Path $serverPane | Out-Null
+    'x' | Set-Content (Join-Path $serverPane 'na-server.txt')
+    Shot '150-dual-sftp' 'light' 'Zoznam úloh.txt' "--more --dual `"$serverPane`" --send-keys `"pane:copy row:na-server.txt pane:move`"" "sftp://skuska@127.0.0.1:$port/"
+    Write-Host "server a počítač, súbory v počítači po teste (má byť len Zoznam úloh.txt): $((Get-ChildItem $serverPane -File).Name -join ', ')"
 }
 
 # ZIP ako priečinok (archív sa vytvorí mimo ukážkových súborov)
