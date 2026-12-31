@@ -1,0 +1,6 @@
+dialog=True
+after-foreground: hook=True dialog=True hotkey=True keyboardHook=False
+edit-before=dokument
+folder=D:\a\WinFInder\WinFInder\tests\fixtures\Dokumenty
+ctrl+g sent: hook=True dialog=True hotkey=True keyboardHook=False
+edit-after=dokument
