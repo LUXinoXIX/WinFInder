@@ -81,54 +81,6 @@
         <!-- Pri súboroch v cloude ikonka nahrádza šípku; pri priečinkoch môžu byť obe -->
       </DataTemplate.Triggers>
     </DataTemplate>
-    <DataTemplate x:Key="NameCellTemplate">
-                    <StackPanel Orientation="Horizontal">
-                      <Grid Width="18" Height="18" Margin="0,0,8,0">
-                        <local:FileIcon x:Name="Icon" Width="16" Height="16"/>
-                        <local:FolderShape x:Name="FolderIcon" Width="18" Height="16" Visibility="Collapsed"/>
-                        <local:DeviceIcon x:Name="DeviceIcon" Width="18" Height="16" Visibility="Collapsed"/>
-                      </Grid>
-                      <Grid>
-                        <TextBlock x:Name="NameText" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                        <TextBox x:Name="NameEdit" Style="{StaticResource InlineRenameBox}" MinWidth="160"/>
-                      </Grid>
-                      <local:TagDots Margin="6,0,0,0"/>
-                    </StackPanel>
-                    <DataTemplate.Triggers>
-                      <DataTrigger Binding="{Binding IsDirectory}" Value="True">
-                        <Setter TargetName="Icon" Property="Visibility" Value="Collapsed"/>
-                        <Setter TargetName="FolderIcon" Property="Visibility" Value="Visible"/>
-                      </DataTrigger>
-                      <DataTrigger Binding="{Binding IsDevice}" Value="True">
-                        <Setter TargetName="FolderIcon" Property="Visibility" Value="Collapsed"/>
-                        <Setter TargetName="DeviceIcon" Property="Visibility" Value="Visible"/>
-                      </DataTrigger>
-                    </DataTemplate.Triggers>
-                  </DataTemplate>
-
-    <Style x:Key="RowStyle" TargetType="ListViewItem">
-              <Setter Property="Height" Value="{DynamicResource FinderListRowHeight}"/>
-              <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-              <Setter Property="Foreground" Value="{DynamicResource FinderTextBrush}"/>
-              <Setter Property="Template">
-                <Setter.Value>
-                  <ControlTemplate TargetType="ListViewItem">
-                    <Border x:Name="Bd" CornerRadius="{DynamicResource FinderRowRadius}" Margin="6,0" Background="Transparent">
-                      <GridViewRowPresenter VerticalAlignment="Center"/>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                      <Trigger Property="IsMouseOver" Value="True">
-                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FinderHoverBrush}"/>
-                      </Trigger>
-                      <Trigger Property="IsSelected" Value="True">
-                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FinderRowSelectionBrush}"/>
-                        <Setter Property="Foreground" Value="{DynamicResource FinderSelectionActiveTextBrush}"/>
-                      </Trigger>
-                    </ControlTemplate.Triggers>
-                  </ControlTemplate>
-                </Setter.Value>
-              </Setter>
-            </Style>
   </Window.Resources>
 
   <Border x:Name="RootBorder" Background="{DynamicResource FinderToolbarBrush}">
@@ -360,7 +312,7 @@
 
       <Border Grid.Column="1" Background="{DynamicResource FinderContentBrush}" BorderThickness="1,1,0,0"
               CornerRadius="{DynamicResource FinderContentCornerRadius}" BorderBrush="{DynamicResource FinderBorderBrush}">
-        <!-- Dva panely (Ctrl+Shift+S, MainWindow.DualPane.cs): vpravo druhý panel so stĺpcami; v jednom paneli má šírku 0 -->
+        <!-- Dva panely (Ctrl+Shift+S, MainWindow.DualPane.cs): vpravo druhý panel, každý má svoje zobrazenie; v jednom paneli má šírku 0 -->
         <Grid x:Name="PanesGrid">
         <Grid.ColumnDefinitions>
           <ColumnDefinition x:Name="LeftPaneColumn" Width="*"/>
@@ -452,167 +404,14 @@
               <ItemsControl x:Name="ColumnsHost2" Focusable="False" ItemsPanel="{Binding ItemsPanel, ElementName=ColumnsHost}"
                             ItemTemplate="{Binding ItemTemplate, ElementName=ColumnsHost}"/>
             </ScrollViewer>
+            <local:PaneViews x:Name="RightViews" Grid.Row="1"/>
           </Grid>
         </Border>
         <GridSplitter x:Name="PanesSplitter" Grid.Column="1" Grid.RowSpan="3" Width="5" HorizontalAlignment="Left" Background="Transparent"
                       Margin="-2,0,0,0" ResizeBehavior="PreviousAndCurrent" ResizeDirection="Columns" Focusable="False" Visibility="Collapsed"/>
 
-        <!-- ============ Zoznam ============ -->
-        <ListView x:Name="DetailsList" Grid.Row="1" GridViewColumnHeader.Click="OnListHeaderClick" Visibility="Collapsed" ItemContainerStyle="{StaticResource RowStyle}" BorderThickness="0" Background="Transparent"
-                  Foreground="{DynamicResource FinderTextBrush}" SelectionMode="Extended"
-                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
-                  SelectionChanged="OnAltViewSelectionChanged" MouseDoubleClick="OnAltViewDoubleClick"
-                  PreviewKeyDown="OnAltViewKeyDown" ContextMenuOpening="OnAltViewContextMenuOpening"
-                  PreviewMouseLeftButtonDown="OnListPreviewMouseDown" PreviewMouseDown="OnListMiddleClick">
-          <ListView.ContextMenu><ContextMenu/></ListView.ContextMenu>
-          <ListView.View>
-            <GridView AllowsColumnReorder="False">
-              <GridViewColumn Header="{local:T 'Názov'}" Width="300" CellTemplate="{StaticResource NameCellTemplate}"/>
-              <GridViewColumn Header="{local:T 'Dátum zmeny'}" Width="150" DisplayMemberBinding="{Binding Modified, Converter={x:Static local:Formats.Date}}"/>
-              <GridViewColumn Header="{local:T 'Veľkosť'}" Width="90">
-                <GridViewColumn.CellTemplate>
-                  <DataTemplate><local:FolderSizeText/></DataTemplate>
-                </GridViewColumn.CellTemplate>
-              </GridViewColumn>
-              <GridViewColumn Header="{local:T 'Druh'}" Width="160" DisplayMemberBinding="{Binding Converter={x:Static local:Formats.Kind}}"/>
-            </GridView>
-          </ListView.View>
-        </ListView>
-
-        <!-- ============ Ikony ============ -->
-        <ListBox x:Name="IconsList" Grid.Row="1" SelectionMode="Extended" Visibility="Collapsed" ScrollViewer.CanContentScroll="True"
-                 VirtualizingPanel.IsVirtualizing="True" BorderThickness="0" Background="Transparent" Padding="8"
-                 Foreground="{DynamicResource FinderTextBrush}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                 SelectionChanged="OnAltViewSelectionChanged" MouseDoubleClick="OnAltViewDoubleClick"
-                 PreviewKeyDown="OnAltViewKeyDown" ContextMenuOpening="OnAltViewContextMenuOpening"
-                 PreviewMouseLeftButtonDown="OnListPreviewMouseDown" PreviewMouseDown="OnListMiddleClick">
-          <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
-          <ListBox.ItemsPanel>
-            <ItemsPanelTemplate>
-              <!-- Virtualizácia: len viditeľné položky (veľké priečinky ako Stiahnuté) -->
-              <local:VirtualizingWrapPanel ItemWidth="{DynamicResource IconCellWidth}" ItemHeight="{DynamicResource IconCellHeight}"/>
-            </ItemsPanelTemplate>
-          </ListBox.ItemsPanel>
-          <ListBox.ItemContainerStyle>
-            <Style TargetType="ListBoxItem">
-              <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-              <Setter Property="Template">
-                <Setter.Value>
-                  <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="Bd" Width="{DynamicResource IconTileWidth}" Height="{DynamicResource IconTileHeight}" Margin="4" CornerRadius="6" Background="Transparent" Padding="6">
-                      <ContentPresenter/>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                      <Trigger Property="IsMouseOver" Value="True">
-                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FinderHoverBrush}"/>
-                      </Trigger>
-                      <Trigger Property="IsSelected" Value="True">
-                        <Setter TargetName="Bd" Property="Background" Value="{DynamicResource FinderRowSelectionBrush}"/>
-                        <Setter TargetName="Bd" Property="TextElement.Foreground" Value="{DynamicResource FinderSelectionActiveTextBrush}"/>
-                      </Trigger>
-                    </ControlTemplate.Triggers>
-                  </ControlTemplate>
-                </Setter.Value>
-              </Setter>
-            </Style>
-          </ListBox.ItemContainerStyle>
-          <ListBox.ItemTemplate>
-            <DataTemplate>
-              <DockPanel>
-                <local:TagDots DockPanel.Dock="Bottom" HorizontalAlignment="Center"/>
-                <!-- Disk v Tento počítač: pásik obsadenia a „87 GB voľných z 512 GB" (ako vo Finderi) -->
-                <StackPanel x:Name="SpaceInfo" DockPanel.Dock="Bottom" HorizontalAlignment="Center" Margin="0,3,0,0" Visibility="Collapsed">
-                  <Border Width="110" Height="4" CornerRadius="2" HorizontalAlignment="Center" Background="{DynamicResource FinderBorderBrush}">
-                    <Border x:Name="SpaceUsed" HorizontalAlignment="Left" CornerRadius="2" Background="{DynamicResource FinderAccentBrush}"
-                            Width="{Binding Space, Converter={x:Static local:Formats.SpaceBarWidth}, ConverterParameter=110}"/>
-                  </Border>
-                  <TextBlock Text="{Binding Space, Converter={x:Static local:Formats.SpaceText}}" FontSize="11" Margin="0,2,0,0"
-                             TextAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource FinderTextSecondaryBrush}"/>
-                </StackPanel>
-                <Grid DockPanel.Dock="Bottom" Margin="0,4,0,0">
-                  <TextBlock x:Name="NameText" Text="{Binding Name}" TextAlignment="Center" TextWrapping="Wrap"
-                             TextTrimming="CharacterEllipsis" MaxHeight="{DynamicResource IconLabelMaxHeight}" FontSize="{DynamicResource IconLabelSize}"/>
-                  <TextBox x:Name="NameEdit" Style="{StaticResource InlineRenameBox}" FontSize="{DynamicResource IconLabelSize}" TextAlignment="Center"
-                           TextWrapping="Wrap"/>
-                </Grid>
-                <Grid Width="{DynamicResource IconSize}" Height="{DynamicResource IconSize}" HorizontalAlignment="Center">
-                  <local:FileIcon x:Name="Icon" Width="{DynamicResource IconSize}" Height="{DynamicResource IconSize}" Thumbnail="True"/>
-                  <local:FolderShape x:Name="FolderIcon" Width="{DynamicResource IconFolderWidth}" Height="{DynamicResource IconFolderHeight}" Visibility="Collapsed"/>
-                  <local:DeviceIcon x:Name="DeviceIcon" Width="{DynamicResource IconFolderWidth}" Height="{DynamicResource IconFolderHeight}" Visibility="Collapsed"/>
-                </Grid>
-              </DockPanel>
-              <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding IsDirectory}" Value="True">
-                  <Setter TargetName="Icon" Property="Visibility" Value="Collapsed"/>
-                  <Setter TargetName="FolderIcon" Property="Visibility" Value="Visible"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding IsDevice}" Value="True">
-                  <Setter TargetName="FolderIcon" Property="Visibility" Value="Collapsed"/>
-                  <Setter TargetName="DeviceIcon" Property="Visibility" Value="Visible"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Space.IsLow}" Value="False">
-                  <Setter TargetName="SpaceInfo" Property="Visibility" Value="Visible"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Space.IsLow}" Value="True">
-                  <Setter TargetName="SpaceInfo" Property="Visibility" Value="Visible"/>
-                  <Setter TargetName="SpaceUsed" Property="Background" Value="#D13438"/>
-                </DataTrigger>
-              </DataTemplate.Triggers>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-
-        <!-- ============ Galéria ============ -->
-        <Grid x:Name="GalleryHost" Grid.Row="1" Visibility="Collapsed">
-          <Grid.RowDefinitions>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="144"/>
-          </Grid.RowDefinitions>
-          <Grid Grid.Row="0" Background="{DynamicResource FinderPreviewBackgroundBrush}">
-            <Image x:Name="GalleryImage" Margin="24" Stretch="Uniform" StretchDirection="DownOnly"
-                   RenderOptions.BitmapScalingMode="HighQuality"/>
-            <TextBlock x:Name="GalleryText" Margin="24" FontFamily="Cascadia Mono, Consolas" TextWrapping="Wrap"
-                       TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
-            <local:FolderShape x:Name="GalleryFolder" Width="120" Height="104" Visibility="Collapsed"/>
-          </Grid>
-          <ListBox x:Name="GalleryStrip" Grid.Row="1" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource FinderBorderBrush}"
-                   Background="Transparent" Foreground="{DynamicResource FinderTextBrush}" Padding="8,6"
-                   ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                   VirtualizingPanel.IsVirtualizing="True"
-                   SelectionChanged="OnAltViewSelectionChanged" MouseDoubleClick="OnAltViewDoubleClick"
-                   PreviewKeyDown="OnAltViewKeyDown" ContextMenuOpening="OnAltViewContextMenuOpening"
-                   ItemContainerStyle="{Binding ItemContainerStyle, ElementName=IconsList}">
-            <ListBox.ContextMenu><ContextMenu/></ListBox.ContextMenu>
-            <ListBox.ItemsPanel>
-              <ItemsPanelTemplate>
-                <VirtualizingStackPanel Orientation="Horizontal"/>
-              </ItemsPanelTemplate>
-            </ListBox.ItemsPanel>
-            <ListBox.ItemTemplate>
-              <DataTemplate>
-                <DockPanel>
-                  <TextBlock DockPanel.Dock="Bottom" Text="{Binding Name}" TextAlignment="Center"
-                             TextTrimming="CharacterEllipsis" FontSize="11" Margin="0,4,0,0"/>
-                  <Grid Width="56" Height="56" HorizontalAlignment="Center">
-                    <local:FileIcon x:Name="Icon" Width="56" Height="56" Thumbnail="True"/>
-                    <local:FolderShape x:Name="FolderIcon" Width="52" Height="46" Visibility="Collapsed"/>
-                    <local:DeviceIcon x:Name="DeviceIcon" Width="52" Height="46" Visibility="Collapsed"/>
-                  </Grid>
-                </DockPanel>
-                <DataTemplate.Triggers>
-                  <DataTrigger Binding="{Binding IsDirectory}" Value="True">
-                    <Setter TargetName="Icon" Property="Visibility" Value="Collapsed"/>
-                    <Setter TargetName="FolderIcon" Property="Visibility" Value="Visible"/>
-                  </DataTrigger>
-                  <DataTrigger Binding="{Binding IsDevice}" Value="True">
-                    <Setter TargetName="FolderIcon" Property="Visibility" Value="Collapsed"/>
-                    <Setter TargetName="DeviceIcon" Property="Visibility" Value="Visible"/>
-                  </DataTrigger>
-                </DataTemplate.Triggers>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-        </Grid>
+        <!-- Zoznam, Ikony a Galéria ľavého panela (PaneViews.xaml) -->
+        <local:PaneViews x:Name="LeftViews" Grid.Row="1"/>
 
         <!-- ============ Výsledky hľadania ============ -->
         <DockPanel x:Name="SearchHost" Grid.Row="1" Visibility="Collapsed">

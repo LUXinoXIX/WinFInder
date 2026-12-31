@@ -648,7 +648,7 @@ Podľa návodu `docs/aktualizacie-github.md` (varianta **A**: repozitár je vere
 - Karta má `Left` a nepovinný `Right` (`PaneState`: vlastný `ColumnNavigator`, aktívny stĺpec, šírky). `_nav` a `_vms` vždy ukazujú na **aktívny** panel, preto ľavý panel, Späť, cestná lišta, skratky aj ponuky fungujú bez zmeny. Všetko je v `MainWindow.DualPane.cs`.
 - Panel sa prepne kliknutím kamkoľvek do neho, klávesom Tab alebo fokusom. Aktívny má hore modrý pásik a farebný výber, druhý sivý výber.
 - Pod aktívnym panelom „Kopírovať vpravo / vľavo" a „Presunúť vpravo / vľavo" (`TransferToOtherPaneAsync` → `CopyIntoAsync` / `MoveIntoAsync`, takže funguje Ctrl+Z). Pravidlá v `Finder.Core/Operations/PaneTransfer.cs` s testami; pri hebrejčine a arabčine sa smer otočí.
-- Pri dvoch paneloch: náhľad je skrytý (Quick Look medzerníkom funguje), zobrazenie sú vždy stĺpce, adresu ukazuje hlavička panela. Hľadanie zaberie celú plochu. Po vypnutí ostane panel, v ktorom sa pracovalo; druhý sa pamätá, kým je karta otvorená.
+- Pri dvoch paneloch: náhľad je skrytý (Quick Look medzerníkom funguje), každý panel má vlastné zobrazenie (8.60), adresu ukazuje hlavička panela. Hľadanie zaberie celú plochu. Po vypnutí ostane panel, v ktorom sa pracovalo; druhý sa pamätá, kým je karta otvorená.
 - Obnovenie po reštarte: `TabSession.Second`, `SecondRoot`, `SecondActive`. Druhý panel prejde aj s kartou do iného okna.
 - Screenshoty `100`–`106` (`--dual <priečinok>`, `--dual-select <cesta>`). `105` je skutočný test: Tab, klik myšou do druhého panela, kopírovanie a presun; výsledok súborov je v logu CI. `--send-keys` vie navyše `row:<názov>`, `pane:copy`, `pane:move`.
 
@@ -713,3 +713,10 @@ Podľa návodu `docs/aktualizacie-github.md` (varianta **A**: repozitár je vere
 - Bezpečnosť: presmerovania sa nenasledujú (heslo nejde na iný server), vlastný certifikát sa potvrdzuje odtlačkom, `DELETE` na priečinok len keď je prázdny (server by ho zmazal aj s obsahom).
 - Obmedzenie: pôvodný dátum zmeny po nahratí zachová len Nextcloud a ownCloud (zo zdrojov, na skutočnom Nextcloude neskúšané); iné servery dajú čas nahratia.
 - Overenie: skúšobný server `wsgidav` (porty +3 a +4), testy `WebDavTests` a `RemoteServerTests.WebDav(s)`, screenshoty `173`, `174`.
+
+### 8.60 Vlastné zobrazenie v každom z dvoch panelov (31. 12. 2026)
+- Tlačidlá Ikony / Zoznam / Stĺpce / Galéria platia pre aktívny panel, druhý si nechá svoje. Pri zapnutí dvoch panelov ľavý ostane, ako bol, a pravý prevezme jeho zobrazenie; po vypnutí ostane zobrazenie panela, v ktorom sa pracovalo.
+- `PaneViews.xaml` = Zoznam, Ikony a Galéria jedného panela, okno má dve. Stav je v `PaneState` (`View`, `ViewColumn`, `ResetViewColumn`); veľkosť ikon a písma (Ctrl+J) sa nastavuje pre každý panel podľa jeho priečinka. V polovičnom paneli sa stĺpce Zoznamu zúžia, kým ich používateľ nezmení ručne.
+- Kopírovať / Presunúť do druhého panela a hlavička panela berú **zobrazený** priečinok (`ShownPath`), nie vybraný podpriečinok.
+- Pamätá sa po reštarte, v Plochách aj pri znovuotvorení karty (`TabSession.SecondView`).
+- Screenshoty `175`–`178` (`--dual-view list|icons|columns|gallery`); `178` je skutočná myš a klávesnica (`view:<zobrazenie>`), výsledok súborov je v logu CI.

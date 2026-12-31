@@ -32,13 +32,9 @@ public partial class MainWindow
         /// <summary>Navigátor aktívneho panela.</summary>
         public ColumnNavigator Nav => Active.Nav;
         public List<double> ColumnWidths => Active.ColumnWidths;
-        public ViewMode View { get; set; } = ViewMode.Columns;
 
-        /// <summary>Zobrazenie pred zapnutím dvoch panelov (vráti sa po ich vypnutí).</summary>
-        public ViewMode SingleView { get; set; } = ViewMode.Columns;
-
-        /// <summary>Miesto naposledy zavretého druhého panela (otvorí sa znova).</summary>
-        public (string Path, string? Root)? LastSecond { get; set; }
+        /// <summary>Miesto a zobrazenie naposledy zavretého druhého panela (otvorí sa znova).</summary>
+        public (string Path, string? Root, ViewMode View)? LastSecond { get; set; }
     }
 
     private readonly TabList<TabState> _tabs = new();
@@ -137,7 +133,6 @@ public partial class MainWindow
     {
         if (_tab is null) return;
         _tab.Active.ActiveIndex = _activeIndex;
-        _tab.View = _view;
     }
 
     /// <summary>Prepne okno na kartu: iné stĺpce, výber, zobrazenie, história.</summary>
@@ -149,17 +144,9 @@ public partial class MainWindow
         _leftPane.Vms.Clear();
         _rightPane.Vms.Clear();
         _activeIndex = tab.Active.ActiveIndex;
-        _resetViewColumn = true;
         _focusActiveAfterChange = true;
-        var viewButton = tab.View switch
-        {
-            ViewMode.List => ViewListButton,
-            ViewMode.Icons => ViewIconsButton,
-            ViewMode.Gallery => ViewGalleryButton,
-            _ => ViewColumnsButton,
-        };
-        if (viewButton.IsChecked == true) SetView(tab.View);
-        else viewButton.IsChecked = true;   // OnViewChecked → SetView
+        SyncViewButton();
+        UpdateDualLayout();
         OnNavigatorChanged();
         OnOtherPaneChanged();
     }
@@ -188,7 +175,7 @@ public partial class MainWindow
     private FrameworkElement TabButton(TabState tab, int index, bool active)
     {
         var path = tab.Nav.CurrentPath;
-        var title = path is null ? T("Nová karta") : string.Join(" | ", tab.Panes.Select(p => PaneName(p.Nav)));
+        var title = path is null ? T("Nová karta") : string.Join(" | ", tab.Panes.Select(p => PaneName(p)));
 
         var close = new Button
         {

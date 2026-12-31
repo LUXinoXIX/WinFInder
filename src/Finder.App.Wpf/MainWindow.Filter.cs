@@ -79,7 +79,7 @@ public partial class MainWindow
     private void ShowFilter(string text)
     {
         if (_searchActive) EndSearch(restoreFocus: false);
-        var path = _view == ViewMode.Columns ? _nav.CurrentPath : _nav.Columns.ElementAtOrDefault(_viewColumn)?.Path;
+        var path = ShownPath(_tab.Active);
         if (path is null) return;
         _nav.SetFilter(path, text);
         var box = ActivePane.Filter.Box;

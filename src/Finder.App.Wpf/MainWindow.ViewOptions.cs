@@ -14,7 +14,6 @@ namespace FinderApp;
 public partial class MainWindow
 {
     private const string DefaultViewKey = "*";
-    private string? _viewOptionsFolder;
 
     private static string ViewKey(string folder) => folder.TrimEnd('\\').ToLowerInvariant();
 
@@ -23,41 +22,46 @@ public partial class MainWindow
         : App.Settings.ViewOptions.TryGetValue(DefaultViewKey, out var fallback) ? fallback
         : new ViewOptions();
 
-    /// <summary>Po zmene priečinka (koreň zobrazenia) nastaví jeho veľkosť ikon a písma.</summary>
-    private void SyncViewOptions()
+    /// <summary>Po zmene priečinka (koreň zobrazenia) nastaví panelu jeho veľkosť ikon a písma.</summary>
+    private void SyncViewOptions(PaneState pane, bool force = false)
     {
-        var folder = SortFolder;
-        if (folder == _viewOptionsFolder && Resources.Contains("IconSize")) return;
-        _viewOptionsFolder = folder;
-        ApplyViewOptions(OptionsFor(folder));
-    }
-
-    private void ApplyViewOptions(ViewOptions options)
-    {
-        var icon = Math.Clamp(options.IconSize, 32, 256);
-        var text = Math.Clamp(options.TextSize, 10, 18);
-        var changedIcon = !Resources.Contains("IconSize") || (double)Resources["IconSize"] != icon;
-        Resources["IconSize"] = icon;
-        Resources["IconFolderWidth"] = icon * 0.94;
-        Resources["IconFolderHeight"] = icon * 0.82;
-        Resources["IconLabelSize"] = text - 1;
-        Resources["IconLabelMaxHeight"] = (text - 1) * 3;
-        // Tento počítač: pod názvom disku je ešte pásik obsadenia a „X voľných z Y" (vyššia a širšia dlaždica).
-        var drives = string.Equals(_viewOptionsFolder, Finder.Core.Navigation.VirtualPlaces.ThisPc, StringComparison.OrdinalIgnoreCase);
-        var extra = drives ? 26 : 0;
-        var tileWidth = Math.Max(drives ? 140 : 104, icon + 40);
-        Resources["IconTileWidth"] = tileWidth;
-        Resources["IconTileHeight"] = icon + 12 + (text - 1) * 3 + 6 + extra;
-        Resources["IconCellWidth"] = tileWidth + 8;
-        Resources["IconCellHeight"] = icon + 12 + (text - 1) * 3 + 14 + extra;
-        foreach (var list in new Control[] { ColumnsScroll, ColumnsScroll2, DetailsList, IconsList, SearchList })
-            list.FontSize = text;
-        if (changedIcon && _view == ViewMode.Icons)
+        var folder = SortFolderOf(pane);
+        var view = ViewOf(pane);
+        if (folder == view.OptionsFolder && !force) return;
+        view.OptionsFolder = folder;
+        if (ApplyViewOptions(view, OptionsFor(folder)) && pane.View == ViewMode.Icons)
         {
             // Ikony v novej veľkosti (FileIcon načíta obrázok podľa svojej šírky pri vytvorení).
-            DateGrouping.Reset(IconsList);
-            UpdateAltView();
+            _syncingAltView = true;
+            DateGrouping.Reset(view.Views.IconsList);
+            _syncingAltView = false;
+            UpdateAltView(pane);
         }
+    }
+
+    /// <returns>True, ak sa zmenila veľkosť ikon.</returns>
+    private bool ApplyViewOptions(PaneView view, ViewOptions options)
+    {
+        var resources = view.Views.Resources;
+        var icon = Math.Clamp(options.IconSize, 32, 256);
+        var text = Math.Clamp(options.TextSize, 10, 18);
+        var changedIcon = !resources.Contains("IconSize") || (double)resources["IconSize"] != icon;
+        resources["IconSize"] = icon;
+        resources["IconFolderWidth"] = icon * 0.94;
+        resources["IconFolderHeight"] = icon * 0.82;
+        resources["IconLabelSize"] = text - 1;
+        resources["IconLabelMaxHeight"] = (text - 1) * 3;
+        // Tento počítač: pod názvom disku je ešte pásik obsadenia a „X voľných z Y" (vyššia a širšia dlaždica).
+        var drives = string.Equals(view.OptionsFolder, Finder.Core.Navigation.VirtualPlaces.ThisPc, StringComparison.OrdinalIgnoreCase);
+        var extra = drives ? 26 : 0;
+        var tileWidth = Math.Max(drives ? 140 : 104, icon + 40);
+        resources["IconTileWidth"] = tileWidth;
+        resources["IconTileHeight"] = icon + 12 + (text - 1) * 3 + 6 + extra;
+        resources["IconCellWidth"] = tileWidth + 8;
+        resources["IconCellHeight"] = icon + 12 + (text - 1) * 3 + 14 + extra;
+        foreach (var list in new Control[] { view.Scroll, view.Views.DetailsList, view.Views.IconsList }) list.FontSize = text;
+        if (ReferenceEquals(view, _leftPane)) SearchList.FontSize = text;
+        return changedIcon;
     }
 
     private System.Windows.Controls.Primitives.Popup ShowViewOptions(UIElement? placement = null)
@@ -69,7 +73,7 @@ public partial class MainWindow
         {
             StaysOpen = false,
             AllowsTransparency = true,
-            PlacementTarget = placement ?? ActivePane.Host,
+            PlacementTarget = placement ?? (_view == ViewMode.Columns ? ActivePane.Host : ActivePane.Views),
             Placement = placement is not null ? System.Windows.Controls.Primitives.PlacementMode.Bottom : System.Windows.Controls.Primitives.PlacementMode.MousePoint,
             FlowDirection = FlowDirection,
         };
@@ -137,7 +141,7 @@ public partial class MainWindow
         {
             App.Settings.ViewOptions[key] = Read();
             App.Settings.Save();
-            ApplyViewOptions(Read());
+            foreach (var pane in _tab.Panes) SyncViewOptions(pane, force: true);
         }
         iconSlider.ValueChanged += (_, _) =>
         {
@@ -155,7 +159,7 @@ public partial class MainWindow
             App.Settings.ViewOptions.Clear();
             App.Settings.ViewOptions[DefaultViewKey] = options;
             App.Settings.Save();
-            ApplyViewOptions(options);
+            foreach (var pane in _tab.Panes) SyncViewOptions(pane, force: true);
             menu.IsOpen = false;
         };
         close.Click += (_, _) => menu.IsOpen = false;

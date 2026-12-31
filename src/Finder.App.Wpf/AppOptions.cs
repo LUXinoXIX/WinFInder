@@ -17,7 +17,7 @@ namespace FinderApp;
 ///   &lt;priečinok&gt; | /select,&lt;súbor&gt; (ako explorer.exe; spustenie namiesto Prieskumníka)
 ///   --quicklook (otvorí Quick Look na vybranej položke; screenshot je potom okno Quick Look z obrazovky)
 ///   --demo-drives (ukážkové sieťové a vysúvateľné jednotky v paneli, len pre screenshoty)
-///   --dual &lt;priečinok&gt; (dva panely, pravý otvorí tento priečinok; relatívne k --open)   --dual-select &lt;cesta&gt; (výber v pravom)
+///   --dual &lt;priečinok&gt; (dva panely, pravý otvorí tento priečinok; relatívne k --open)   --dual-select &lt;cesta&gt; (výber v pravom)   --dual-view list|icons|columns|gallery (zobrazenie pravého, inak ako ľavý)
 ///   --screenshot &lt;súbor.png&gt; (uloží okno do PNG a skončí)
 /// </summary>
 public sealed class AppOptions
@@ -79,6 +79,7 @@ public sealed class AppOptions
     /// <summary>--filter text: filter v otvorenom priečinku (screenshot).</summary>
     public string? Filter { get; init; }
     public string? DualSelect { get; init; }
+    public string? DualView { get; init; }
     public bool SidebarAccent { get; init; }
     public string? SidebarStyle { get; init; }
     public string? TabStyle { get; init; }
@@ -173,6 +174,7 @@ public sealed class AppOptions
             ShelfOpen = args.Any(a => a.Equals("--shelf-open", StringComparison.OrdinalIgnoreCase)),
             More = args.Any(a => a.Equals("--more", StringComparison.OrdinalIgnoreCase)),
             DualSelect = Get("--dual-select"),
+            DualView = Get("--dual-view"),
             Filter = Get("--filter"),
             Usage = Get("--usage")?.ToLowerInvariant(),
             Duplicates = Get("--duplicates")?.ToLowerInvariant(),

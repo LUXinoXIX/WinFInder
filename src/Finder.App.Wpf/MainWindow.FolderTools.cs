@@ -29,7 +29,7 @@ public partial class MainWindow
     {
         string? left, right = null;
         if (SelectedItems is [{ IsDirectory: true } a, { IsDirectory: true } b]) (left, right) = (a.FullPath, b.FullPath);
-        else if (_tab.Right is { } pane) (left, right) = (_tab.Left.Nav.CurrentPath, pane.Nav.CurrentPath);
+        else if (_tab.Right is { } pane) (left, right) = (ShownPath(_tab.Left), ShownPath(pane));
         else left = DiskUsageTarget;
         if (left is null || !IsRealFolderPath(left)) (left, right) = (DiskUsageTarget, null);   // v jednom paneli je server alebo virtuálne miesto
         if (left is null) return;

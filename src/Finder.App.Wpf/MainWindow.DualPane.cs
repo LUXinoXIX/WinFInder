@@ -15,8 +15,8 @@ namespace FinderApp;
 
 /// <summary>
 /// Dva panely vedľa seba (Ctrl+Shift+S, pravý klik na prázdne miesto alebo na kartu). Každý panel má vlastný
-/// ColumnNavigator (stĺpce, výber, história) a hlavičku s cestou. Pracuje sa vždy v aktívnom paneli (modrý pásik hore):
-/// ľavý panel, Späť, cestná lišta aj skratky platia preň. Kliknutie alebo Tab prepne panel.
+/// ColumnNavigator (stĺpce, výber, história), zobrazenie (stĺpce, zoznam, ikony, galéria) a hlavičku s cestou. Pracuje sa vždy v aktívnom paneli (modrý pásik hore):
+/// ľavý panel, Späť, tlačidlá zobrazenia, cestná lišta aj skratky platia preň. Kliknutie alebo Tab prepne panel.
 /// Pod aktívnym panelom sú tlačidlá Kopírovať / Presunúť do druhého. Náhľad je pri dvoch paneloch skrytý.
 /// </summary>
 public partial class MainWindow
@@ -27,6 +27,12 @@ public partial class MainWindow
         public required ColumnNavigator Nav { get; init; }
         public int ActiveIndex { get; set; } = int.MaxValue;
         public List<double> ColumnWidths { get; } = new();
+
+        public ViewMode View { get; set; } = ViewMode.Columns;
+
+        /// <summary>Stĺpec modelu, ktorý ukazuje Zoznam, Ikony alebo Galéria; po navigácii (Reset) najhlbší.</summary>
+        public int ViewColumn { get; set; }
+        public bool ResetViewColumn { get; set; } = true;
     }
 
     /// <summary>Prvky okna, v ktorých sa panel zobrazuje (ľavý, pravý); prepnutie karty ich použije znova.</summary>
@@ -34,6 +40,15 @@ public partial class MainWindow
     {
         public required ScrollViewer Scroll { get; init; }
         public required ItemsControl Host { get; init; }
+
+        /// <summary>Zoznam, Ikony a Galéria tohto panela.</summary>
+        public required PaneViews Views { get; init; }
+
+        /// <summary>Priečinok, ktorého veľkosť ikon a písma je nastavená (MainWindow.ViewOptions.cs).</summary>
+        public string? OptionsFolder { get; set; }
+
+        public bool HasFocus => Host.IsKeyboardFocusWithin || Views.IsKeyboardFocusWithin;
+
         public ObservableCollection<ColumnVM> Vms { get; } = new();
 
         public Border Header { get; } = new() { Height = 32, BorderThickness = new Thickness(0, 0, 0, 1), Visibility = Visibility.Collapsed };
@@ -75,14 +90,15 @@ public partial class MainWindow
 
     private void InitPanes()
     {
-        _leftPane = CreatePaneView(ColumnsScroll, ColumnsHost, PanesGrid);
-        _rightPane = CreatePaneView(ColumnsScroll2, ColumnsHost2, RightPaneGrid);
+        _leftPane = CreatePaneView(ColumnsScroll, ColumnsHost, LeftViews, PanesGrid);
+        _rightPane = CreatePaneView(ColumnsScroll2, ColumnsHost2, RightViews, RightPaneGrid);
     }
 
-    private PaneView CreatePaneView(ScrollViewer scroll, ItemsControl host, Grid grid)
+    private PaneView CreatePaneView(ScrollViewer scroll, ItemsControl host, PaneViews views, Grid grid)
     {
-        var view = new PaneView { Scroll = scroll, Host = host };
+        var view = new PaneView { Scroll = scroll, Host = host, Views = views };
         host.ItemsSource = view.Vms;
+        InitPaneViews(views);
 
         view.Header.SetResourceReference(Border.BackgroundProperty, "FinderToolbarBrush");
         view.Header.SetResourceReference(Border.BorderBrushProperty, "FinderBorderBrush");
@@ -115,7 +131,7 @@ public partial class MainWindow
         grid.Children.Add(view.Bar);
 
         // Klik kamkoľvek do panela (riadok, prázdne miesto, hlavička) ho najprv urobí aktívnym; klik potom pokračuje normálne.
-        foreach (var element in new UIElement[] { scroll, view.Header, view.Filter.Root, view.Bar })
+        foreach (var element in new UIElement[] { scroll, views, view.Header, view.Filter.Root, view.Bar })
         {
             element.PreviewMouseDown += (_, _) => ActivateView(view);
             element.PreviewGotKeyboardFocus += (_, _) => ActivateView(view);
@@ -138,8 +154,8 @@ public partial class MainWindow
         // Klik na prázdne miesto alebo hlavičku fokus nepresunie: klávesnica musí ísť do nového panela.
         Dispatcher.BeginInvoke(() =>
         {
-            if (ReferenceEquals(ActivePane, view) && !view.Host.IsKeyboardFocusWithin && !_searchActive && Keyboard.FocusedElement is not TextBox)
-                FocusColumn(_activeIndex);
+            if (ReferenceEquals(ActivePane, view) && !view.HasFocus && !_searchActive && Keyboard.FocusedElement is not TextBox)
+                FocusContent();
         }, DispatcherPriority.Loaded);
     }
 
@@ -153,6 +169,7 @@ public partial class MainWindow
         _nav = _tab.Nav;
         _activeIndex = _tab.Active.ActiveIndex;
         _focusActiveAfterChange = focus;
+        SyncViewButton();
         OnNavigatorChanged();
     }
 
@@ -169,26 +186,28 @@ public partial class MainWindow
             CloseSecondPane();
             return;
         }
-        if (_nav.CurrentPath is not { } path) return;
-        // Druhý panel otvorí miesto, kde bol naposledy, inak rovnaký priečinok (ako nová karta).
-        var (second, root) = _tab.LastSecond ?? (path, _nav.RootPath);
-        OpenSecondPane(second, root, fallback: (path, _nav.RootPath));
+        if (ShownPath(_tab.Active) is not { } path) return;
+        // Druhý panel otvorí miesto a zobrazenie, kde bol naposledy, inak rovnaké ako prvý (ako nová karta).
+        var (second, root, view) = _tab.LastSecond ?? (path, _nav.RootPath, _view);
+        OpenSecondPane(second, root, view, fallback: (path, _nav.RootPath));
     }
 
-    private void OpenSecondPane(string path, string? root, (string Path, string? Root)? fallback = null) =>
-        _ = RunAsync(() => OpenSecondPaneAsync(path, root, fallback));
+    private void OpenSecondPane(string path, string? root, ViewMode view, (string Path, string? Root)? fallback = null) =>
+        _ = RunAsync(() => OpenSecondPaneAsync(path, root, view, fallback));
 
-    private async Task OpenSecondPaneAsync(string path, string? root, (string Path, string? Root)? fallback = null)
+    private async Task OpenSecondPaneAsync(string path, string? root, ViewMode view, (string Path, string? Root)? fallback = null)
     {
         SaveTabState();
-        _tab.SingleView = _view;
         var pane = CreatePane();
+        pane.View = view;
         _tab.Right = pane;
         _tab.RightActive = false;
         _rightPane.Vms.Clear();
-        if (ViewColumnsButton.IsChecked == true) SetView(ViewMode.Columns);
-        else ViewColumnsButton.IsChecked = true;
+        _focusActiveAfterChange = true;
+        SyncViewButton();
+        UpdateDualLayout();
         OnNavigatorChanged();
+        OnOtherPaneChanged();
         try
         {
             await pane.Nav.OpenAsync(path, root);
@@ -205,12 +224,11 @@ public partial class MainWindow
     {
         if (_tab.Other is not { } other) return;
         SaveTabState();
-        if (other.Nav.CurrentPath is { } path) _tab.LastSecond = (path, other.Nav.RootPath);
+        if (ShownPath(other) is { } path) _tab.LastSecond = (path, other.Nav.RootPath, other.View);
         var keep = _tab.Active;
         _tab.Left = keep;
         _tab.Right = null;
         _tab.RightActive = false;
-        _tab.View = _tab.SingleView;
         ActivateTab(_tab);
     }
 
@@ -229,6 +247,9 @@ public partial class MainWindow
             LeftPaneColumn.MinWidth = RightPaneColumn.MinWidth = show ? 160 : 0;
         }
         RightPane.Visibility = PanesSplitter.Visibility = shown;
+        LeftViews.SetNarrow(dual);
+        RightViews.SetNarrow(dual);
+        ShowPaneViews();
         foreach (var view in new[] { _leftPane, _rightPane }) view.Header.Visibility = view.Bar.Visibility = shown;
 
         foreach (var pane in _tab.Panes) UpdateFilterBar(pane);
@@ -251,26 +272,26 @@ public partial class MainWindow
             PreviewPane.Visibility = PreviewSplitter.Visibility = dual ? Visibility.Collapsed : Visibility.Visible;
         }
 
-        // Cestu ukazuje hlavička každého panela; dva panely majú vždy stĺpce.
+        // Cestu ukazuje hlavička každého panela.
         UpdateDualButton();
         AddressToggle.IsEnabled = !dual;
         AddressHost.Visibility = !dual && AddressToggle.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         FolderNameText.Visibility = !dual && AddressToggle.IsChecked != true ? Visibility.Visible : Visibility.Collapsed;
-        ViewIconsButton.IsEnabled = ViewListButton.IsEnabled = ViewGalleryButton.IsEnabled = !dual;
-        foreach (var button in new[] { ViewIconsButton, ViewListButton, ViewGalleryButton }) button.Opacity = dual ? 0.4 : 1;
     }
 
     private GridLength _previewWidth = new(280);
 
     // ---------------------------------------------------------------- obsah panelov
 
-    /// <summary>Zmenil sa panel, v ktorom sa nepracuje (otvorenie, obnovenie): stĺpce so sivým výberom.</summary>
+    /// <summary>Zmenil sa panel, v ktorom sa nepracuje (otvorenie, obnovenie): obsah so sivým výberom.</summary>
     private void OnOtherPaneChanged()
     {
         if (_tab.Other is not { } other) return;
         var view = ViewOf(other);
         var count = view.Vms.Count;
+        SyncViewOptions(other);
         SyncColumns(other);
+        UpdateAltView(other);
         foreach (var vm in view.Vms) vm.IsActive = false;
         UpdatePaneChrome();
         UpdateFilterBar(other);
@@ -289,6 +310,7 @@ public partial class MainWindow
     /// <summary>Hlavičky s cestou, modrý pásik aktívneho panela a lišta s tlačidlami.</summary>
     private void UpdatePaneChrome()
     {
+        foreach (var pane in _tab.Panes) PaneViews.SetInactive(ViewOf(pane).Views, !ReferenceEquals(pane, _tab.Active));
         if (_tab.Other is not { } other) return;
         foreach (var pane in _tab.Panes)
         {
@@ -302,7 +324,7 @@ public partial class MainWindow
         }
 
         var items = SelectedItems;
-        var target = other.Nav.CurrentPath;
+        var target = ShownPath(other);
         var paths = items.Select(i => i.FullPath).ToList();
         var allowed = target is not null && ReadOnlyPlace(target, isFolder: true) is null
                       && !paths.Any(VirtualFolderProvider.IsInRecycleBin) && !items.Any(i => i.IsDevice);
@@ -310,17 +332,17 @@ public partial class MainWindow
         var bar = ActivePane;
         bar.BarText.Text = items.Count switch
         {
-            0 => ItemCount(_nav.Columns.Count == 0 ? 0 : _nav.Columns[^1].Items.Count),
+            0 => ItemCount(ShownItemCount(_tab.Active)),
             1 => items[0].Name,
             _ => ItemCount(items.Count),
         };
         bar.Copy.Content = right ? T("Kopírovať vpravo") : T("Kopírovať vľavo");
         bar.Move.Content = right ? T("Presunúť vpravo") : T("Presunúť vľavo");
-        bar.Copy.ToolTip = bar.Move.ToolTip = target is null ? null : F("Do priečinka „{0}“", PaneName(other.Nav));
+        bar.Copy.ToolTip = bar.Move.ToolTip = target is null ? null : F("Do priečinka „{0}“", PaneName(other));
         Enable(bar.Copy, allowed && PaneTransfer.CanCopy(paths, target));
         Enable(bar.Move, allowed && PaneTransfer.CanMove(paths, target));
 
-        ViewOf(other).BarText.Text = ItemCount(other.Nav.Columns.Count == 0 ? 0 : other.Nav.Columns[^1].Items.Count);
+        ViewOf(other).BarText.Text = ItemCount(ShownItemCount(other));
 
         static void Enable(Button button, bool on)
         {
@@ -329,13 +351,13 @@ public partial class MainWindow
         }
     }
 
-    private static string PaneName(ColumnNavigator nav) =>
-        nav.CurrentPath is { } path ? DisplayName(PathSegments.Split(path)[^1]) : T("Nová karta");
+    private static string PaneName(PaneState pane) =>
+        ShownPath(pane) is { } path ? DisplayName(PathSegments.Split(path)[^1]) : T("Nová karta");
 
     /// <summary>Hlavička panela: disk › … › nadradený › priečinok. Klik na časť cesty ju v tomto paneli otvorí.</summary>
     private void BuildPaneCrumbs(PaneView view, PaneState pane)
     {
-        var path = pane.Nav.CurrentPath;
+        var path = ShownPath(pane);
         var key = path + "|" + pane.Nav.RootPath;
         if (view.CrumbsFor == key) return;
         view.CrumbsFor = key;
@@ -376,14 +398,14 @@ public partial class MainWindow
     /// <summary>Vybrané položky aktívneho panela skopíruje alebo presunie do priečinka druhého panela (dá sa vrátiť cez Ctrl+Z).</summary>
     internal async Task TransferToOtherPaneAsync(bool move)
     {
-        if (_tab.Other?.Nav.CurrentPath is not { } target) return;
+        if (_tab.Other is not { } other || ShownPath(other) is not { } target) return;
         var paths = SelectedItems.Select(i => i.FullPath).ToList();
         if (!(move ? PaneTransfer.CanMove(paths, target) : PaneTransfer.CanCopy(paths, target))) return;
         if (InArchive(target, isFolder: true)) return;
         if (move && paths.Any(p => InArchive(p, isFolder: false))) return;
         if (move) await MoveIntoAsync(paths, target);
         else await CopyIntoAsync(paths, target);
-        FocusColumn(_activeIndex);   // stĺpce sa po operácii načítali znova: šípky majú fungovať ďalej
+        FocusContent();   // stĺpce sa po operácii načítali znova: šípky majú fungovať ďalej
     }
 
     // ---------------------------------------------------------------- screenshoty a test v CI
@@ -391,7 +413,7 @@ public partial class MainWindow
     private async Task OpenDualForOptionsAsync(string folder, string? select)
     {
         var path = VirtualPlaces.IsVirtual(folder) ? folder : RemotePath.IsRemote(folder) ? RemotePath.Normalize(folder) : Path.GetFullPath(folder, Path.GetFullPath(App.Options.StartPath ?? "."));
-        await RunAsync(() => OpenSecondPaneAsync(path, null));
+        await RunAsync(() => OpenSecondPaneAsync(path, null, Enum.TryParse<ViewMode>(App.Options.DualView, ignoreCase: true, out var view) ? view : _view));
         if (select is null || _tab.Right is not { } right) return;
         SwitchPane(right, focus: true);
         await RunAsync(() => RevealAsync(select));
@@ -400,17 +422,23 @@ public partial class MainWindow
 
     private string DescribePanes() => _tab.Right is null
         ? " panes=1"
-        : $" panes=2 active={(_tab.RightActive ? "right" : "left")} left={_tab.Left.Nav.CurrentPath} right={_tab.Right.Nav.CurrentPath}"
-          + $" focus-in-active={ActivePane.Host.IsKeyboardFocusWithin}";
+        : $" panes=2 active={(_tab.RightActive ? "right" : "left")} left={ShownPath(_tab.Left)} right={ShownPath(_tab.Right)} views={_tab.Left.View}|{_tab.Right.View}"
+          + $" focus-in-active={ActivePane.HasFocus}";
+
+    /// <summary>„view:List" v teste kláves: prepne zobrazenie aktívneho panela tlačidlom v lište.</summary>
+    internal void ClickViewForKeyTest(string view)
+    {
+        if (Enum.TryParse<ViewMode>(view, ignoreCase: true, out var mode)) ViewButton(mode).IsChecked = true;
+    }
 
     /// <summary>Stred riadka s týmto názvom na obrazovke (najprv v paneli, v ktorom sa nepracuje).</summary>
     internal Point? RowCenterForKeyTest(string name)
     {
         var panes = _tab.Other is { } other ? new[] { other, _tab.Active } : new[] { _tab.Active };
-        foreach (var vm in panes.SelectMany(p => ViewOf(p).Vms))
+        foreach (var list in panes.SelectMany(p => AltListOf(p) is ListBox alt ? new[] { alt } : ViewOf(p).Vms.Select(v => v.List)))
         {
-            if (vm.Items.FirstOrDefault(i => i.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) is not { } item) continue;
-            if (vm.List?.ItemContainerGenerator.ContainerFromItem(item) is not ListBoxItem row) continue;
+            if (list?.Items.OfType<FileSystemItem>().FirstOrDefault(i => i.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) is not { } item) continue;
+            if (list.ItemContainerGenerator.ContainerFromItem(item) is not ListBoxItem row) continue;
             return row.PointToScreen(new Point(Math.Min(60, row.ActualWidth / 2), row.ActualHeight / 2));
         }
         return null;
