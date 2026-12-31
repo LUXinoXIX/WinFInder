@@ -204,6 +204,11 @@ public partial class MainWindow : Window
         if (options.About) AboutDialog.Show(RootGrid);
         if (options.Settings) ShowSettings();
         if (options.QuickLook) ToggleQuickLook();
+        if (options.Usage is { } usage && ShowDiskUsage(_nav.CurrentPath) is { } usageWindow)
+        {
+            await usageWindow.Loading;
+            if (usage == "files") usageWindow.ShowLargestFiles();
+        }
         if (options.Info) ShowInfoWindows(SelectedItems);
         if (options.SidebarEnd && SidebarPanel.Parent is ScrollViewer sidebarScroll)
         {
@@ -1388,6 +1393,15 @@ public partial class MainWindow : Window
                 info.Topmost = true;
                 await Task.Delay(1500);
                 SaveScreenRegion(info, path);
+                return;
+            }
+            if (OwnedWindows.OfType<DiskUsageWindow>().FirstOrDefault() is { } usage)
+            {
+                usage.Left = 0;
+                usage.Top = 0;
+                usage.Topmost = true;
+                await Task.Delay(1500);
+                SaveScreenRegion(usage, path);
                 return;
             }
             // Vnútorný Grid (nie okno): má celý rozmer 1200 × 760, okno by ho orezalo.

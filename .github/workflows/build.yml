@@ -17,6 +17,12 @@ on:
 permissions:
   contents: write   # zverejnenie screenshotov do vetvy screenshots/<vetva> a Release latest-build
 
+# Vydania z main idú po jednom: pri dvoch rýchlych zlúčeniach by staršie zostavenie, ktoré skončí neskôr,
+# prepísalo novšiu aktualizáciu. Ostatné vetvy bežia súbežne.
+concurrency:
+  group: ${{ github.ref == 'refs/heads/main' && 'release-main' || github.run_id }}
+  cancel-in-progress: false
+
 env:
   # Odkiaľ si nainštalovaný Finder berie aktualizácie (Updater.cs, latest.json). Verejný repozitár = bez prihlásenia.
   UPDATE_FEED: https://github.com/${{ github.repository }}/releases/download/latest-build
