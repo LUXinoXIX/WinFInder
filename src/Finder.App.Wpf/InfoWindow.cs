@@ -71,9 +71,8 @@ internal sealed class InfoWindow : Window
         // Hlavička: ikona, názov, veľkosť a dátum
         var header = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
         FrameworkElement icon = _item.IsDirectory
-            ? new System.Windows.Shapes.Path { Data = (Geometry)Application.Current.FindResource("FolderGeometry"), Width = 44, Height = 38, Stretch = Stretch.Uniform }
+            ? new FolderShape { Width = 44, Height = 40, Item = _item }
             : new FileIcon { Width = 48, Height = 48, DataContext = _item };
-        if (icon is System.Windows.Shapes.Path folder) folder.SetResourceReference(Shape.FillProperty, "FinderFolderBrush");
         icon.Margin = new Thickness(0, 0, 12, 0);
         DockPanel.SetDock(icon, Dock.Left);
         header.Children.Add(icon);

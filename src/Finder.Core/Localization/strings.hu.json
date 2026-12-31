@@ -721,5 +721,10 @@
  "Vypočítať": "Kiszámítás",
  "Porovnať so súčtom od výrobcu:": "Összehasonlítás a kiadó összegével:",
  "Súčty sú rovnaké.": "Az összegek megegyeznek.",
- "Súčty sa líšia.": "Az összegek eltérnek."
+ "Súčty sa líšia.": "Az összegek eltérnek.",
+ "Farba a symbol": "Szín és szimbólum",
+ "Pôvodná farba": "Eredeti szín",
+ "Bez symbolu": "Nincs szimbólum",
+ "Tyrkysová": "Türkiz",
+ "Ružová": "Rózsaszín"
 }

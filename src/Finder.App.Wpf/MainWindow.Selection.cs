@@ -100,7 +100,11 @@ public partial class MainWindow
         var gone = await Task.Run(() => paths.Where(p => !Path.Exists(p)).ToList());
         if (gone.Count == 0) return;
         if (!gone[0].StartsWith(@"\\", StringComparison.Ordinal)) _undo.Push(new Recycled(gone));
-        foreach (var path in gone) App.Tags.Remove(path);
+        foreach (var path in gone)
+        {
+            App.Tags.Remove(path);
+            App.FolderStyles.Remove(path);
+        }
         App.Shelf.RemoveTree(gone);
         if (_searchActive)
             foreach (var item in items.Where(i => gone.Contains(i.FullPath)).ToList()) _searchResults.Remove(item);
@@ -224,6 +228,7 @@ public partial class MainWindow
         {
             menu.Items.Add(Item(F("Premenovať {0}…", count), "F2", () => _ = RenameManyAsync(items), ""));
             if (QuickActionsSubmenu(items) is { } quick) menu.Items.Add(quick);
+            if (FolderStyleSubmenu(menu, items) is { } folderStyle) menu.Items.Add(folderStyle);
             menu.Items.Add(Item(F("Komprimovať {0}", count), null, () => _ = CompressAsync(items), ""));
             if (PackSubmenu(items) is { } pack) menu.Items.Add(pack);
             var sendTo = Item(T("Odoslať na"), null, null, "");

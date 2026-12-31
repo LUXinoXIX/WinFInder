@@ -308,6 +308,11 @@ $spaces = "--more --workspaces `"Domáce účty=$folder\Projekty|*$folder\Fotky|
 Shot '137-workspaces-menu'    'light' $logo "$spaces --lang sk --context-menu tool:Plochy"
 Shot '138-workspaces-menu-he' 'dark'  $logo "$spaces --lang he --context-menu `"tool:סביבות עבודה`""
 Shot '139-workspaces-switch'  'light' $logo "$spaces --tabs 2 --lang sk --send-keys `"workspace:Domáce_účty`""
+# Farba a symbol priečinka
+$styles = '--folder-styles "Fotky=#E57BB0,📷|Hudba=#A077DB,🎵|Projekty=#4F9BE8,★|Školenia=#5DB56B,🎓|Účtovníctvo=,💰"'
+Shot '157-folder-style'       'light' 'Projekty' "$styles --lang sk"
+Shot '158-folder-style-menu'  'light' 'Projekty' "$styles --lang sk --context-menu `"Farba a symbol`""
+Shot '159-folder-style-icons' 'dark'  'Hudba' "$styles --lang he --view icons"
 # Paleta príkazov, premenovanie, kontrolný súčet
 Shot '151-palette'          'light' $logo '--remote-dialog palette --lang sk'
 Shot '152-palette-he'       'dark'  $logo '--remote-dialog palette --lang he'

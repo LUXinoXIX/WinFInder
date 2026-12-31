@@ -10,6 +10,9 @@ public partial class App : Application
     public static AppOptions Options { get; private set; } = new();
     public static AppSettings Settings { get; private set; } = new();
     public static Finder.Core.Tags.TagStore Tags { get; private set; } = new();
+
+    /// <summary>Farby a symboly priečinkov (pravý klik na priečinok).</summary>
+    public static Finder.Core.Appearance.FolderStyles FolderStyles { get; private set; } = new();
     /// <summary>Zásobník súborov, spoločný pre všetky okná (MainWindow.Shelf.cs).</summary>
     public static Finder.Core.Operations.FileShelf Shelf { get; private set; } = new();
 
@@ -119,6 +122,12 @@ public partial class App : Application
         if (Options.FolderSizes) Settings.CalculateFolderSizes = true;
         if (Options.IconSize is { } iconSize) Settings.ViewOptions["*"] = new ViewOptions { IconSize = iconSize };
         Tags = AppSettings.LoadTags();
+        FolderStyles = new(Settings.FolderStyles);
+        FolderStyles.Changed += (_, _) =>
+        {
+            Settings.FolderStyles = new(FolderStyles.Items);
+            Settings.Save();
+        };
         Shelf = new Finder.Core.Operations.FileShelf(Options.Shelf.Count > 0
             ? Options.Shelf.Select(p => System.IO.Path.GetFullPath(p, System.IO.Path.GetFullPath(Options.StartPath ?? ".")))
                 .Select(p => new Finder.Core.Operations.ShelfItem(p, System.IO.Directory.Exists(p)))

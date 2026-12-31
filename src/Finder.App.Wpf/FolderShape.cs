@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
+using Finder.Core.Appearance;
 using Finder.Core.Models;
 
 namespace FinderApp;
@@ -45,12 +46,84 @@ public sealed class FolderShape : FrameworkElement
     {
         SetResourceReference(FillProperty, "FinderFolderBrush");
         DataContextChanged += (_, _) => Refresh();
+        Loaded += (_, _) =>
+        {
+            App.FolderStyles.Changed -= OnStylesChanged;
+            App.FolderStyles.Changed += OnStylesChanged;
+            UpdateStyle();
+        };
+        Unloaded += (_, _) => App.FolderStyles.Changed -= OnStylesChanged;
+    }
+
+    // ---- vlastná farba a symbol priečinka (App.FolderStyles)
+
+    private FolderStyle? _style;
+    private Brush? _color;
+    private Geometry? _symbol;
+    private bool _preview;
+
+    private void OnStylesChanged(object? sender, EventArgs e) => UpdateStyle();
+
+    /// <summary>Vzorka v ponuke: pevná farba bez priečinka na disku.</summary>
+    internal void Preview(FolderStyle style)
+    {
+        _preview = true;
+        Apply(style);
+    }
+
+    private void UpdateStyle()
+    {
+        if (!_preview) Apply(_path is null ? null : App.FolderStyles.Get(_path));
+    }
+
+    private void Apply(FolderStyle? style)
+    {
+        if (Equals(style, _style)) return;
+        _style = style;
+        _color = null;
+        _symbol = null;
+        if (style?.Color is { } color)
+        {
+            try
+            {
+                _color = Freeze(new SolidColorBrush((Color)ColorConverter.ConvertFromString(color)));
+            }
+            catch (FormatException)
+            {
+                // poškodené nastavenie: ostane pôvodná farba
+            }
+        }
+        if (style?.Symbol is { Length: > 0 } symbol)
+        {
+            // Obrys znaku (WPF farebné emoji nevie), zmenšený do prednej strany priečinka.
+            var text = new FormattedText(symbol, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+                new Typeface("Segoe UI Emoji, Segoe UI Symbol"), 10, Brushes.Black, 1);
+            var outline = text.BuildGeometry(new Point(0, 0));
+            var box = outline.Bounds;
+            if (!box.IsEmpty && box.Width > 0 && box.Height > 0)
+            {
+                var fit = Math.Min(10.5 / box.Width, 7.4 / box.Height);
+                var place = new TransformGroup();
+                place.Children.Add(new TranslateTransform(-(box.X + box.Width / 2), -(box.Y + box.Height / 2)));
+                place.Children.Add(new ScaleTransform(fit, fit));
+                _symbol = Freeze(Geometry.Combine(outline, Geometry.Empty, GeometryCombineMode.Union, place));
+            }
+        }
+        InvalidateVisual();
+    }
+
+    /// <summary>Tmavší odtieň priečinka, aby symbol pôsobil ako vyrazený.</summary>
+    private static Brush Darker(Brush fill)
+    {
+        var color = fill is SolidColorBrush solid ? solid.Color : Colors.Gray;
+        return Freeze(new SolidColorBrush(Color.FromRgb((byte)(color.R * 0.5), (byte)(color.G * 0.5), (byte)(color.B * 0.5))));
     }
 
     private void Refresh()
     {
         var item = (Item ?? DataContext) as FileSystemItem;
         _path = item is { IsDirectory: true, IsDevice: false } ? item.FullPath : null;
+        UpdateStyle();
         if (_path is null)
         {
             IsFull = false;
@@ -112,12 +185,22 @@ public sealed class FolderShape : FrameworkElement
         var scale = Math.Min(w / 16, h / 15);
         dc.PushTransform(new TranslateTransform((w - 16 * scale) / 2, (h - 15 * scale) / 2 - 1 * scale + 0.5 * scale));
         dc.PushTransform(new ScaleTransform(scale, scale));
-        dc.DrawGeometry(Fill, null, Back);
+        var fill = _color ?? Fill;
+        dc.DrawGeometry(fill, null, Back);
         if (IsFull)
         {
             dc.DrawGeometry(BackShade, null, Back);   // zadná strana o odtieň tmavšia, nech je predná vidieť
             dc.DrawGeometry(PaperBrush, PaperPen, Paper);
-            dc.DrawGeometry(Fill, FrontEdge, Front);
+            dc.DrawGeometry(fill, FrontEdge, Front);
+        }
+        if (_symbol is not null)
+        {
+            dc.PushTransform(new TranslateTransform(8, 9.8));
+            // Okno sprava doľava je zrkadlené, znak nesmie byť.
+            if (FlowDirection == FlowDirection.RightToLeft) dc.PushTransform(new ScaleTransform(-1, 1));
+            dc.DrawGeometry(Darker(fill), null, _symbol);
+            if (FlowDirection == FlowDirection.RightToLeft) dc.Pop();
+            dc.Pop();
         }
         dc.Pop();
         dc.Pop();

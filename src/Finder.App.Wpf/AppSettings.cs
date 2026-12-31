@@ -85,6 +85,9 @@ public sealed class AppSettings
     /// <summary>Uložené hľadania (inteligentné priečinky) v ľavom paneli pod Obľúbenými.</summary>
     public List<SavedSearch> SavedSearches { get; set; } = new();
 
+    /// <summary>Farby a symboly priečinkov (cesta → vzhľad).</summary>
+    public Dictionary<string, Finder.Core.Appearance.FolderStyle> FolderStyles { get; set; } = new();
+
     /// <summary>Plochy: uložené skupiny kariet (druhý riadok lišty).</summary>
     public List<Finder.Core.Tabs.Workspace> Workspaces { get; set; } = new();
 

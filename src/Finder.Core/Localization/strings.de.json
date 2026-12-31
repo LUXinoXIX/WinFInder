@@ -721,5 +721,10 @@
  "Vypočítať": "Berechnen",
  "Porovnať so súčtom od výrobcu:": "Mit der Prüfsumme des Herstellers vergleichen:",
  "Súčty sú rovnaké.": "Die Prüfsummen stimmen überein.",
- "Súčty sa líšia.": "Die Prüfsummen unterscheiden sich."
+ "Súčty sa líšia.": "Die Prüfsummen unterscheiden sich.",
+ "Farba a symbol": "Farbe und Symbol",
+ "Pôvodná farba": "Ursprüngliche Farbe",
+ "Bez symbolu": "Kein Symbol",
+ "Tyrkysová": "Türkis",
+ "Ružová": "Rosa"
 }

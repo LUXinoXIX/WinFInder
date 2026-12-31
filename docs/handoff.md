@@ -692,3 +692,7 @@ Podľa návodu `docs/aktualizacie-github.md` (varianta **A**: repozitár je vere
 - **Premenovať viac položiek**: regulárny výraz ($1, $2…, časový limit 200 ms) a režim Dátum (odfotenia cez `ShellProperties.PhotoDateAsync`, inak zmeny). Nastavenie sa pamätá, kým Finder beží; pomenované predvoľby nie sú.
 - **Informácie › Kontrolný súčet (SHA-256)**: počíta sa až po kliknutí, dá sa porovnať so súčtom od výrobcu (`Finder.Core/Storage/FileChecksum`).
 - Screenshoty `151`–`156` (`--remote-dialog palette|rename-regex|rename-date|checksum`); `153` je skutočná klávesnica.
+
+### 8.56 Farba a symbol priečinka (31. 12. 2026)
+- Pravý klik na priečinok (aj viac naraz) › „Farba a symbol ▸": 8 farieb a 20 symbolov. `Finder.Core/Appearance/FolderStyles`, uložené v nastaveniach (do priečinka sa nič nezapisuje, Prieskumník ich nevidí); pri premenovaní a presune vo Findri idú s ním.
+- Kreslí `FolderShape`, symbol jedným tmavším odtieňom (WPF farebné emoji nevie). Karty a cestná lišta majú pôvodnú farbu. Screenshoty `157`–`159` (`--folder-styles`).
