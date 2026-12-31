@@ -115,14 +115,28 @@ public sealed class RemoteStore(RemoteConnections connections, RemoteAddress add
         }
     }
 
+    /// <summary>Zmaže nedokončený súbor. Po prerušenom nahrávaní ho server ešte chvíľu drží otvorený, preto viac pokusov.</summary>
     private async Task DiscardAsync(string part)
     {
-        try
+        foreach (var wait in (int[])[0, 300, 1000, 2000])
         {
-            await DeleteFileAsync(part, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException or TimeoutException)
-        {
+            await Task.Delay(wait).ConfigureAwait(false);
+            try
+            {
+                await DeleteFileAsync(part, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+                return;
+            }
+            catch (FileNotFoundException)
+            {
+                return;
+            }
+            catch (Exception ex) when (ex is RemoteConnectionException or RemoteAuthenticationException or OperationCanceledException or TimeoutException)
+            {
+                return;   // server nie je dostupný, ďalšie pokusy by len zdržali
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+            }
         }
     }
 }
