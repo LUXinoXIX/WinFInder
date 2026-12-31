@@ -44,6 +44,31 @@ public partial class MainWindow
         yield return new(T("Filter"), T("Ukázať v priečinku len položky s daným textom v názve (Ctrl+Shift+F)"),
             "M2,3 H14 L9.5,8.5 V13 L6.5,11.5 V8.5 Z",
             _ => ToggleFilter(), () => _nav.CurrentPath is not null && !_searchActive, StartsGroup: true);
+        yield return new(T("Miesto"), T("Čo zaberá miesto v priečinku alebo na disku"),
+            "M8,2 A6,6 0 1 0 14,8 H8 Z M10.5,1.7 A5,5 0 0 1 14.3,5.5 H10.5 Z",
+            _ => ShowDiskUsage(), () => DiskUsageTarget is not null);
+    }
+
+    /// <summary>Vybraný priečinok alebo disk, inak otvorený priečinok. Null pri virtuálnych miestach a v archíve.</summary>
+    private string? DiskUsageTarget
+    {
+        get
+        {
+            var path = SelectedItems is [{ IsDirectory: true } one] ? one.FullPath : ActiveFolder;
+            return path is not null && IsRealFolderPath(path) && !VirtualFolderProvider.IsInRecycleBin(path) ? path : null;
+        }
+    }
+
+    private DiskUsageWindow? ShowDiskUsage(string? folder = null)
+    {
+        if ((folder ?? DiskUsageTarget) is not { } path || (folder is null && InArchive(path, isFolder: true))) return null;
+        var window = new DiskUsageWindow(this, path, item =>
+        {
+            RevealInFolder(item);
+            Activate();
+        });
+        window.Show();
+        return window;
     }
 
     private ContextMenu? _toolMenu;

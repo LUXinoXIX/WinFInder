@@ -542,5 +542,19 @@
  "Ukázať v priečinku len položky s daným textom v názve (Ctrl+Shift+F)": "Show only items with the given text in their name (Ctrl+Shift+F)",
  "Akcie": "Actions",
  "Rýchle akcie s vybranými obrázkami": "Quick actions for the selected images",
- "Komprimovať alebo rozbaliť vybrané položky": "Compress or extract the selected items"
+ "Komprimovať alebo rozbaliť vybrané položky": "Compress or extract the selected items",
+ "Miesto": "Space",
+ "Čo zaberá miesto": "What takes up space",
+ "Čo zaberá miesto v priečinku alebo na disku": "What takes up space in a folder or on a drive",
+ "Podľa priečinkov": "By folder",
+ "Najväčšie súbory": "Largest files",
+ "Ostatné menšie súbory": "Other smaller files",
+ "Počítanie sa zrušilo.": "Calculation canceled.",
+ "Spočítať znova": "Calculate again",
+ "Dvojklik na priečinok ukáže, čo je v ňom.": "Double-click a folder to see what is inside.",
+ "{0} súbor je len online a miesto nezaberá.": "{0} file is online-only and takes up no space.",
+ "{0} súbory sú len online a miesto nezaberajú.": "{0} files are online-only and take up no space.",
+ "{0} súborov je len online a miesto nezaberá.": "{0} files are online-only and take up no space.",
+ "Do {0} priečinka sa nedalo pozrieť.": "{0} folder could not be read.",
+ "Do {0} priečinkov sa nedalo pozrieť.": "{0} folders could not be read."
 }

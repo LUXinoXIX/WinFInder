@@ -542,5 +542,19 @@
  "Ukázať v priečinku len položky s daným textom v názve (Ctrl+Shift+F)": "عرض العناصر التي يحتوي اسمها على النص فقط (Ctrl+Shift+F)",
  "Akcie": "إجراءات",
  "Rýchle akcie s vybranými obrázkami": "إجراءات سريعة للصور المحددة",
- "Komprimovať alebo rozbaliť vybrané položky": "ضغط العناصر المحددة أو استخراجها"
+ "Komprimovať alebo rozbaliť vybrané položky": "ضغط العناصر المحددة أو استخراجها",
+ "Miesto": "المساحة",
+ "Čo zaberá miesto": "ما الذي يشغل المساحة",
+ "Čo zaberá miesto v priečinku alebo na disku": "ما الذي يشغل المساحة في المجلد أو على القرص",
+ "Podľa priečinkov": "حسب المجلدات",
+ "Najväčšie súbory": "أكبر الملفات",
+ "Ostatné menšie súbory": "ملفات أصغر أخرى",
+ "Počítanie sa zrušilo.": "تم إلغاء الحساب.",
+ "Spočítať znova": "إعادة الحساب",
+ "Dvojklik na priečinok ukáže, čo je v ňom.": "انقر نقرًا مزدوجًا فوق مجلد لعرض ما بداخله.",
+ "{0} súbor je len online a miesto nezaberá.": "{0} ملف متاح عبر الإنترنت فقط ولا يشغل مساحة.",
+ "{0} súbory sú len online a miesto nezaberajú.": "{0} ملفات متاحة عبر الإنترنت فقط ولا تشغل مساحة.",
+ "{0} súborov je len online a miesto nezaberá.": "{0} ملفًا متاحًا عبر الإنترنت فقط ولا يشغل مساحة.",
+ "Do {0} priečinka sa nedalo pozrieť.": "تعذرت قراءة {0} مجلد.",
+ "Do {0} priečinkov sa nedalo pozrieť.": "تعذرت قراءة {0} مجلدات."
 }
