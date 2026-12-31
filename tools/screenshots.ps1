@@ -397,7 +397,7 @@ if ($env:CI) {
         Start-Process $everything -ArgumentList '-startup'
         Start-Sleep 15
         Shot '170-everything'          'light' '' '--search "logo"'
-        Shot '171-everything-disk'     'dark'  '' '--search "poznamky"' "$((Get-Item $root).PSDrive.Name):\"
+        Shot '171-everything-disk'     'dark'  '' '--search "poznamky"' "$((Get-Item $root).PSDrive.Name):\\"
         Shot '172-everything-settings' 'light' '' '--settings'
         Start-Process $everything -ArgumentList '-exit' -Wait
     } else { Write-Warning 'Everything sa nepodarilo nainštalovať' }

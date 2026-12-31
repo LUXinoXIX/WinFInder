@@ -18,22 +18,22 @@ public partial class MainWindow
         var current = App.FolderStyles.Get(paths[0]);
         var submenu = Item(T("Farba a symbol"), null, null, "\uE790");
 
-        var colors = new WrapPanel { Width = 8 * 34, Margin = new Thickness(4, 2, 4, 2) };
+        var colors = new StackPanel { Orientation = Orientation.Horizontal, Width = 8 * 34, Margin = new Thickness(4, 2, 4, 2) };
         foreach (var (name, color) in FolderStyles.Palette)
         {
             var sample = new FolderShape { Width = 22, Height = 20, IsHitTestVisible = false, Style = null };
             sample.Preview(new FolderStyle(color, null));
             colors.Children.Add(Choice(sample, T(name), current?.Color == color, () => App.FolderStyles.Set(paths, s => s with { Color = color })));
         }
-        var symbols = new WrapPanel { Width = 8 * 34, Margin = new Thickness(4, 2, 4, 2) };
-        foreach (var symbol in FolderStyles.Symbols)
-        {
-            var sample = new TextBlock { Text = symbol, FontFamily = new FontFamily("Segoe UI Emoji, Segoe UI Symbol"), FontSize = 16, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            symbols.Children.Add(Choice(sample, symbol, current?.Symbol == symbol, () => App.FolderStyles.Set(paths, s => s with { Symbol = symbol })));
-        }
         submenu.Items.Add(colors);
         submenu.Items.Add(new Separator());
-        submenu.Items.Add(symbols);
+        // Riadok ponuky má pevnú výšku, preto je každý rad symbolov samostatná položka.
+        foreach (var line in FolderStyles.Symbols.Chunk(8))
+        {
+            var symbols = new StackPanel { Orientation = Orientation.Horizontal, Width = 8 * 34, Margin = new Thickness(4, 0, 4, 0) };
+            foreach (var symbol in line) symbols.Children.Add(SymbolChoice(symbol));
+            submenu.Items.Add(symbols);
+        }
         submenu.Items.Add(new Separator());
         var noColor = Item(T("Pôvodná farba"), null, () => App.FolderStyles.Set(paths, s => s with { Color = null }));
         noColor.IsEnabled = current?.Color is not null || paths.Count > 1;
@@ -42,6 +42,12 @@ public partial class MainWindow
         submenu.Items.Add(noColor);
         submenu.Items.Add(noSymbol);
         return submenu;
+
+        Button SymbolChoice(string symbol)
+        {
+            var sample = new TextBlock { Text = symbol, FontFamily = new FontFamily("Segoe UI Emoji, Segoe UI Symbol"), FontSize = 16, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            return Choice(sample, symbol, current?.Symbol == symbol, () => App.FolderStyles.Set(paths, s => s with { Symbol = symbol }));
+        }
 
         Button Choice(FrameworkElement content, string name, bool selected, Action choose)
         {

@@ -14,7 +14,7 @@ public sealed class FolderStyles
     ];
 
     public static IReadOnlyList<string> Symbols { get; } =
-        ["★", "♥", "✔", "⚙", "🏠", "💼", "💰", "📷", "🎵", "🎬", "📚", "🎓", "✈", "🚗", "🛒", "🏥", "🔒", "🎮", "⚽", "🐾"];
+        ["★", "♥", "✔", "⚙", "🏠", "💼", "💰", "📷", "🎵", "🎬", "📚", "🎓", "✈", "🚗", "🛒", "🏥", "🔒", "🎮", "⚽", "🐾", "🎁", "💡", "✉", "☕"];
 
     private readonly Dictionary<string, FolderStyle> _items = new(StringComparer.OrdinalIgnoreCase);
 

@@ -699,7 +699,7 @@ Podľa návodu `docs/aktualizacie-github.md` (varianta **A**: repozitár je vere
 - Screenshoty `151`–`156` (`--remote-dialog palette|rename-regex|rename-date|checksum`); `153` je skutočná klávesnica.
 
 ### 8.57 Farba a symbol priečinka (31. 12. 2026)
-- Pravý klik na priečinok (aj viac naraz) › „Farba a symbol ▸": 8 farieb a 20 symbolov. `Finder.Core/Appearance/FolderStyles`, uložené v nastaveniach (do priečinka sa nič nezapisuje, Prieskumník ich nevidí); pri premenovaní a presune vo Findri idú s ním.
+- Pravý klik na priečinok (aj viac naraz) › „Farba a symbol ▸": 8 farieb a 24 symbolov. `Finder.Core/Appearance/FolderStyles`, uložené v nastaveniach (do priečinka sa nič nezapisuje, Prieskumník ich nevidí); pri premenovaní a presune vo Findri idú s ním.
 - Kreslí `FolderShape`, symbol jedným tmavším odtieňom (WPF farebné emoji nevie). Karty a cestná lišta majú pôvodnú farbu. Screenshoty `157`–`159` (`--folder-styles`).
 
 ### 8.58 Hľadanie cez Everything (31. 12. 2026)
